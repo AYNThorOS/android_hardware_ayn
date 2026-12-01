@@ -11,6 +11,7 @@
     <string name="gamepad_trigger_mode_title">触发模式</string>
     <string name="gamepad_digital_trigger_threshold_title">数字扳机触发点</string>
     <string name="gamepad_ignore_mask_title">忽略输入</string>
+    <string name="gamepad_display_focus_title">显示焦点</string>
     <string name="gamepad_remapping_title">重新映射</string>
     <string name="gamepad_remapping_summary">自定义按钮操作</string>
     <string name="gamepad_calibration_category_title">校准</string>
@@ -42,6 +43,9 @@
     <string name="ignore_mask_triggers">扳机</string>
     <string name="ignore_mask_sticks">摇杆</string>
     <string name="ignore_mask_triggers_sticks">扳机和摇杆</string>
+    <string name="gamepad_display_focus_free">自由</string>
+    <string name="gamepad_display_focus_primary">主要</string>
+    <string name="gamepad_display_focus_secondary">次要</string>
     <string name="calibration_title">摇杆校准</string>
     <string name="calibration_intro_description">此向导将校准您的模拟摇杆：\n\n1. 中心 — 保持两个摇杆放松\n2–3. 拨动 — 将每个摇杆旋转 360 度\n4–5. 死区 — 拉动并释放每个摇杆数次\n\n收集到足够的数据后，每个步骤都会向下一步推进。</string>
     <string name="calibration_start">开始</string>

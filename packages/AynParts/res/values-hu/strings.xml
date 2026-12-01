@@ -11,6 +11,7 @@
     <string name="gamepad_trigger_mode_title">Kapcsoló-mód</string>
     <string name="gamepad_digital_trigger_threshold_title">Digitális nyomás-küszöbérték</string>
     <string name="gamepad_ignore_mask_title">Bevitel figyelmen kívül hagyása</string>
+    <string name="gamepad_display_focus_title">Kijelzőfókusz</string>
     <string name="gamepad_remapping_title">Újraprogramozás</string>
     <string name="gamepad_remapping_summary">Gombfunkciók testreszabása</string>
     <string name="gamepad_calibration_category_title">Kalibrálás</string>
@@ -42,6 +43,9 @@
     <string name="ignore_mask_triggers">Kapcsolók</string>
     <string name="ignore_mask_sticks">Joystickok</string>
     <string name="ignore_mask_triggers_sticks">Kapcsolók és joystickok</string>
+    <string name="gamepad_display_focus_free">Bármelyik</string>
+    <string name="gamepad_display_focus_primary">Elsődleges</string>
+    <string name="gamepad_display_focus_secondary">Másodlagos</string>
     <string name="calibration_title">Joystick-kalibrálás</string>
     <string name="calibration_intro_description">Ez a varázsló kalibrálja az analóg joystickokat:\n\n1. Középen — hagyja mindkét joystickot alapállapotban\n2–3. Mozgástartomány — forgassa teljesen körbe a joystickokat\n4–5. Holttér — többször húzza meg majd engedje el a joystickokat\n\nMinden lépés tovább halad, amint elegendő adat összegyűlt.</string>
     <string name="calibration_start">Kezdés</string>

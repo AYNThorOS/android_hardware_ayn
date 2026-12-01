@@ -11,6 +11,7 @@
     <string name="gamepad_trigger_mode_title">Modalità trigger</string>
     <string name="gamepad_digital_trigger_threshold_title">Soglia digitale di attivazione</string>
     <string name="gamepad_ignore_mask_title">Ignora input</string>
+    <string name="gamepad_display_focus_title">Display principale</string>
     <string name="gamepad_remapping_title">Rimappatura</string>
     <string name="gamepad_remapping_summary">Personalizza le azioni dei pulsanti</string>
     <string name="gamepad_calibration_category_title">Calibrazione</string>
@@ -42,6 +43,9 @@
     <string name="ignore_mask_triggers">Grilletti</string>
     <string name="ignore_mask_sticks">Stick</string>
     <string name="ignore_mask_triggers_sticks">Grilletti e stick</string>
+    <string name="gamepad_display_focus_free">Libero</string>
+    <string name="gamepad_display_focus_primary">Primario</string>
+    <string name="gamepad_display_focus_secondary">Diploma</string>
     <string name="calibration_title">Calibrazione joystick</string>
     <string name="calibration_intro_description">Questa configurazione guidata calibrerà i tuoi stick analogici:\n\n1. Centro — lascia entrambi gli stick in posizione naturale\n2–3. Ampiezza — ruota ogni stick creando dei giri completi\n4–5. Zona morta — sposta e rilascia ogni stick diverse volte\n\nLa configurazione avanzerà automaticamente una volta che i vari step verranno completati con successo.</string>
     <string name="calibration_start">Inizia</string>

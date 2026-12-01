@@ -4,13 +4,28 @@
      SPDX-License-Identifier: Apache-2.0
 -->
 <resources>
+    <string name="gamepad_controls_category_title">控制</string>
     <string name="gamepad_layout_title">佈局</string>
     <string name="gamepad_digital_trigger_threshold_title">數碼扳機觸發門檻</string>
     <string name="gamepad_ignore_mask_title">忽略輸入</string>
+    <string name="gamepad_display_focus_title">手掣目標螢幕</string>
     <string name="gamepad_lights_rgb_lighting_title">RGB 燈效</string>
     <string name="gamepad_lights_rgb_lighting_summary">自訂 RGB 燈效</string>
     <string name="trigger_mode_both">兩者</string>
     <string name="trigger_mode_analog">模擬</string>
     <string name="trigger_mode_digital">數碼</string>
+    <string name="mappable_screenshot">螢幕截圖</string>
+    <string name="ignore_mask_none">無</string>
+    <string name="ignore_mask_all">全部</string>
+    <string name="gamepad_display_focus_primary">主要</string>
+    <string name="gamepad_display_focus_secondary">次要</string>
+    <string name="calibration_start">開始</string>
+    <string name="calibration_cancel">取消</string>
+    <string name="calibration_accept">接受</string>
+    <string name="calibration_retry">重試</string>
+    <string name="lights_rgb_mode_category_title">模式</string>
+    <string name="lights_rgb_mode_per_led">每個 LED</string>
+    <string name="lights_rgb_left_category_title">左</string>
+    <string name="lights_rgb_right_category_title">右</string>
     <string name="lights_rgb_stick_led_title">搖桿燈圈 LED %d</string>
 </resources>

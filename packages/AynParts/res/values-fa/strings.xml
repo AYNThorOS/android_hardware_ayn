@@ -11,6 +11,7 @@
     <string name="gamepad_trigger_mode_title">حالت ماشه</string>
     <string name="gamepad_digital_trigger_threshold_title">آستانه راه‌انداز دیجیتال</string>
     <string name="gamepad_ignore_mask_title">نادیده گرفتن ورودی</string>
+    <string name="gamepad_display_focus_title">تمرکز نمایش</string>
     <string name="gamepad_remapping_title">بازنگاشت</string>
     <string name="gamepad_remapping_summary">سفارشی‌سازی عملکرد دکمه‌ها</string>
     <string name="gamepad_calibration_category_title">کالیبراسیون</string>
@@ -42,6 +43,9 @@
     <string name="ignore_mask_triggers">محرک‌ها</string>
     <string name="ignore_mask_sticks">استیک‌ها</string>
     <string name="ignore_mask_triggers_sticks">ماشه‌ها و استیک‌ها</string>
+    <string name="gamepad_display_focus_free">آزاد</string>
+    <string name="gamepad_display_focus_primary">اصلی</string>
+    <string name="gamepad_display_focus_secondary">ثانویه</string>
     <string name="calibration_title">کالیبراسیون دسته‌بازی</string>
     <string name="calibration_intro_description">این جادوگر، استیک‌های آنالوگ شما را کالیبره می‌کند:\n\n۱. مرکز - هر دو دسته را در حالت آزاد قرار دهید\n۲-۳. محدوده - هر دسته را به صورت دایره‌های کامل بچرخانید\n۴-۵. منطقه بسته - هر دسته را چندین بار بکشید و رها کنید\n\nهر مرحله پس از جمع‌آوری داده‌های کافی پیش می‌رود.</string>
     <string name="calibration_start">شروع</string>
