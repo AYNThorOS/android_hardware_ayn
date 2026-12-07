@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: The ThorOS Project
+# SPDX-License-Identifier: Apache-2.0
+
+# Loaded by PhoneWindowManager through config_deviceKeyHandlerClasses.
+-keep class org.thoros.center.KeyHandler {
+    public <init>(android.content.Context);
+    public android.view.KeyEvent handleKeyEvent(android.view.KeyEvent);
+}
+
+# Stable AIDL types of the handheld HAL.
+-keep class vendor.ayn.hardware.handheld.** { *; }

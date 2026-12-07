@@ -1,0 +1,349 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The ThorOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="app_name" translatable="false">Thor Center</string>
+    <!-- Summary of the Thor Center entry on the Settings home page -->
+    <string name="settings_entry_summary">Performance, cooling, screens, controls and lights</string>
+
+    <!-- Navigation -->
+    <string name="nav_sections">Thor Center navigation</string>
+    <string name="nav_subtitle" translatable="false">ThorOS · AYN Thor</string>
+    <string name="pane_overview">Overview</string>
+    <string name="pane_performance">Performance</string>
+    <!-- Short label of Performance in the narrow navigation rail -->
+    <string name="pane_performance_short">Perf</string>
+    <string name="pane_cooling">Cooling</string>
+    <string name="pane_displays">Displays</string>
+    <string name="pane_controls">Controls</string>
+    <string name="pane_lighting">Lighting</string>
+    <string name="pane_battery">Battery</string>
+    <string name="pane_advanced">Advanced</string>
+
+    <!-- Common -->
+    <!-- Joins two parts of a summary, e.g. "Balanced · starts at 50 °C" -->
+    <string name="summary_join"><xliff:g id="first">%1$s</xliff:g> · <xliff:g id="second">%2$s</xliff:g></string>
+    <!-- Shown for a value that couldn't be read -->
+    <string name="value_unknown">—</string>
+    <string name="percent"><xliff:g id="percent">%1$d</xliff:g>%%</string>
+    <string name="temperature_c"><xliff:g id="degrees">%1$d</xliff:g> °C</string>
+    <string name="unit_ghz">GHz</string>
+    <string name="unit_mhz">MHz</string>
+    <string name="unit_percent" formatted="false">%</string>
+    <string name="unit_watt">W</string>
+    <string name="frequency_ghz"><xliff:g id="ghz">%1$s</xliff:g> GHz</string>
+    <string name="frequency_mhz"><xliff:g id="mhz">%1$d</xliff:g> MHz</string>
+    <string name="refresh_hz"><xliff:g id="hz">%1$d</xliff:g> Hz</string>
+    <string name="state_on">On</string>
+    <string name="state_off">Off</string>
+    <string name="duration_hours_minutes"><xliff:g id="hours">%1$d</xliff:g> h <xliff:g id="minutes">%2$d</xliff:g> m</string>
+    <string name="duration_minutes"><xliff:g id="minutes">%1$d</xliff:g> m</string>
+    <!-- Power leaving the battery -->
+    <string name="power_out">−<xliff:g id="watts">%1$s</xliff:g> W</string>
+    <!-- Power going into the battery -->
+    <string name="power_in">+<xliff:g id="watts">%1$s</xliff:g> W</string>
+    <string name="error_apply">Couldn\'t apply the change</string>
+    <string name="dialog_cancel">Cancel</string>
+    <string name="dialog_done">Done</string>
+    <string name="dialog_apply">Apply</string>
+    <string name="screen_top">Top screen</string>
+    <string name="screen_bottom">Bottom screen</string>
+    <string name="step_minus">−</string>
+    <string name="step_plus">+</string>
+
+    <!-- Overview -->
+    <string name="overview_live_hint">Live · updates every second while open</string>
+    <string name="stat_cpu">CPU</string>
+    <string name="stat_gpu">GPU</string>
+    <string name="stat_fan">Fan</string>
+    <string name="stat_battery">Battery</string>
+    <string name="stat_load">Load <xliff:g id="percent">%1$d</xliff:g>%%</string>
+    <string name="overview_profile_title">Performance profile</string>
+    <string name="overview_quick_title">Quick controls</string>
+    <string name="quick_brightness_linked">brightness linked</string>
+    <string name="quick_brightness_separate">brightness separate</string>
+    <string name="quick_fan_mode">Fan mode</string>
+    <string name="quick_fan_starts">starts at <xliff:g id="degrees">%1$d</xliff:g> °C</string>
+    <string name="quick_stick_lights">Stick lights</string>
+
+    <!-- Performance -->
+    <string name="profile_battery">Battery</string>
+    <string name="profile_balanced">Balanced</string>
+    <string name="profile_performance">Performance</string>
+    <string name="profile_hint_battery">Caps CPU and GPU clocks and uses the Quiet fan curve.</string>
+    <string name="profile_hint_balanced">Android decides. Uses the Balanced fan curve.</string>
+    <string name="profile_hint_performance">Keeps minimum clocks higher and uses the Performance fan curve. Uses more battery.</string>
+    <string name="performance_default_profile">Default profile</string>
+    <string name="performance_unavailable">Performance profiles aren\'t available on this device.</string>
+
+    <!-- Cooling -->
+    <string name="cooling_header_live">Fan <xliff:g id="percent">%1$d</xliff:g>%% · hottest sensor <xliff:g id="degrees">%2$d</xliff:g> °C</string>
+    <string name="fan_mode">Fan mode</string>
+    <string name="fan_mode_auto">Auto</string>
+    <string name="fan_mode_quiet">Quiet</string>
+    <string name="fan_mode_balanced">Balanced</string>
+    <string name="fan_mode_performance">Performance</string>
+    <string name="fan_mode_custom">Custom</string>
+    <string name="fan_mode_fixed">Fixed speed</string>
+    <string name="curve_title_auto">AYN default curve</string>
+    <string name="curve_title_quiet">Quiet curve</string>
+    <string name="curve_title_balanced">Balanced curve</string>
+    <string name="curve_title_performance">Performance curve</string>
+    <string name="curve_title_custom">Your curve</string>
+    <string name="curve_title_fixed">Fixed speed: <xliff:g id="percent">%1$d</xliff:g>%%</string>
+    <string name="curve_hint_custom">Pick a point, then adjust it. Points stay in order.</string>
+    <string name="curve_hint_fixed">Ignores temperature. Thermal protection still applies.</string>
+    <string name="curve_hint_preset">Read-only preset</string>
+    <!-- Accessibility description of the fan curve chart; the list is made of curve_point_short -->
+    <string name="curve_chart_description">Fan curve: <xliff:g id="points">%1$s</xliff:g></string>
+    <string name="curve_point_short"><xliff:g id="degrees">%1$d</xliff:g> °C <xliff:g id="percent">%2$d</xliff:g>%%</string>
+    <string name="curve_point_description">Point <xliff:g id="number">%1$d</xliff:g>: <xliff:g id="degrees">%2$d</xliff:g> °C, <xliff:g id="percent">%3$d</xliff:g>%%</string>
+    <string name="curve_point_selected">Point <xliff:g id="number">%1$d</xliff:g>: <xliff:g id="degrees">%2$d</xliff:g> °C · <xliff:g id="percent">%3$d</xliff:g>%%</string>
+    <!-- Marker of the current temperature on the fan curve chart -->
+    <string name="curve_now">now <xliff:g id="degrees">%1$d</xliff:g> °C</string>
+    <string name="curve_copy_to_custom">Edit a copy as Custom</string>
+    <string name="step_minus_celsius">−°C</string>
+    <string name="step_plus_celsius">+°C</string>
+    <string name="step_minus_percent" formatted="false">−%</string>
+    <string name="step_plus_percent" formatted="false">+%</string>
+    <string name="step_minus_5_percent" formatted="false">−5%</string>
+    <string name="step_plus_5_percent" formatted="false">+5%</string>
+    <string name="curve_temperature_lower">Lower temperature</string>
+    <string name="curve_temperature_raise">Raise temperature</string>
+    <string name="curve_duty_lower">Lower fan speed</string>
+    <string name="curve_duty_raise">Raise fan speed</string>
+    <string name="fixed_speed_lower">Lower fixed fan speed</string>
+    <string name="fixed_speed_raise">Raise fixed fan speed</string>
+    <string name="fan_stop_below_title">Stop fan when cool</string>
+    <string name="fan_stop_below_summary">Fan stays off below the first curve point</string>
+    <string name="cooling_footer">The curve runs in the kernel\'s thermal framework, so the fan keeps following it when this app is closed and costs no CPU time.</string>
+    <string name="cooling_unavailable">Fan control isn\'t available on this device.</string>
+
+    <!-- Displays -->
+    <string name="screens_title">Screens in use</string>
+    <string name="screens_both">Both screens</string>
+    <string name="screens_top_only">Top only</string>
+    <string name="screens_bottom_only">Bottom only</string>
+    <string name="screens_hint_both">Turning a screen off powers its panel down completely.</string>
+    <string name="screens_hint_moving_to_bottom">This screen will turn off. Thor Center moves to the bottom screen.</string>
+    <string name="screens_hint_moving_to_top">This screen will turn off. Thor Center moves to the top screen.</string>
+    <string name="screens_hint_top_off">The top screen is fully powered off. Its apps move to this screen.</string>
+    <string name="screens_hint_bottom_off">The bottom screen is fully powered off. Its apps move to this screen.</string>
+    <string name="brightness_title">Brightness</string>
+    <string name="brightness_link">Link screens</string>
+    <string name="brightness_link_description">Link brightness of both screens</string>
+    <string name="brightness_top">Top screen · <xliff:g id="percent">%1$d</xliff:g>%%</string>
+    <string name="brightness_bottom">Bottom screen · <xliff:g id="percent">%1$d</xliff:g>%%</string>
+    <string name="brightness_footer">Linked screens match in perceived brightness, not in percent: the bottom panel is dimmer at the same setting.</string>
+    <string name="refresh_title">Top screen refresh rate</string>
+    <string name="refresh_summary_bottom_fixed">Bottom screen is fixed at <xliff:g id="hz">%1$d</xliff:g> Hz</string>
+    <string name="refresh_adaptive">Adaptive</string>
+    <string name="controller_focus_title">Controller follows focus</string>
+    <string name="controller_focus_summary">Gamepad input goes to the screen you last touched</string>
+    <string name="controller_screen_title">Controller input goes to</string>
+    <string name="livedisplay_title">Colour and night light</string>
+    <string name="livedisplay_summary">Opens LineageOS LiveDisplay settings</string>
+
+    <!-- Controls -->
+    <string name="gamepad_title">Gamepad</string>
+    <string name="layout_title">Face button layout</string>
+    <string name="layout_summary_xbox">A bottom, B right</string>
+    <string name="layout_summary_nintendo">B bottom, A right</string>
+    <string name="layout_xbox" translatable="false">Xbox</string>
+    <string name="layout_nintendo" translatable="false">Nintendo</string>
+    <string name="trigger_mode_title">Trigger mode</string>
+    <string name="trigger_mode_summary">Digital sends a button press at the threshold</string>
+    <string name="trigger_mode_both">Both</string>
+    <string name="trigger_mode_analog">Analog</string>
+    <string name="trigger_mode_digital">Digital</string>
+    <string name="threshold_title">Digital trigger threshold</string>
+    <string name="threshold_summary">How far the trigger must travel</string>
+    <string name="threshold_quarter">¼</string>
+    <string name="threshold_half">½</string>
+    <string name="threshold_three_quarters">¾</string>
+    <string name="threshold_full">Full</string>
+    <string name="threshold_quarter_description">Quarter press</string>
+    <string name="threshold_half_description">Half press</string>
+    <string name="threshold_three_quarters_description">Three quarters press</string>
+    <string name="threshold_full_description">Full press</string>
+    <string name="buttons_title">Buttons</string>
+    <string name="ayn_button_title">AYN button</string>
+    <string name="ayn_button_press">Press: open Thor Center</string>
+    <string name="ayn_button_hold">Hold: <xliff:g id="action">%1$s</xliff:g></string>
+    <string name="ayn_button_double">Double press: <xliff:g id="action">%1$s</xliff:g></string>
+    <string name="ayn_button_dialog_press">A short press opens Thor Center on the screen you\'re using. Choose what holding or double pressing the button does.</string>
+    <string name="ayn_button_hold_title">Hold</string>
+    <string name="ayn_button_double_title">Double press</string>
+    <string name="ayn_action_none">Nothing</string>
+    <string name="ayn_action_screenshot">Take a screenshot</string>
+    <string name="ayn_action_switch_screens">Switch screens</string>
+    <string name="ayn_action_recents">Recent apps</string>
+    <string name="m1_title">Back button M1</string>
+    <string name="m2_title">Back button M2</string>
+    <string name="remap_title">Remap buttons</string>
+    <string name="remap_summary">Swap or reassign any gamepad button</string>
+    <string name="sticks_title">Sticks and triggers</string>
+    <string name="calibrate_title">Test and calibrate</string>
+    <string name="calibrate_summary">Centre, range and dead zone for both sticks</string>
+    <string name="ignore_title">Ignore input</string>
+    <string name="ignore_summary"><xliff:g id="choice">%1$s</xliff:g> · useful when using an external controller</string>
+    <string name="ignore_mask_none">None</string>
+    <string name="ignore_mask_all">All</string>
+    <string name="ignore_mask_buttons">Buttons</string>
+    <string name="ignore_mask_triggers">Triggers</string>
+    <string name="ignore_mask_sticks">Sticks</string>
+    <string name="ignore_mask_triggers_sticks">Triggers and sticks</string>
+    <string name="ignore_mask_custom">Custom</string>
+    <string name="firmware_title">Controller firmware</string>
+    <string name="builtin_controller">Built-in controller</string>
+
+    <!-- Functions of the M buttons, by gamepad driver token -->
+    <string name="mappable_none">None</string>
+    <string name="mappable_home">Home</string>
+    <string name="mappable_select">Select</string>
+    <string name="mappable_start">Start</string>
+    <string name="mappable_back">Back</string>
+    <string name="mappable_a" translatable="false">A</string>
+    <string name="mappable_b" translatable="false">B</string>
+    <string name="mappable_x" translatable="false">X</string>
+    <string name="mappable_y" translatable="false">Y</string>
+    <string name="mappable_l1" translatable="false">L1</string>
+    <string name="mappable_l2" translatable="false">L2</string>
+    <string name="mappable_l3" translatable="false">L3</string>
+    <string name="mappable_r1" translatable="false">R1</string>
+    <string name="mappable_r2" translatable="false">R2</string>
+    <string name="mappable_r3" translatable="false">R3</string>
+    <string name="mappable_down">D-pad down</string>
+    <string name="mappable_up">D-pad up</string>
+    <string name="mappable_left">D-pad left</string>
+    <string name="mappable_right">D-pad right</string>
+    <string name="mappable_c" translatable="false">C</string>
+    <string name="mappable_z" translatable="false">Z</string>
+    <string name="mappable_mode">Mode</string>
+    <string name="mappable_assist">Assistant</string>
+    <string name="mappable_app_switch">App switch</string>
+    <string name="mappable_dnd">Do not disturb</string>
+    <string name="mappable_brightness_down">Brightness down</string>
+    <string name="mappable_brightness_up">Brightness up</string>
+    <string name="mappable_volume_down">Volume down</string>
+    <string name="mappable_volume_up">Volume up</string>
+    <string name="mappable_screenshot">Screenshot</string>
+    <string name="mappable_power">Power</string>
+
+    <!-- Lighting -->
+    <string name="lights_master">Use stick lights</string>
+    <string name="lights_look">Look</string>
+    <string name="lights_effect">Effect</string>
+    <string name="effect_static">Static</string>
+    <string name="effect_breathing">Breathing</string>
+    <string name="effect_spectrum">Colour spectrum</string>
+    <string name="effect_battery">Battery level</string>
+    <string name="lights_off">Off</string>
+    <string name="lights_colour_applies">Colour applies to</string>
+    <string name="lights_both_sticks">Both sticks</string>
+    <string name="lights_each_stick">Each stick</string>
+    <string name="lights_editing">Editing</string>
+    <string name="lights_left_stick">Left stick</string>
+    <string name="lights_right_stick">Right stick</string>
+    <string name="lights_colour">Colour</string>
+    <string name="lights_colour_left">Colour, left stick</string>
+    <string name="lights_colour_right">Colour, right stick</string>
+    <string name="lights_brightness">Brightness · <xliff:g id="percent">%1$d</xliff:g>%%</string>
+    <string name="lights_battery_title">Battery and charging</string>
+    <string name="lights_battery_summary">Shows charge level while charging and a warning when low</string>
+    <string name="lights_notifications_title">Notifications</string>
+    <string name="lights_notifications_summary">Pulses for new notifications when the screens are off</string>
+    <string name="lights_preview_description">Preview of both stick rings, 4 LEDs each</string>
+    <string name="lighting_unavailable">Stick lights aren\'t available on this device.</string>
+    <string name="color_teal">Teal</string>
+    <string name="color_red">Red</string>
+    <string name="color_orange">Orange</string>
+    <string name="color_yellow">Yellow</string>
+    <string name="color_green">Green</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_purple">Purple</string>
+    <string name="color_white">White</string>
+    <string name="color_custom">Custom colour</string>
+    <string name="color_custom_title">Custom colour</string>
+    <string name="color_red_channel">Red · <xliff:g id="value">%1$d</xliff:g></string>
+    <string name="color_green_channel">Green · <xliff:g id="value">%1$d</xliff:g></string>
+    <string name="color_blue_channel">Blue · <xliff:g id="value">%1$d</xliff:g></string>
+
+    <!-- Battery -->
+    <string name="battery_charge">Charge</string>
+    <string name="battery_time_left">About <xliff:g id="duration">%1$s</xliff:g> left</string>
+    <string name="battery_full_in">Full in <xliff:g id="duration">%1$s</xliff:g></string>
+    <string name="battery_power_draw">Power draw</string>
+    <string name="battery_power_in">Charging power</string>
+    <string name="battery_temperature">Battery <xliff:g id="temperature">%1$s</xliff:g></string>
+    <string name="battery_health">Health</string>
+    <string name="battery_of_capacity">Of <xliff:g id="capacity">%1$d</xliff:g> mAh</string>
+    <plurals name="battery_cycles">
+        <item quantity="one"><xliff:g id="count">%d</xliff:g> cycle</item>
+        <item quantity="other"><xliff:g id="count">%d</xliff:g> cycles</item>
+    </plurals>
+    <string name="battery_charging_title">Charging</string>
+    <string name="charge_limit_title">Stop charging at</string>
+    <string name="charge_limit_summary">A lower limit slows battery wear</string>
+    <string name="charge_limit_summary_schedule">A charging schedule is on. Picking a limit replaces it.</string>
+    <string name="charge_schedule_title">Charging schedule</string>
+    <string name="charge_schedule_summary">Opens LineageOS charging control</string>
+    <string name="battery_footer">These use LineageOS\'s standard charging control, so the same settings appear in Settings › Battery.</string>
+
+    <!-- Advanced -->
+    <string name="advanced_warning_title">These settings can make Thor unstable</string>
+    <string name="advanced_warning_body">Clock changes can cause crashes, graphical glitches or overheating, and are not covered by AYN\'s warranty. Thor keeps hardware thermal protection on whatever you choose, and resets these settings if it restarts twice in a row after a change.</string>
+    <string name="advanced_warning_accept">I understand, show settings</string>
+    <string name="advanced_cpu_title">CPU maximum frequency</string>
+    <string name="advanced_gpu_title">GPU maximum frequency</string>
+    <string name="advanced_gpu">GPU</string>
+    <string name="cluster_efficiency">Efficiency cores</string>
+    <string name="cluster_performance">Performance cores</string>
+    <string name="cluster_prime">Prime core</string>
+    <string name="cluster_numbered">CPU cluster <xliff:g id="number">%1$d</xliff:g></string>
+    <plurals name="cpu_cores">
+        <item quantity="one"><xliff:g id="count">%d</xliff:g> core</item>
+        <item quantity="other"><xliff:g id="count">%d</xliff:g> cores</item>
+    </plurals>
+    <string name="advanced_no_limit">no limit</string>
+    <string name="advanced_limited">limited</string>
+    <string name="advanced_lower_limit">Lower <xliff:g id="name">%1$s</xliff:g> limit</string>
+    <string name="advanced_raise_limit">Raise <xliff:g id="name">%1$s</xliff:g> limit</string>
+    <string name="advanced_guard_title">Crash protection is on</string>
+    <string name="advanced_guard_summary">Settings apply 60 s after start-up. Two restarts in a row reset them.</string>
+    <string name="advanced_reset">Reset to safe defaults</string>
+    <string name="advanced_reset_done">Advanced settings reset</string>
+    <string name="advanced_reset_by_guard">Thor restarted twice in a row after a change, so these settings were reset to safe defaults.</string>
+    <string name="advanced_unavailable">Clock limits aren\'t available on this device.</string>
+
+    <!-- Settings search keywords -->
+    <string name="search_keywords_fan">fan, curve, temperature, noise, cooling</string>
+    <string name="search_keywords_screens">dual screen, top screen, bottom screen, turn off screen</string>
+    <string name="search_keywords_calibrate">joystick, stick, drift, dead zone, calibration</string>
+    <string name="search_keywords_lights">RGB, LED, stick lights, lighting</string>
+
+    <!-- Joystick calibration (from AynParts) -->
+    <string name="calibration_title">Joystick calibration</string>
+    <string name="calibration_intro_description">This wizard will calibrate your analog sticks:\n\n1. Center — leave both sticks relaxed\n2–3. Range — rotate each stick in full circles\n4–5. Deadzone — pull and release each stick several times\n\nEach step advances once enough data is collected.</string>
+    <string name="calibration_start">Start</string>
+    <string name="calibration_cancel">Cancel</string>
+    <string name="calibration_phase_center_title">Step 1: Center</string>
+    <string name="calibration_phase_center_desc">Leave both sticks centered and relaxed. Next will appear once readings are stable.</string>
+    <string name="calibration_phase_range_left_title">Step 2: Left stick range</string>
+    <string name="calibration_phase_range_left_desc">Slowly rotate the left stick in full circles, reaching all extremes. Next will appear once enough range is detected.</string>
+    <string name="calibration_phase_range_right_title">Step 3: Right stick range</string>
+    <string name="calibration_phase_range_right_desc">Slowly rotate the right stick in full circles, reaching all extremes. Next will appear once enough range is detected.</string>
+    <string name="calibration_phase_deadzone_left_title">Step 4: Left stick deadzone</string>
+    <string name="calibration_phase_deadzone_left_desc">Pull the left stick to the edge and release it. Repeat at least 3 times from different directions. Next will appear once enough settle data is collected.</string>
+    <string name="calibration_phase_deadzone_right_title">Step 5: Right stick deadzone</string>
+    <string name="calibration_phase_deadzone_right_desc">Pull the right stick to the edge and release it. Repeat at least 3 times from different directions. Next will appear once enough settle data is collected.</string>
+    <string name="calibration_next">Next</string>
+    <string name="calibration_accept">Accept</string>
+    <string name="calibration_retry">Retry</string>
+    <string name="calibration_test_title">Test calibration</string>
+    <string name="calibration_test_desc">Compare before and after. The calibrated sticks should center cleanly and reach all edges.</string>
+    <string name="calibration_test_before">Before (raw)</string>
+    <string name="calibration_test_after">After (calibrated)</string>
+</resources>
