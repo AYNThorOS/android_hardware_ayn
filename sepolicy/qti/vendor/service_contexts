@@ -1,0 +1,6 @@
+# Handheld HAL. Its android.hardware.light.ILights/default instance keeps the
+# platform's label (hal_light_service, system/sepolicy service_contexts).
+vendor.ayn.hardware.handheld.IFan/default            u:object_r:hal_ayn_handheld_service:s0
+vendor.ayn.hardware.handheld.IGamepad/default        u:object_r:hal_ayn_handheld_service:s0
+vendor.ayn.hardware.handheld.ILighting/default       u:object_r:hal_ayn_handheld_service:s0
+vendor.ayn.hardware.handheld.IPerformance/default    u:object_r:hal_ayn_handheld_service:s0

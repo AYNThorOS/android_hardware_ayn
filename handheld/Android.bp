@@ -1,0 +1,34 @@
+//
+// SPDX-FileCopyrightText: The ThorOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+cc_binary {
+    name: "vendor.ayn.hardware.handheld-service",
+    vendor: true,
+    relative_install_path: "hw",
+    init_rc: ["vendor.ayn.hardware.handheld-service.rc"],
+    vintf_fragments: ["vendor.ayn.hardware.handheld-service.xml"],
+    srcs: [
+        "Fan.cpp",
+        "Gamepad.cpp",
+        "LedController.cpp",
+        "Lighting.cpp",
+        "Performance.cpp",
+        "Storage.cpp",
+        "Sysfs.cpp",
+        "service.cpp",
+    ],
+    shared_libs: [
+        "android.hardware.light-V3-ndk",
+        "libbase",
+        "libbinder_ndk",
+        "libcutils",
+        "vendor.ayn.hardware.handheld-V1-ndk",
+    ],
+    cflags: [
+        "-Wall",
+        "-Werror",
+    ],
+    required: ["ueventd.ayn.rc"],
+}

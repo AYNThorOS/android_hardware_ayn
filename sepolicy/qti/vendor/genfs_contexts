@@ -1,3 +1,6 @@
+# Fan (pwm-fan hwmon device)
+genfscon sysfs /devices/platform/soc/c42d000.qcom,spmi/spmi-0/0-01/c42d000.qcom,spmi:qcom,pm8550@1:pwm-fan@0 u:object_r:vendor_sysfs_fan:s0
+
 # LEDs
 genfscon sysfs /devices/platform/soc/8c0000.qcom,qupv3_2_geni_se/890000.i2c/i2c-3/3-003c/leds   u:object_r:vendor_sysfs_ayn_leds:s0
 genfscon sysfs /devices/platform/soc/8c0000.qcom,qupv3_2_geni_se/890000.i2c/i2c-4/4-003c/leds   u:object_r:vendor_sysfs_ayn_leds:s0

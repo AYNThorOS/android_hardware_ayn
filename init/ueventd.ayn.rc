@@ -3,6 +3,14 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 
+# Fan (handheld HAL): duty cycle of each fan level (pwm-fan hwmon device)
+/sys/class/hwmon/hwmon*                   pwm1_auto_point*_pwm         0664    system    system
+
+# Fan (handheld HAL): trip temperatures. Thermal zone numbers aren't stable, so
+# all trips are handed to the system group; SELinux (sysfs_thermal) limits
+# which domains may write them.
+/sys/class/thermal/thermal_zone*          trip_point_*_temp            0664    system    system
+
 # Joystick
 /sys/class/moorechip-joystick/joystick    digital_trigger_threshold    0660    system    system
 /sys/class/moorechip-joystick/joystick    calibration                  0660    system    system
@@ -12,8 +20,13 @@
 /sys/class/moorechip-joystick/joystick    layout                       0660    system    system
 /sys/class/moorechip-joystick/joystick    triggers                     0660    system    system
 
-# LEDs
+# LEDs. "pattern" only exists while the pattern trigger is active: ueventd
+# fixes it up on the KOBJ_CHANGE uevent sent when the trigger changes.
 /sys/class/leds/left:*                    brightness                   0660    system    system
 /sys/class/leds/left:*                    multi_intensity              0660    system    system
+/sys/class/leds/left:*                    trigger                      0660    system    system
+/sys/class/leds/left:*                    pattern                      0660    system    system
 /sys/class/leds/right:*                   brightness                   0660    system    system
 /sys/class/leds/right:*                   multi_intensity              0660    system    system
+/sys/class/leds/right:*                   trigger                      0660    system    system
+/sys/class/leds/right:*                   pattern                      0660    system    system

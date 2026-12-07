@@ -1,5 +1,11 @@
+# Fan
+type vendor_sysfs_fan, fs_type, sysfs_type;
+
 # Fingerprint
 type focal_fingerprint_device, dev_type;
+
+# Handheld HAL
+type vendor_handheld_data_file, file_type, data_file_type;
 
 # Joystick
 type vendor_sysfs_joystick, fs_type, sysfs_type, vendor_sysfs_joystick_type;

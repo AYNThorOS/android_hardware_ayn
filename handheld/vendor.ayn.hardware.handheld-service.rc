@@ -1,0 +1,19 @@
+#
+# SPDX-FileCopyrightText: The ThorOS Project
+# SPDX-License-Identifier: Apache-2.0
+#
+
+on post-fs-data
+    mkdir /data/vendor/handheld 0700 system system
+
+    # GPU clock limits. KGSL creates these nodes after its device uevent, so
+    # ueventd can't hand them over; all modules are loaded by post-fs.
+    chown system system /sys/class/kgsl/kgsl-3d0/max_clock_mhz
+    chmod 0664 /sys/class/kgsl/kgsl-3d0/max_clock_mhz
+    chown system system /sys/class/kgsl/kgsl-3d0/min_clock_mhz
+    chmod 0664 /sys/class/kgsl/kgsl-3d0/min_clock_mhz
+
+service vendor.handheld-hal /vendor/bin/hw/vendor.ayn.hardware.handheld-service
+    class hal
+    user system
+    group system

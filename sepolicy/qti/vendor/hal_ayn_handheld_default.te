@@ -1,0 +1,41 @@
+type hal_ayn_handheld_default, domain;
+hal_server_domain(hal_ayn_handheld_default, hal_ayn_handheld)
+# Also serves android.hardware.light.ILights/default (hal_light_service).
+hal_server_domain(hal_ayn_handheld_default, hal_light)
+
+type hal_ayn_handheld_default_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(hal_ayn_handheld_default)
+
+binder_call(hal_ayn_handheld_default, servicemanager)
+
+# Settings
+allow hal_ayn_handheld_default vendor_handheld_data_file:dir create_dir_perms;
+allow hal_ayn_handheld_default vendor_handheld_data_file:file create_file_perms;
+
+# Advanced clock caps wait for sys.boot_completed
+get_prop(hal_ayn_handheld_default, boot_status_prop)
+
+# Battery level effect: power_supply uevents and the capacity
+allow hal_ayn_handheld_default self:netlink_kobject_uevent_socket create_socket_perms_no_ioctl;
+r_dir_file(hal_ayn_handheld_default, vendor_sysfs_battery_supply)
+
+# Fan: pwm-fan hwmon, cooling device state, thermal zone trips and temperatures
+rw_dir_file(hal_ayn_handheld_default, vendor_sysfs_fan)
+r_dir_file(hal_ayn_handheld_default, sysfs_thermal)
+allow hal_ayn_handheld_default sysfs_thermal:file w_file_perms;
+
+# Stick RGB rings
+r_dir_file(hal_ayn_handheld_default, sysfs_leds)
+rw_dir_file(hal_ayn_handheld_default, vendor_sysfs_ayn_leds)
+
+# Joystick
+rw_dir_file(hal_ayn_handheld_default, vendor_sysfs_joystick)
+
+# CPU clocks and load
+r_dir_file(hal_ayn_handheld_default, sysfs_devices_system_cpu)
+allow hal_ayn_handheld_default sysfs_devices_system_cpu:file w_file_perms;
+allow hal_ayn_handheld_default proc_stat:file r_file_perms;
+
+# GPU clocks, load and temperature
+rw_dir_file(hal_ayn_handheld_default, vendor_sysfs_kgsl)
+r_dir_file(hal_ayn_handheld_default, vendor_sysfs_kgsl_gpuclk)

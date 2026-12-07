@@ -1,2 +1,5 @@
 # Fingerprint
 type focal_fingerprint_service, vndservice_manager_type;
+
+# Handheld HAL
+type hal_ayn_handheld_service, hal_service_type, protected_service, service_manager_type;

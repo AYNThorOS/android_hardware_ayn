@@ -1,2 +1,5 @@
 attribute vendor_sysfs_ayn_leds_type;
 attribute vendor_sysfs_joystick_type;
+
+# Handheld HAL (vendor.ayn.hardware.handheld)
+hal_attribute_lineage(ayn_handheld)

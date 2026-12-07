@@ -1,0 +1,4 @@
+# Binder IPC from client to server
+binder_call(hal_ayn_handheld_client, hal_ayn_handheld_server)
+
+hal_attribute_service(hal_ayn_handheld, hal_ayn_handheld_service)
