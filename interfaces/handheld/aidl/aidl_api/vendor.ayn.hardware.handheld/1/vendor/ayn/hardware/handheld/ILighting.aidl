@@ -32,4 +32,5 @@ interface ILighting {
   void setBatteryIndicatorEnabled(boolean enabled);
   boolean isNotificationIndicatorEnabled();
   void setNotificationIndicatorEnabled(boolean enabled);
+  void setScreenOn(boolean screenOn);
 }
