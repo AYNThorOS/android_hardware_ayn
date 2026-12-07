@@ -12,14 +12,8 @@ object NodeUtils {
 
     private const val TAG = "NodeUtils"
 
-    fun exists(path: String): Boolean {
-        val file = File(path)
-        val exists = file.exists()
-        if (!exists) {
-            Log.w(TAG, "Node does not exist at $path")
-        }
-        return exists
-    }
+    // Used to probe for optional hardware, a missing node isn't an error.
+    fun exists(path: String): Boolean = File(path).exists()
 
     fun read(path: String): String? {
         return try {
