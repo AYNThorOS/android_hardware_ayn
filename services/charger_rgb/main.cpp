@@ -4,6 +4,8 @@
  */
 
 #include <android-base/file.h>
+#include <android-base/parseint.h>
+#include <android-base/strings.h>
 #include <unistd.h>
 #include <string>
 #include <vector>
@@ -28,7 +30,7 @@ int main() {
 
     while (true) {
         if (android::base::ReadFileToString(CAPACITY, &capacity)) {
-            battery_level = std::stoi(capacity);
+            android::base::ParseInt(android::base::Trim(capacity), &battery_level, 0, 100);
         }
 
         if (battery_level >= 90) {
