@@ -10,10 +10,10 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
 import com.android.settingslib.widget.SettingsBasePreferenceFragment
 import org.lineageos.internal.util.ControllerUtils
+import org.lineageos.settings.ayn.utils.DisplayUtils
 import org.lineageos.settings.ayn.utils.LightUtils
 
-class AynSettingsFragment :
-    SettingsBasePreferenceFragment(), Preference.OnPreferenceChangeListener {
+class AynSettingsFragment : SettingsBasePreferenceFragment() {
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         setPreferencesFromResource(R.xml.ayn_panel, rootKey)
@@ -21,7 +21,7 @@ class AynSettingsFragment :
         findPreference<Preference>(KEY_GAMEPAD_REMAPPING)?.setOnPreferenceClickListener {
             ControllerUtils.launchControllerRemapping(
                 requireContext(),
-                CONTROLLER_DESCRIPTOR,
+                DisplayUtils.CONTROLLER_DESCRIPTOR,
                 getString(R.string.builtin_controller),
             )
             true
@@ -34,15 +34,8 @@ class AynSettingsFragment :
         }
     }
 
-    override fun onPreferenceChange(preference: Preference, newValue: Any?): Boolean {
-        return true
-    }
-
     companion object {
         private const val KEY_GAMEPAD_REMAPPING = "gamepad_remapping"
         private const val KEY_GAMEPAD_LIGHTS_CATEGORY = "gamepad_lights_category"
-
-        // :045e:028e:uniqueId:moorechip
-        private const val CONTROLLER_DESCRIPTOR = "90dfbbe0bbbab74642c53cae4ae0aa640d40ec21"
     }
 }

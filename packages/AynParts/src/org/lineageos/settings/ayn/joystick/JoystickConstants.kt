@@ -14,11 +14,8 @@ object JoystickConstants {
 
     const val POLL_INTERVAL_MS = 16L // ~60 Hz
 
-    // Kernel defaults for display normalization
-    const val DEFAULT_STICK_MIN = -1350
+    // Kernel default for display normalization
     const val DEFAULT_STICK_MAX = 1350
-    const val DEFAULT_HAT_MIN = 0
-    const val DEFAULT_HAT_MAX = 1550
 
     // How long each step waits before even checking readiness
     const val PHASE_CENTER_MIN_DURATION_MS = 2000L

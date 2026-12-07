@@ -61,10 +61,6 @@ class CalibrationViewModel(application: Application) : AndroidViewModel(applicat
         _uiState.value = CalibrationUiState(phase = CalibrationPhase.Intro)
     }
 
-    fun cancel() {
-        stopJobs()
-    }
-
     private fun startPhase(phase: CalibrationPhase) {
         stopJobs()
 

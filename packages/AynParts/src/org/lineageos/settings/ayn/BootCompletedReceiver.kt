@@ -47,8 +47,4 @@ class BootCompletedReceiver : BroadcastReceiver() {
             RGBLightingController.restoreOnBoot(context)
         }
     }
-
-    companion object {
-        private const val TAG = "BootCompletedReceiver"
-    }
 }

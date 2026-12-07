@@ -30,9 +30,4 @@ object JoystickMapping {
     fun normalizeAxis(raw: Int): Float {
         return (-raw.toFloat() / JoystickConstants.DEFAULT_STICK_MAX).coerceIn(-1f, 1f)
     }
-
-    fun normalizeTrigger(raw: Int): Float {
-        val range = JoystickConstants.DEFAULT_HAT_MAX - JoystickConstants.DEFAULT_HAT_MIN
-        return ((raw - JoystickConstants.DEFAULT_HAT_MIN).toFloat() / range).coerceIn(0f, 1f)
-    }
 }

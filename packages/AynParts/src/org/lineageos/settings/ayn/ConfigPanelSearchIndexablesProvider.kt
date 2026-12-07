@@ -66,8 +66,6 @@ class ConfigPanelSearchIndexablesProvider : SearchIndexablesProvider() {
     }
 
     companion object {
-        private const val TAG = "ConfigPanelSearchIndexablesProvider"
-
         private const val KEY_GAMEPAD_DISPLAY_FOCUS = "gamepad_display_focus"
         private const val KEY_GAMEPAD_LIGHTS_CATEGORY = "gamepad_lights_category"
         private const val KEY_GAMEPAD_RGB_LIGHTS = "gamepad_rgb_lights"

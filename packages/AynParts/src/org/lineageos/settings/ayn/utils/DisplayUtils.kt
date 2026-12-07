@@ -12,6 +12,8 @@ import android.view.Display
 
 object DisplayUtils {
 
+    // InputDevice descriptor of moorechip-joystick, i.e. SHA-1 of ":045e:028e:uniqueId:moorechip"
+    // as computed by EventHub::generateDescriptor() from the vendor/product/uniq set by the driver.
     const val CONTROLLER_DESCRIPTOR = "90dfbbe0bbbab74642c53cae4ae0aa640d40ec21"
 
     private val Context.displayManager: DisplayManager?
