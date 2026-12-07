@@ -1,0 +1,21 @@
+type thorcenter_app, domain, coredomain;
+typeattribute thorcenter_app mlstrustedsubject;
+
+app_domain(thorcenter_app)
+
+allow thorcenter_app {
+  app_api_service
+  audioserver_service
+  cameraserver_service
+  drmserver_service
+  mediaextractor_service
+  mediametrics_service
+  mediaserver_service
+}:service_manager find;
+
+allow thorcenter_app system_app_data_file:dir create_dir_perms;
+allow thorcenter_app system_app_data_file:{ file lnk_file } create_file_perms;
+
+# Handheld HAL: finding its services and calling it (vendor/hal_ayn_handheld.te)
+hal_client_domain(thorcenter_app, hal_ayn_handheld)
+allow thorcenter_app lineage_health_interface_service:service_manager find;

@@ -1,0 +1,57 @@
+//
+// SPDX-FileCopyrightText: The ThorOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+android_app {
+    name: "ThorCenter",
+
+    srcs: [
+        "src/**/*.java",
+        "src/**/*.kt",
+    ],
+    resource_dirs: ["res"],
+
+    certificate: "platform",
+    platform_apis: true,
+    privileged: true,
+    system_ext_specific: true,
+    privapp_allowlist: "org.thoros.center.xml",
+
+    // Thor Center replaces AynParts (calibration, search provider and display focus moved here).
+    overrides: ["AynParts"],
+
+    static_libs: [
+        "androidx.activity_activity-compose",
+        "androidx.compose.animation_animation",
+        "androidx.compose.foundation_foundation",
+        "androidx.compose.foundation_foundation-layout",
+        "androidx.compose.material3_material3",
+        "androidx.compose.runtime_runtime",
+        "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-geometry",
+        "androidx.compose.ui_ui-graphics",
+        "androidx.compose.ui_ui-text",
+        "androidx.compose.ui_ui-unit",
+        "androidx.core_core",
+        "androidx.lifecycle_lifecycle-runtime-compose",
+        "androidx.lifecycle_lifecycle-viewmodel-compose",
+        "kotlinx_coroutines",
+        "kotlinx_coroutines_android",
+        "org.lineageos.platform.internal",
+        "vendor.ayn.hardware.handheld-V1-java",
+    ],
+
+    // AynParts used to pull these in; keep them now that it is overridden.
+    required: [
+        "moorechip_gamepad_idc",
+        "moorechip_gamepad_kl",
+        "ueventd.ayn.rc",
+    ],
+
+    optimize: {
+        optimize: true,
+        proguard_flags_files: ["proguard.flags"],
+        shrink_resources: true,
+    },
+}

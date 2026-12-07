@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The ThorOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- Stable unique IDs of the two internal panels. The default display changes when only the
+         bottom screen is on, so screens are told apart by these. Empty: assume the lowest
+         display ID is the top screen. -->
+    <string name="config_top_display_unique_id" translatable="false">local:4630946441858561667</string>
+    <string name="config_bottom_display_unique_id" translatable="false">local:4630946482288158084</string>
+
+    <!-- Input device descriptor of the built-in controller (from AynParts). -->
+    <string name="config_controller_descriptor" translatable="false">90dfbbe0bbbab74642c53cae4ae0aa640d40ec21</string>
+</resources>

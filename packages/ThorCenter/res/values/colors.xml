@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The ThorOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- Launcher icon: the design's teal bolt on its dark surface. -->
+    <color name="launcher_background">#1A2120</color>
+    <color name="launcher_foreground">#82D3D7</color>
+</resources>
