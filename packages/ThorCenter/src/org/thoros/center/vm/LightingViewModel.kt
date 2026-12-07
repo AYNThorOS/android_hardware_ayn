@@ -67,6 +67,9 @@ class LightingViewModel(application: Application) : AndroidViewModel(application
 
     private var writeJob: Job? = null
 
+    /** Set when the state changes while a throttled write is in flight. */
+    private var writePending = false
+
     init {
         refresh()
     }
@@ -114,7 +117,7 @@ class LightingViewModel(application: Application) : AndroidViewModel(application
     fun setEffect(effect: Int) = updateLights(_state.value.zones) { it.copy(effect = effect) }
 
     fun setBrightness(percent: Int) =
-        updateLights(_state.value.zones, debounce = true) { it.copy(brightness = percent) }
+        updateLights(_state.value.zones, throttle = true) { it.copy(brightness = percent) }
 
     fun setColor(color: Int) =
         updateLights(_state.value.colorZones) { it.copy(color = color and 0xFFFFFF) }
@@ -159,7 +162,7 @@ class LightingViewModel(application: Application) : AndroidViewModel(application
 
     private fun updateLights(
         zones: List<Int>,
-        debounce: Boolean = false,
+        throttle: Boolean = false,
         change: (Light) -> Light,
     ) {
         val s = _state.value
@@ -167,27 +170,38 @@ class LightingViewModel(application: Application) : AndroidViewModel(application
             zones.mapNotNull { zone -> s.lights[zone]?.let { zone to change(it) } }.toMap()
         if (updated.isEmpty()) return
         _state.update { it.copy(lights = it.lights + updated) }
+        // While a slider is dragged, the running write picks up the latest state when it's done,
+        // so the LEDs follow the finger at most every WRITE_INTERVAL_MS and the last value always
+        // lands.
+        if (throttle && writeJob?.isActive == true) {
+            writePending = true
+            return
+        }
         writeJob?.cancel()
         writeJob =
             viewModelScope.launch {
-                if (debounce) delay(WRITE_DEBOUNCE_MS)
-                // Write the full current state so a cancelled earlier write isn't lost.
-                val current = _state.value.lights
-                Handheld.lighting
-                    .call { hal ->
-                        current.forEach { (zone, light) -> hal.setConfig(zone, light.toAidl()) }
-                    }
-                    .onFailure {
+                do {
+                    writePending = false
+                    // Write the full current state so a cancelled earlier write isn't lost.
+                    val current = _state.value.lights
+                    val result =
+                        Handheld.lighting.call { hal ->
+                            current.forEach { (zone, light) -> hal.setConfig(zone, light.toAidl()) }
+                        }
+                    if (result.isFailure) {
                         UiMessages.post(R.string.error_apply)
                         refresh()
+                        break
                     }
+                    if (throttle) delay(WRITE_INTERVAL_MS)
+                } while (writePending)
             }
     }
 
     companion object {
         private const val PREFS = "thor_center"
         private const val KEY_PER_STICK = "lighting_per_stick"
-        private const val WRITE_DEBOUNCE_MS = 100L
+        private const val WRITE_INTERVAL_MS = 50L
 
         /** The effects offered in the UI (OFF is the master switch). */
         val EFFECTS =
