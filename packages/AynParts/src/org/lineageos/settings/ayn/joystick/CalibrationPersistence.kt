@@ -10,11 +10,24 @@ import androidx.preference.PreferenceManager
 import org.lineageos.settings.ayn.utils.NodeUtils
 
 object CalibrationPersistence {
+    /**
+     * Writes the stick calibration to the kernel. The wizard doesn't calibrate triggers, so keep
+     * whatever the kernel currently uses for them (driver defaults or device tree values).
+     */
+    private fun writeToKernel(data: CalibrationData): String? {
+        val triggers =
+            NodeUtils.read(JoystickConstants.SYSFS_CALIBRATION_PATH)?.let {
+                TriggerCalibration.fromSysfsString(it)
+            } ?: return null
+        val str = data.toSysfsString(triggers)
+        return str.takeIf { NodeUtils.write(JoystickConstants.SYSFS_CALIBRATION_PATH, it) }
+    }
+
     fun save(context: Context, data: CalibrationData): Boolean {
-        val str = data.toSysfsString()
+        val str = writeToKernel(data) ?: return false
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         prefs.edit().putString(JoystickConstants.PREF_KEY_CALIBRATION, str).apply()
-        return NodeUtils.write(JoystickConstants.SYSFS_CALIBRATION_PATH, str)
+        return true
     }
 
     fun load(context: Context): CalibrationData? {
@@ -24,11 +37,6 @@ object CalibrationPersistence {
     }
 
     fun restoreOnBoot(context: Context) {
-        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-        val calStr = prefs.getString(JoystickConstants.PREF_KEY_CALIBRATION, null)
-
-        if (calStr != null && CalibrationData.fromSysfsString(calStr) != null) {
-            NodeUtils.write(JoystickConstants.SYSFS_CALIBRATION_PATH, calStr)
-        }
+        load(context)?.let { writeToKernel(it) }
     }
 }
