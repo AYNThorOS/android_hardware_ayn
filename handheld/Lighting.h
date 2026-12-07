@@ -28,6 +28,7 @@ class Lighting : public BnLighting {
     ndk::ScopedAStatus setBatteryIndicatorEnabled(bool enabled) override;
     ndk::ScopedAStatus isNotificationIndicatorEnabled(bool* _aidl_return) override;
     ndk::ScopedAStatus setNotificationIndicatorEnabled(bool enabled) override;
+    ndk::ScopedAStatus setScreenOn(bool screenOn) override;
 
   private:
     std::shared_ptr<LedController> controller_;

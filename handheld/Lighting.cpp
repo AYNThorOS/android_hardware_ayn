@@ -72,6 +72,11 @@ ndk::ScopedAStatus Lighting::setNotificationIndicatorEnabled(bool enabled) {
     return ndk::ScopedAStatus::ok();
 }
 
+ndk::ScopedAStatus Lighting::setScreenOn(bool screenOn) {
+    controller_->SetScreenOn(screenOn);
+    return ndk::ScopedAStatus::ok();
+}
+
 Lights::Lights(std::shared_ptr<LedController> controller) : controller_(std::move(controller)) {}
 
 ndk::ScopedAStatus Lights::setLightState(int32_t id, const HwLightState& state) {

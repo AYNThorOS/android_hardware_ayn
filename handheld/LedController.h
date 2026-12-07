@@ -46,6 +46,9 @@ class LedController {
     bool IsNotificationIndicatorEnabled();
     void SetNotificationIndicatorEnabled(bool enabled);
 
+    // The effects are dark while the screen is off; the indicators still show.
+    void SetScreenOn(bool screenOn);
+
     std::vector<::aidl::android::hardware::light::HwLight> GetHwLights();
     // False for an unknown light id.
     bool SetHwLightState(int32_t id, const ::aidl::android::hardware::light::HwLightState& state);
@@ -100,6 +103,8 @@ class LedController {
     bool enabled_ = true;
     bool batteryIndicator_ = false;
     bool notificationIndicator_ = false;
+    // Not persisted: Android tells the service again after it restarts.
+    bool screenOn_ = true;
     ::aidl::android::hardware::light::HwLightState batteryLight_;
     ::aidl::android::hardware::light::HwLightState notificationLight_;
     int batteryCapacity_ = -1;

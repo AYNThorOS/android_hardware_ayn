@@ -262,6 +262,13 @@ void LedController::SetNotificationIndicatorEnabled(bool enabled) {
     RenderLocked();
 }
 
+void LedController::SetScreenOn(bool screenOn) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (screenOn_ == screenOn) return;
+    screenOn_ = screenOn;
+    RenderLocked();
+}
+
 std::vector<HwLight> LedController::GetHwLights() {
     std::lock_guard<std::mutex> lock(mutex_);
     if (zones_.empty()) return {};
@@ -289,7 +296,7 @@ bool LedController::SetHwLightState(int32_t id, const HwLightState& state) {
 }
 
 bool LedController::NeedsBatteryLevelLocked() const {
-    if (!enabled_) return false;
+    if (!enabled_ || !screenOn_) return false;
     for (const auto& zone : zones_) {
         if (zone.config.effect == LightEffect::BATTERY_LEVEL) return true;
     }
@@ -308,7 +315,7 @@ LedController::Output LedController::EffectOutputLocked(const Zone& zone, size_t
     const LightConfig& config = zone.config;
     const Led& led = zone.leds[index];
     Output output;
-    if (!enabled_ || config.effect == LightEffect::OFF) return output;
+    if (!enabled_ || !screenOn_ || config.effect == LightEffect::OFF) return output;
 
     output.brightness = (config.brightnessPercent * led.maxBrightness + 50) / 100;
     output.rgb = static_cast<uint32_t>(config.color) & 0xFFFFFF;

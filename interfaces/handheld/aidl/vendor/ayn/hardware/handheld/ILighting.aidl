@@ -37,4 +37,11 @@ interface ILighting {
     /** Show Android's notification light on the rings, over the effect. */
     boolean isNotificationIndicatorEnabled();
     void setNotificationIndicatorEnabled(boolean enabled);
+
+    /**
+     * Tells the HAL whether the screen is on (the device is interactive). While it is off the
+     * effects are dark; the battery and notification indicators still show. Not persisted: the
+     * HAL starts with the screen on.
+     */
+    void setScreenOn(boolean screenOn);
 }
