@@ -1,0 +1,26 @@
+<!--
+     SPDX-FileCopyrightText: The ThorOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<compatibility-matrix version="2.0" type="framework">
+    <hal format="aidl" optional="true">
+        <name>vendor.ayn.hardware.handheld</name>
+        <version>1</version>
+        <interface>
+            <name>IFan</name>
+            <instance>default</instance>
+        </interface>
+        <interface>
+            <name>IGamepad</name>
+            <instance>default</instance>
+        </interface>
+        <interface>
+            <name>ILighting</name>
+            <instance>default</instance>
+        </interface>
+        <interface>
+            <name>IPerformance</name>
+            <instance>default</instance>
+        </interface>
+    </hal>
+</compatibility-matrix>

@@ -1,0 +1,33 @@
+//
+// SPDX-FileCopyrightText: The ThorOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+aidl_interface {
+    name: "vendor.ayn.hardware.handheld",
+    owner: "thoros",
+    vendor_available: true,
+    srcs: ["vendor/ayn/hardware/handheld/*.aidl"],
+    stability: "vintf",
+    frozen: true,
+    backend: {
+        cpp: {
+            enabled: false,
+        },
+        java: {
+            sdk_version: "module_current",
+        },
+        ndk: {
+            enabled: true,
+        },
+        rust: {
+            enabled: false,
+        },
+    },
+    versions_with_info: [
+        {
+            version: "1",
+            imports: [],
+        },
+    ],
+}
