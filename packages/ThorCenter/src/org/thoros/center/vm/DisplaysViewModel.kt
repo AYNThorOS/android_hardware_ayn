@@ -28,6 +28,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.thoros.center.R
 import org.thoros.center.ThorSettings
+import org.thoros.center.displays.BottomRefreshRate
 import org.thoros.center.displays.Brightness
 import org.thoros.center.displays.ControllerFocus
 import org.thoros.center.displays.Screen
@@ -52,6 +53,10 @@ class DisplaysViewModel(application: Application) : AndroidViewModel(application
         /** Highest refresh rate of the top screen, rounded. */
         val maxRefresh: Int = STANDARD_REFRESH,
         val refresh: RefreshMode = RefreshMode.ADAPTIVE,
+        /** Rates the bottom screen offers at its current resolution; empty while it is off. */
+        val bottomRates: List<Int> = emptyList(),
+        /** The bottom screen's preferred rate, or its current rate when none was chosen. */
+        val bottomRefresh: Int? = null,
         val controllerFocus: String = ControllerFocus.FREE,
     )
 
@@ -115,6 +120,9 @@ class DisplaysViewModel(application: Application) : AndroidViewModel(application
                         bottomBrightness = bottom?.let { brightness.get(it.displayId) } ?: 50f,
                         maxRefresh = maxRefresh,
                         refresh = readRefreshMode(maxRefresh),
+                        bottomRates =
+                            bottom?.let { BottomRefreshRate.supportedRates(it) }.orEmpty(),
+                        bottomRefresh = bottom?.let { BottomRefreshRate.get(it) },
                         controllerFocus = ControllerFocus.get(app),
                     )
                 }
@@ -170,8 +178,8 @@ class DisplaysViewModel(application: Application) : AndroidViewModel(application
         _state.update { it.copy(refresh = mode) }
         viewModelScope.launch(Dispatchers.IO) {
             // Same keys as Settings > Display (smooth display / minimum refresh rate). They apply
-            // to every display; the bottom screen only has 60 Hz, so in practice they only
-            // change the top screen.
+            // to every display: Standard caps the bottom screen at 60 Hz and Max holds it at its
+            // highest rate; only Adaptive leaves it at its own preferred rate.
             val (peak, min) =
                 when (mode) {
                     RefreshMode.STANDARD -> STANDARD_REFRESH.toFloat() to 0f
@@ -180,6 +188,19 @@ class DisplaysViewModel(application: Application) : AndroidViewModel(application
                 }
             Settings.System.putFloat(cr, Settings.System.PEAK_REFRESH_RATE, peak)
             Settings.System.putFloat(cr, Settings.System.MIN_REFRESH_RATE, min)
+        }
+    }
+
+    /** Sets the bottom screen's preferred refresh rate; DisplayManager persists it. */
+    fun setBottomRefresh(hz: Int) {
+        val previous = _state.value.bottomRefresh
+        _state.update { it.copy(bottomRefresh = hz) }
+        viewModelScope.launch(Dispatchers.IO) {
+            val bottom = Screens.displayFor(app, Screen.BOTTOM)
+            if (bottom == null || !BottomRefreshRate.set(bottom, hz)) {
+                _state.update { it.copy(bottomRefresh = previous) }
+                UiMessages.post(R.string.error_apply)
+            }
         }
     }
 

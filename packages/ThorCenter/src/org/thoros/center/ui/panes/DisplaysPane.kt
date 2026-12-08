@@ -33,6 +33,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -122,8 +123,10 @@ fun DisplaysPane() {
         val liveDisplay = remember { Intent(ACTION_LIVEDISPLAY) }
         val hasLiveDisplay = remember { isResolvable(context, liveDisplay) }
         val showRefresh = state.maxRefresh > DisplaysViewModel.STANDARD_REFRESH
+        val showBottomRefresh = bottomOn && state.bottomRates.size > 1
         val count =
             (if (showRefresh) 1 else 0) +
+                (if (showBottomRefresh) 1 else 0) +
                 (if (state.dual) 1 else 0) +
                 (if (hasLiveDisplay) 1 else 0)
         var index = 0
@@ -132,10 +135,11 @@ fun DisplaysPane() {
                 ControlRow(
                     title = stringResource(R.string.refresh_title),
                     summary =
-                        if (state.dual) {
+                        if (showBottomRefresh) {
                             stringResource(
-                                R.string.refresh_summary_bottom_fixed,
+                                R.string.refresh_summary_both_screens,
                                 DisplaysViewModel.STANDARD_REFRESH,
+                                state.maxRefresh,
                             )
                         } else {
                             null
@@ -165,6 +169,17 @@ fun DisplaysPane() {
                         onSelect = vm::setRefreshMode,
                     )
                 }
+            }
+            if (showBottomRefresh) {
+                BottomRefreshRow(
+                    rates = state.bottomRates,
+                    selected = state.bottomRefresh,
+                    // Standard and Max apply to the bottom screen too (see setRefreshMode).
+                    setByTop = showRefresh && state.refresh != RefreshMode.ADAPTIVE,
+                    topRefresh = state.refresh,
+                    onSelect = vm::setBottomRefresh,
+                    shape = ThorShapes.vertical(index++, count),
+                )
             }
             if (state.dual) {
                 ControllerFocusRow(
@@ -353,6 +368,42 @@ private fun BrightnessHeader(
             )
             Switch(checked = linked, onCheckedChange = null)
         }
+    }
+}
+
+@Composable
+private fun BottomRefreshRow(
+    rates: List<Int>,
+    selected: Int?,
+    setByTop: Boolean,
+    topRefresh: RefreshMode,
+    onSelect: (Int) -> Unit,
+    shape: Shape,
+) {
+    // While the top screen setting decides, show the rate it holds the bottom screen at.
+    val shown =
+        when {
+            !setByTop -> selected
+            topRefresh == RefreshMode.STANDARD -> DisplaysViewModel.STANDARD_REFRESH
+            else -> rates.maxOrNull()
+        }
+    ControlRow(
+        title = stringResource(R.string.bottom_refresh_title),
+        summary =
+            if (setByTop) {
+                stringResource(R.string.bottom_refresh_summary_set_by_top)
+            } else {
+                stringResource(R.string.bottom_refresh_summary, DisplaysViewModel.STANDARD_REFRESH)
+            },
+        shape = shape,
+        enabled = !setByTop,
+    ) {
+        SegmentedChoice(
+            options = rates.map { Choice(it, stringResource(R.string.refresh_hz, it)) },
+            selected = shown,
+            onSelect = onSelect,
+            enabled = !setByTop,
+        )
     }
 }
 

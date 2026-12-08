@@ -138,8 +138,13 @@
     <string name="brightness_bottom">Bottom screen · <xliff:g id="percent">%1$d</xliff:g>%%</string>
     <string name="brightness_footer">Linked screens match in perceived brightness, not in percent: the bottom panel is dimmer at the same setting.</string>
     <string name="refresh_title">Top screen refresh rate</string>
-    <string name="refresh_summary_bottom_fixed">Bottom screen is fixed at <xliff:g id="hz">%1$d</xliff:g> Hz</string>
+    <!-- Summary of the top screen refresh rate on a dual screen device: the fixed choices also set the bottom screen -->
+    <string name="refresh_summary_both_screens"><xliff:g id="standard">%1$d</xliff:g> Hz and <xliff:g id="max">%2$d</xliff:g> Hz also set the bottom screen</string>
     <string name="refresh_adaptive">Adaptive</string>
+    <string name="bottom_refresh_title">Bottom screen refresh rate</string>
+    <string name="bottom_refresh_summary"><xliff:g id="hz">%1$d</xliff:g> Hz saves battery. The screen blinks once when you switch.</string>
+    <!-- Shown when the top screen refresh rate isn't Adaptive, which then also decides the bottom screen's rate -->
+    <string name="bottom_refresh_summary_set_by_top">Set by the top screen refresh rate. Choose Adaptive there to pick it here.</string>
     <string name="controller_focus_title">Controller follows focus</string>
     <string name="controller_focus_summary">Gamepad input goes to the screen you last touched</string>
     <string name="controller_screen_title">Controller input goes to</string>
