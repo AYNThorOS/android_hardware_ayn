@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <cerrno>
+#include <cmath>
 #include <chrono>
 #include <cstring>
 #include <thread>
@@ -37,6 +38,11 @@ constexpr char kBatteryCapacity[] = "/sys/class/power_supply/battery/capacity";
 
 // BREATHING: ramp up for 1.5 s, down for 1.5 s.
 constexpr int kBreathingRampMs = 1500;
+
+// Android's screen-off animation (DisplayPowerController's colour fade) lasts
+// 400 ms. Steps of about one 60 Hz frame look smooth.
+constexpr auto kScreenOffFade = std::chrono::milliseconds(400);
+constexpr auto kFadeStep = std::chrono::milliseconds(16);
 
 constexpr uint32_t kGreen = 0x00FF00;
 constexpr uint32_t kRed = 0xFF0000;
@@ -266,7 +272,92 @@ void LedController::SetScreenOn(bool screenOn) {
     std::lock_guard<std::mutex> lock(mutex_);
     if (screenOn_ == screenOn) return;
     screenOn_ = screenOn;
-    RenderLocked();
+    if (screenOn) {
+        RenderLocked();
+    } else {
+        StartScreenOffFadeLocked();
+    }
+}
+
+/*
+ * Fades out the effects that the screen turning off makes dark, so that they go
+ * out with the screens. An indicator shows the same with the screen off, so
+ * nothing fades while one is active.
+ */
+void LedController::StartScreenOffFadeLocked() {
+    if (ActiveIndicatorLocked()) {
+        RenderLocked();
+        return;
+    }
+
+    std::vector<FadeLed> leds;
+    for (auto& zone : zones_) {
+        for (auto& led : zone.leds) {
+            int from = led.brightness;
+            if (led.trigger == "pattern") {
+                // A pattern moves the brightness: fade from where it is now, without the
+                // trigger. Removing it turns the LED off until the first fade step.
+                from = static_cast<int>(
+                        std::clamp<int64_t>(ReadIntNode(led.path + "/brightness").value_or(0), 0,
+                                            led.maxBrightness));
+                if (!WriteNodeLogged(led.path + "/trigger", "none")) {
+                    led.trigger.clear();
+                    continue;
+                }
+                led.trigger = "none";
+                led.pattern.clear();
+                led.brightness = 0;
+            }
+            if (led.trigger == "none" && from > 0) leds.push_back({.led = &led, .from = from});
+        }
+    }
+    if (leds.empty()) {
+        RenderLocked();
+        return;
+    }
+
+    fadeLeds_ = std::move(leds);
+    fadeStart_ = std::chrono::steady_clock::now();
+    fadeGeneration_++;
+    fadeCv_.notify_all();
+}
+
+void LedController::CancelFadeLocked() {
+    if (fadeLeds_.empty()) return;
+    fadeLeds_.clear();
+    fadeGeneration_++;
+    fadeCv_.notify_all();
+}
+
+void LedController::StartFadeThread() {
+    std::thread([this] { FadeLoop(); }).detach();
+}
+
+void LedController::FadeLoop() {
+    std::unique_lock<std::mutex> lock(mutex_);
+    for (;;) {
+        fadeCv_.wait(lock, [this] { return !fadeLeds_.empty(); });
+        const uint64_t generation = fadeGeneration_;
+        for (;;) {
+            const auto elapsed = std::chrono::steady_clock::now() - fadeStart_;
+            if (elapsed >= kScreenOffFade) {
+                // Leaves the LEDs as the screen-off state has them, and ends the fade.
+                RenderLocked();
+                break;
+            }
+            // Squared, so that the light seems to dim at an even pace.
+            const double left = 1.0 - std::chrono::duration<double>(elapsed) / kScreenOffFade;
+            for (const auto& fade : fadeLeds_) {
+                WriteBrightness(*fade.led, static_cast<int>(std::lround(fade.from * left * left)));
+            }
+            // Anything that renders the LEDs meanwhile (the screen coming back on, a
+            // notification light) cancels the fade.
+            if (fadeCv_.wait_for(lock, kFadeStep,
+                                 [&] { return fadeGeneration_ != generation; })) {
+                break;
+            }
+        }
+    }
 }
 
 std::vector<HwLight> LedController::GetHwLights() {
@@ -344,6 +435,8 @@ LedController::Output LedController::EffectOutputLocked(const Zone& zone, size_t
 }
 
 void LedController::RenderLocked() {
+    CancelFadeLocked();
+
     if (NeedsBatteryLevelLocked()) {
         batteryCapacity_ = static_cast<int>(
                 std::clamp<int64_t>(ReadIntNode(kBatteryCapacity).value_or(-1), -1, 100));
@@ -393,12 +486,7 @@ void LedController::ApplyLed(Led& led, const Output& output) {
             led.brightness = -1;
         }
         if (!dark) SetIntensity(led, output.rgb);
-        const int brightness = dark ? 0 : std::min(output.brightness, led.maxBrightness);
-        if (led.brightness != brightness) {
-            led.brightness = WriteNodeLogged(led.path + "/brightness", std::to_string(brightness))
-                                     ? brightness
-                                     : -1;
-        }
+        WriteBrightness(led, dark ? 0 : std::min(output.brightness, led.maxBrightness));
         return;
     }
 
@@ -417,6 +505,12 @@ void LedController::ApplyLed(Led& led, const Output& output) {
         led.pattern =
                 WriteWhenAccessible(led.path + "/pattern", output.pattern) ? output.pattern : "";
     }
+}
+
+void LedController::WriteBrightness(Led& led, int brightness) {
+    if (led.brightness == brightness) return;
+    led.brightness =
+            WriteNodeLogged(led.path + "/brightness", std::to_string(brightness)) ? brightness : -1;
 }
 
 void LedController::StartUeventThread() {
