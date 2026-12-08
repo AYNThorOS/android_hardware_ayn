@@ -8,19 +8,12 @@ package org.thoros.center.joystick
 
 import org.thoros.center.hal.Handheld
 
-/** The gamepad HAL applies the calibration and restores it at every boot. */
+/** The gamepad HAL applies the calibration, stores it and restores it at every boot. */
 object CalibrationPersistence {
     /**
-     * Writes the stick calibration. The wizard doesn't calibrate triggers, so keep whatever the
-     * kernel currently uses for them (driver defaults or device tree values).
+     * Writes the stick and trigger calibration in one go, in the driver's 20-field format. This is
+     * the only place the wizard's result reaches the HAL.
      */
-    suspend fun save(data: CalibrationData): Boolean =
-        Handheld.gamepad
-            .call { gamepad ->
-                val triggers =
-                    TriggerCalibration.fromSysfsString(gamepad.getCalibration().orEmpty())
-                        ?: throw IllegalArgumentException("Unreadable calibration")
-                gamepad.setCalibration(data.toSysfsString(triggers))
-            }
-            .isSuccess
+    suspend fun save(sticks: CalibrationData, triggers: TriggerCalibration): Boolean =
+        Handheld.gamepad.call { it.setCalibration(sticks.toSysfsString(triggers)) }.isSuccess
 }

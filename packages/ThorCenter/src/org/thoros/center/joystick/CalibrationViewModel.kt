@@ -41,10 +41,22 @@ class CalibrationViewModel(application: Application) : AndroidViewModel(applicat
             CalibrationPhase.RangeLeft -> startPhase(CalibrationPhase.RangeRight)
             CalibrationPhase.RangeRight -> startPhase(CalibrationPhase.DeadzoneLeft)
             CalibrationPhase.DeadzoneLeft -> startPhase(CalibrationPhase.DeadzoneRight)
-            CalibrationPhase.DeadzoneRight -> {
+            CalibrationPhase.DeadzoneRight -> startPhase(CalibrationPhase.TriggerRest)
+            CalibrationPhase.TriggerRest -> {
+                engine.finalizeTriggerRest()
+                startPhase(CalibrationPhase.TriggerPress)
+            }
+            CalibrationPhase.TriggerPress -> {
                 stopJobs()
-                val result = engine.buildResult()
-                _uiState.update { it.copy(phase = CalibrationPhase.Test, calibrationData = result) }
+                val sticks = engine.buildResult()
+                val triggers = engine.buildTriggerResult()
+                _uiState.update {
+                    it.copy(
+                        phase = CalibrationPhase.Test,
+                        calibrationData = sticks,
+                        triggerCalibration = triggers,
+                    )
+                }
                 startTestSampling()
             }
             else -> {}
@@ -54,11 +66,12 @@ class CalibrationViewModel(application: Application) : AndroidViewModel(applicat
     /** Saves the calibration, then calls [onDone] with whether it was applied. */
     fun acceptCalibration(onDone: (Boolean) -> Unit) {
         val data = _uiState.value.calibrationData ?: return
+        val triggers = _uiState.value.triggerCalibration ?: return
         if (_uiState.value.saving) return
         stopJobs()
         _uiState.update { it.copy(saving = true) }
         viewModelScope.launch {
-            val ok = CalibrationPersistence.save(data)
+            val ok = CalibrationPersistence.save(data, triggers)
             _uiState.update { it.copy(saving = false) }
             onDone(ok)
         }
@@ -80,6 +93,9 @@ class CalibrationViewModel(application: Application) : AndroidViewModel(applicat
                 CalibrationPhase.RangeRight -> JoystickConstants.PHASE_RANGE_MIN_DURATION_MS
                 CalibrationPhase.DeadzoneLeft,
                 CalibrationPhase.DeadzoneRight -> JoystickConstants.PHASE_DEADZONE_MIN_DURATION_MS
+                CalibrationPhase.TriggerRest -> JoystickConstants.PHASE_TRIGGER_REST_MIN_DURATION_MS
+                CalibrationPhase.TriggerPress ->
+                    JoystickConstants.PHASE_TRIGGER_PRESS_MIN_DURATION_MS
                 else -> 0L
             }
 
@@ -104,6 +120,8 @@ class CalibrationViewModel(application: Application) : AndroidViewModel(applicat
                             CalibrationPhase.RangeRight -> engine.isRangeRightReady()
                             CalibrationPhase.DeadzoneLeft -> engine.isDeadzoneLeftReady()
                             CalibrationPhase.DeadzoneRight -> engine.isDeadzoneRightReady()
+                            CalibrationPhase.TriggerRest -> engine.isTriggerRestReady()
+                            CalibrationPhase.TriggerPress -> engine.isTriggerPressReady()
                             else -> false
                         }
                     if (ready) {
@@ -126,6 +144,8 @@ class CalibrationViewModel(application: Application) : AndroidViewModel(applicat
                         CalibrationPhase.RangeRight -> engine.addRangeRightSample(sample)
                         CalibrationPhase.DeadzoneLeft -> engine.addDeadzoneLeftSample(sample)
                         CalibrationPhase.DeadzoneRight -> engine.addDeadzoneRightSample(sample)
+                        CalibrationPhase.TriggerRest -> engine.addTriggerRestSample(sample)
+                        CalibrationPhase.TriggerPress -> engine.addTriggerPressSample(sample)
                         else -> {}
                     }
                 }
@@ -134,6 +154,7 @@ class CalibrationViewModel(application: Application) : AndroidViewModel(applicat
 
     private fun startTestSampling() {
         val data = _uiState.value.calibrationData ?: return
+        val triggers = _uiState.value.triggerCalibration ?: return
         samplingJob =
             viewModelScope.launch {
                 sampler.samples().collect { sample ->
@@ -148,6 +169,20 @@ class CalibrationViewModel(application: Application) : AndroidViewModel(applicat
                             rawLeftY = JoystickMapping.normalizeAxis(sample.leftY),
                             rawRightX = JoystickMapping.normalizeAxis(sample.rightX),
                             rawRightY = JoystickMapping.normalizeAxis(sample.rightY),
+                            mappedLeftTrigger =
+                                JoystickMapping.mapTrigger(
+                                    sample.leftTrigger,
+                                    triggers.leftMin,
+                                    triggers.leftMax,
+                                ),
+                            mappedRightTrigger =
+                                JoystickMapping.mapTrigger(
+                                    sample.rightTrigger,
+                                    triggers.rightMin,
+                                    triggers.rightMax,
+                                ),
+                            rawLeftTrigger = JoystickMapping.normalizeTrigger(sample.leftTrigger),
+                            rawRightTrigger = JoystickMapping.normalizeTrigger(sample.rightTrigger),
                         )
                     }
                 }

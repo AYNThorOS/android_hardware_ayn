@@ -34,10 +34,7 @@ data class CalibrationData(
     val rightX: AxisCalibration,
     val rightY: AxisCalibration,
 ) {
-    /**
-     * Serializes to the kernel's 20-field sysfs format. Triggers aren't calibrated by the wizard,
-     * so their calibration has to be provided by the caller.
-     */
+    /** Serializes to the kernel's 20-field sysfs format, with [triggers] as the last 4 fields. */
     fun toSysfsString(triggers: TriggerCalibration): String =
         listOf(
                 leftX.min,

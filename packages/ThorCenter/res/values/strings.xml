@@ -191,7 +191,7 @@
     <string name="remap_summary">Swap or reassign any gamepad button</string>
     <string name="sticks_title">Sticks and triggers</string>
     <string name="calibrate_title">Test and calibrate</string>
-    <string name="calibrate_summary">Centre, range and dead zone for both sticks</string>
+    <string name="calibrate_summary">Centre, range and dead zone for both sticks, and trigger travel</string>
     <string name="ignore_title">Ignore input</string>
     <string name="ignore_summary"><xliff:g id="choice">%1$s</xliff:g> · useful when using an external controller</string>
     <string name="ignore_mask_none">None</string>
@@ -326,12 +326,12 @@
     <!-- Settings search keywords -->
     <string name="search_keywords_fan">fan, curve, temperature, noise, cooling</string>
     <string name="search_keywords_screens">dual screen, top screen, bottom screen, turn off screen</string>
-    <string name="search_keywords_calibrate">joystick, stick, drift, dead zone, calibration</string>
+    <string name="search_keywords_calibrate">joystick, stick, drift, dead zone, trigger, calibration</string>
     <string name="search_keywords_lights">RGB, LED, stick lights, lighting</string>
 
     <!-- Joystick calibration (from AynParts) -->
     <string name="calibration_title">Joystick calibration</string>
-    <string name="calibration_intro_description">This wizard will calibrate your analog sticks:\n\n1. Center — leave both sticks relaxed\n2–3. Range — rotate each stick in full circles\n4–5. Deadzone — pull and release each stick several times\n\nEach step advances once enough data is collected.</string>
+    <string name="calibration_intro_description">This wizard will calibrate your analog sticks and triggers:\n\n1. Center — leave both sticks relaxed\n2–3. Range — rotate each stick in full circles\n4–5. Deadzone — pull and release each stick several times\n6–7. Triggers — release both triggers, then press them all the way\n\nEach step advances once enough data is collected.</string>
     <string name="calibration_start">Start</string>
     <string name="calibration_cancel">Cancel</string>
     <string name="calibration_phase_center_title">Step 1: Center</string>
@@ -344,11 +344,17 @@
     <string name="calibration_phase_deadzone_left_desc">Pull the left stick to the edge and release it. Repeat at least 3 times from different directions. Next will appear once enough settle data is collected.</string>
     <string name="calibration_phase_deadzone_right_title">Step 5: Right stick deadzone</string>
     <string name="calibration_phase_deadzone_right_desc">Pull the right stick to the edge and release it. Repeat at least 3 times from different directions. Next will appear once enough settle data is collected.</string>
+    <string name="calibration_phase_trigger_rest_title">Step 6: Triggers released</string>
+    <string name="calibration_phase_trigger_rest_desc" formatted="false">Let go of both triggers and keep them released. The bars may not read 0% yet; this step fixes that. Next will appear once readings are stable.</string>
+    <string name="calibration_phase_trigger_press_title">Step 7: Triggers pressed</string>
+    <string name="calibration_phase_trigger_press_desc">Press both triggers all the way in, a few times. Next will appear once both have travelled far enough.</string>
+    <string name="calibration_left_trigger">Left trigger</string>
+    <string name="calibration_right_trigger">Right trigger</string>
     <string name="calibration_next">Next</string>
     <string name="calibration_accept">Accept</string>
     <string name="calibration_retry">Retry</string>
     <string name="calibration_test_title">Test calibration</string>
-    <string name="calibration_test_desc">Compare before and after. The calibrated sticks should center cleanly and reach all edges.</string>
+    <string name="calibration_test_desc" formatted="false">Compare before and after. The calibrated sticks should center cleanly and reach all edges, and the triggers should read 0% released and 100% pressed all the way.</string>
     <string name="calibration_test_before">Before (raw)</string>
     <string name="calibration_test_after">After (calibrated)</string>
 </resources>
