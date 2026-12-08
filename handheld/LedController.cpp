@@ -10,6 +10,8 @@
 #include <android-base/stringprintf.h>
 #include <android-base/strings.h>
 #include <cutils/uevent.h>
+#include <poll.h>
+#include <sys/eventfd.h>
 #include <unistd.h>
 
 #include <algorithm>
@@ -146,6 +148,58 @@ bool WriteWhenAccessible(const std::string& path, const std::string& value) {
     return false;
 }
 
+int ReadBatteryCapacity() {
+    return static_cast<int>(
+            std::clamp<int64_t>(ReadIntNode(kBatteryCapacity).value_or(-1), -1, 100));
+}
+
+enum class UeventWait { kBattery, kWoken, kFailed };
+
+// Blocks until the uevent socket brings a power_supply "battery" event (or
+// dropped events, which may have held one), or until wakeFd is signalled.
+UeventWait WaitForBatteryUevent(int fd, int wakeFd) {
+    char buffer[8192 + 1];
+    for (;;) {
+        pollfd fds[] = {{.fd = fd, .events = POLLIN, .revents = 0},
+                        {.fd = wakeFd, .events = POLLIN, .revents = 0}};
+        if (poll(fds, 2, -1) < 0) {
+            if (errno == EINTR) continue;
+            PLOG(ERROR) << "Failed to poll the uevent socket";
+            return UeventWait::kFailed;
+        }
+        if (fds[1].revents != 0) {
+            // Resets the eventfd's counter.
+            uint64_t count;
+            if (read(wakeFd, &count, sizeof(count)) < 0 && errno != EAGAIN) {
+                PLOG(ERROR) << "Failed to read the uevent wake-up eventfd";
+                return UeventWait::kFailed;
+            }
+            return UeventWait::kWoken;
+        }
+        if (fds[0].revents == 0) continue;
+
+        ssize_t length = uevent_kernel_multicast_recv(fd, buffer, sizeof(buffer) - 1);
+        if (length <= 0) {
+            if (length < 0 && errno == ENOBUFS) return UeventWait::kBattery;
+            // EIO: a message not from the kernel.
+            if (length < 0 && errno != EIO && errno != EINTR && errno != EAGAIN) {
+                PLOG(ERROR) << "uevent socket failed";
+                return UeventWait::kFailed;
+            }
+            continue;
+        }
+        buffer[length] = '\0';
+
+        bool powerSupply = false;
+        bool battery = false;
+        for (const char* field = buffer; field < buffer + length; field += strlen(field) + 1) {
+            if (strcmp(field, "SUBSYSTEM=power_supply") == 0) powerSupply = true;
+            if (strcmp(field, "POWER_SUPPLY_NAME=battery") == 0) battery = true;
+        }
+        if (powerSupply && battery) return UeventWait::kBattery;
+    }
+}
+
 }  // namespace
 
 LedController::LedController(std::shared_ptr<Storage> storage) : storage_(std::move(storage)) {
@@ -272,6 +326,7 @@ void LedController::SetScreenOn(bool screenOn) {
     std::lock_guard<std::mutex> lock(mutex_);
     if (screenOn_ == screenOn) return;
     screenOn_ = screenOn;
+    UpdateUeventWatchLocked();
     if (screenOn) {
         RenderLocked();
     } else {
@@ -436,11 +491,9 @@ LedController::Output LedController::EffectOutputLocked(const Zone& zone, size_t
 
 void LedController::RenderLocked() {
     CancelFadeLocked();
+    UpdateUeventWatchLocked();
 
-    if (NeedsBatteryLevelLocked()) {
-        batteryCapacity_ = static_cast<int>(
-                std::clamp<int64_t>(ReadIntNode(kBatteryCapacity).value_or(-1), -1, 100));
-    }
+    if (NeedsBatteryLevelLocked()) batteryCapacity_ = ReadBatteryCapacity();
 
     const auto indicator = ActiveIndicatorLocked();
     for (auto& zone : zones_) {
@@ -513,47 +566,69 @@ void LedController::WriteBrightness(Led& led, int brightness) {
             WriteNodeLogged(led.path + "/brightness", std::to_string(brightness)) ? brightness : -1;
 }
 
-void LedController::StartUeventThread() {
-    std::thread([this] { UeventLoop(); }).detach();
+/*
+ * Everything that changes NeedsBatteryLevelLocked() calls this: SetScreenOn()
+ * and RenderLocked(), which SetEnabled() and SetConfig() end with.
+ */
+void LedController::UpdateUeventWatchLocked() {
+    const bool watch = NeedsBatteryLevelLocked();
+    if (watch == ueventWatch_) return;
+    ueventWatch_ = watch;
+    if (watch) {
+        ueventCv_.notify_all();
+    } else if (ueventWakeFd_.ok()) {
+        const uint64_t one = 1;
+        if (write(ueventWakeFd_.get(), &one, sizeof(one)) < 0) {
+            PLOG(ERROR) << "Failed to wake the uevent thread";
+        }
+    }
 }
 
-void LedController::UeventLoop() {
-    // Blocks in recv(); only power_supply "battery" events wake the service up for real work.
-    int fd = uevent_open_socket(64 * 1024, true);
-    if (fd < 0) {
-        PLOG(ERROR) << "Failed to open the uevent socket";
+void LedController::RefreshBatteryLevelLocked() {
+    if (!NeedsBatteryLevelLocked()) return;
+    if (ReadBatteryCapacity() != batteryCapacity_) RenderLocked();
+}
+
+void LedController::StartUeventThread() {
+    std::lock_guard<std::mutex> lock(mutex_);
+    ueventWakeFd_.reset(eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK));
+    if (!ueventWakeFd_.ok()) {
+        PLOG(ERROR) << "Failed to create an eventfd, no battery level updates";
         return;
     }
+    std::thread([this, wakeFd = ueventWakeFd_.get()] { UeventLoop(wakeFd); }).detach();
+}
 
-    char buffer[8192 + 1];
-    while (true) {
-        ssize_t length = uevent_kernel_multicast_recv(fd, buffer, sizeof(buffer) - 1);
-        if (length <= 0) {
-            // EIO: a message not from the kernel. ENOBUFS: events were dropped.
-            if (length < 0 && errno != EIO && errno != ENOBUFS && errno != EINTR &&
-                errno != EAGAIN) {
-                PLOG(ERROR) << "uevent socket failed, stopping battery level updates";
-                close(fd);
+/*
+ * Holds a uevent socket only while a zone shows the battery level, so that no
+ * uevent wakes the service otherwise. With the socket, it sleeps in poll() and
+ * only power_supply "battery" events make it read the capacity.
+ */
+void LedController::UeventLoop(int wakeFd) {
+    std::unique_lock<std::mutex> lock(mutex_);
+    for (;;) {
+        ueventCv_.wait(lock, [this] { return ueventWatch_; });
+
+        lock.unlock();
+        ::android::base::unique_fd fd(uevent_open_socket(64 * 1024, true));
+        lock.lock();
+        if (!fd.ok()) {
+            PLOG(ERROR) << "Failed to open the uevent socket, stopping battery level updates";
+            return;
+        }
+        // Events sent while the socket was closed are lost.
+        RefreshBatteryLevelLocked();
+
+        while (ueventWatch_) {
+            lock.unlock();
+            const UeventWait result = WaitForBatteryUevent(fd.get(), wakeFd);
+            lock.lock();
+            if (result == UeventWait::kFailed) {
+                LOG(ERROR) << "Stopping battery level updates";
                 return;
             }
-            continue;
+            if (result == UeventWait::kBattery) RefreshBatteryLevelLocked();
         }
-        buffer[length] = '\0';
-
-        bool powerSupply = false;
-        bool battery = false;
-        for (const char* field = buffer; field < buffer + length; field += strlen(field) + 1) {
-            if (strcmp(field, "SUBSYSTEM=power_supply") == 0) powerSupply = true;
-            if (strcmp(field, "POWER_SUPPLY_NAME=battery") == 0) battery = true;
-        }
-        if (!powerSupply || !battery) continue;
-
-        std::lock_guard<std::mutex> lock(mutex_);
-        if (!NeedsBatteryLevelLocked()) continue;
-        const int capacity = static_cast<int>(
-                std::clamp<int64_t>(ReadIntNode(kBatteryCapacity).value_or(-1), -1, 100));
-        if (capacity == batteryCapacity_) continue;
-        RenderLocked();
     }
 }
 

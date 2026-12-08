@@ -9,6 +9,7 @@
 #include <aidl/android/hardware/light/HwLightState.h>
 #include <aidl/vendor/ayn/hardware/handheld/LightConfig.h>
 #include <aidl/vendor/ayn/hardware/handheld/LightZone.h>
+#include <android-base/unique_fd.h>
 
 #include <array>
 #include <chrono>
@@ -57,7 +58,8 @@ class LedController {
     // False for an unknown light id.
     bool SetHwLightState(int32_t id, const ::aidl::android::hardware::light::HwLightState& state);
 
-    // Follows power_supply uevents for the BATTERY_LEVEL effect.
+    // Follows power_supply uevents for the BATTERY_LEVEL effect. The thread holds
+    // no uevent socket, and sleeps, while no zone shows the battery level.
     void StartUeventThread();
     // Runs the screen-off fades; idle in between.
     void StartFadeThread();
@@ -102,6 +104,8 @@ class LedController {
     void Restore();
     Zone* FindZoneLocked(LightZone zone);
     bool NeedsBatteryLevelLocked() const;
+    void UpdateUeventWatchLocked();
+    void RefreshBatteryLevelLocked();
     std::optional<::aidl::android::hardware::light::HwLightState> ActiveIndicatorLocked() const;
     Output EffectOutputLocked(const Zone& zone, size_t index) const;
     void RenderLocked();
@@ -111,7 +115,7 @@ class LedController {
     void CancelFadeLocked();
     void FadeLoop();
     void SetIntensity(Led& led, uint32_t rgb);
-    void UeventLoop();
+    void UeventLoop(int wakeFd);
 
     std::shared_ptr<Storage> storage_;
     std::mutex mutex_;
@@ -130,6 +134,12 @@ class LedController {
     std::chrono::steady_clock::time_point fadeStart_;
     uint64_t fadeGeneration_ = 0;
     std::condition_variable fadeCv_;
+    // NeedsBatteryLevelLocked() as the uevent thread last heard. It parks on
+    // ueventCv_ while false; turning false signals ueventWakeFd_ (an eventfd) to
+    // take it out of poll() so that it closes its socket.
+    bool ueventWatch_ = false;
+    std::condition_variable ueventCv_;
+    ::android::base::unique_fd ueventWakeFd_;
 };
 
 }  // namespace aidl::vendor::ayn::hardware::handheld
