@@ -1,0 +1,2 @@
+# SystemUI tells the handheld HAL when the screens go to sleep and wake up.
+hal_client_domain(platform_app, hal_ayn_handheld)
