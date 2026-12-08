@@ -44,7 +44,7 @@ int main(int /* argc */, char** argv) {
     // One binder thread besides the main one: calls are short and serialised per interface.
     ABinderProcess_setThreadPoolMaxThreadCount(1);
 
-    // Each constructor restores its saved settings.
+    // Each constructor restores its saved settings, except the gamepad's (StartRestore).
     auto storage = std::make_shared<Storage>(kSettingsPath);
     auto fan = ndk::SharedRefBase::make<Fan>(storage);
     auto leds = std::make_shared<LedController>(storage);
@@ -61,6 +61,7 @@ int main(int /* argc */, char** argv) {
 
     leds->StartUeventThread();
     leds->StartFadeThread();
+    gamepad->StartRestore();
     performance->StartBootTasks();
 
     ABinderProcess_startThreadPool();
