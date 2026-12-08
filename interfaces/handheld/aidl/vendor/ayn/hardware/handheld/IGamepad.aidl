@@ -46,9 +46,9 @@ interface IGamepad {
     /**
      * The calibration in the driver's text format: 20 colon-separated integers,
      * min:max:center:deadzone for left X, left Y, right X, right Y, then
-     * min:max for the left and right triggers. When the service restores a
-     * saved calibration at start, it keeps the trigger part the kernel uses
-     * (device tree or driver defaults) and restores the stick part only.
+     * min:max for the left and right triggers. The service saves what is set
+     * and restores all of it at start; until then the kernel uses the device
+     * tree or driver defaults.
      */
     String getCalibration();
     void setCalibration(in String calibration);
