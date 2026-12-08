@@ -27,15 +27,20 @@ interface IGamepad {
   void setLayout(in String layout);
   String getTriggerMode();
   void setTriggerMode(in String mode);
-  int getDigitalTriggerThreshold();
-  void setDigitalTriggerThreshold(int threshold);
-  String[] getMappableFunctions();
-  String getMButtonFunction(int button);
-  void setMButtonFunction(int button, in String function);
+  int[] getTriggerThresholds();
+  void setTriggerThresholds(int press, int release);
   int getIgnoreMask();
   void setIgnoreMask(int mask);
   String getFirmwareVersion();
   int[] getRawAxes();
-  String getCalibration();
-  void setCalibration(in String calibration);
+  int[] getRawRange();
+  void resetRawRange();
+  int[] getCalibration();
+  void setCalibration(in int[] values);
+  boolean isCalibrated();
+  String[] getParameterNames();
+  int getParameter(in String name);
+  void setParameter(in String name, int value);
+  String getFirmwareInfo();
+  String getStats();
 }

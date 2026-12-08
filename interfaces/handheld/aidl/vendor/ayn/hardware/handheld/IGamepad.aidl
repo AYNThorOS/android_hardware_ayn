@@ -6,10 +6,14 @@
 package vendor.ayn.hardware.handheld;
 
 /**
- * The built-in controller (moorechip-joystick). Values use the driver's own
- * tokens. Settings persist across reboots and are restored when the service
- * starts. Fails with EX_ILLEGAL_ARGUMENT for a value the driver doesn't
- * accept, and EX_UNSUPPORTED_OPERATION when the device has no such node.
+ * The built-in controller: the thor-gamepad kernel driver and the ThorOS MCU
+ * firmware (hardware/ayn/firmware/moorechip-mcu, docs/ANDROID-INTERFACE.md).
+ * Settings persist across reboots and are restored when the service starts.
+ *
+ * Fails with EX_ILLEGAL_ARGUMENT for a value the driver rejects,
+ * EX_UNSUPPORTED_OPERATION when there is no gamepad driver, and
+ * EX_ILLEGAL_STATE when the MCU must be running and isn't (getRawAxes,
+ * getRawRange, resetRawRange).
  */
 @VintfStability
 interface IGamepad {
@@ -21,35 +25,57 @@ interface IGamepad {
     String getTriggerMode();
     void setTriggerMode(in String mode);
 
-    /** 0-255. */
-    int getDigitalTriggerThreshold();
-    void setDigitalTriggerThreshold(int threshold);
+    /**
+     * The digital trigger thresholds in output units, {press, release}:
+     * 1 <= press <= 32767 and 0 <= release < press. Both triggers.
+     */
+    int[] getTriggerThresholds();
+    void setTriggerThresholds(int press, int release);
 
-    /** The tokens the M buttons accept, e.g. "none", "home", "a", "screenshot". */
-    String[] getMappableFunctions();
-    /** button: 0 for M1, 1 for M2. */
-    String getMButtonFunction(int button);
-    void setMButtonFunction(int button, in String function);
-
-    /** Bit mask of ignored inputs; 0 = none. */
+    /**
+     * Bit mask of disabled inputs; 0 = none. Bits 0-15: up, down, left, right,
+     * X, Y, A, B, L1, R1, select, start, L3, R3, home, back; bit 16 left
+     * trigger, 17 right trigger, 18 left stick, 19 right stick.
+     */
     int getIgnoreMask();
     void setIgnoreMask(int mask);
 
+    /** e.g. "90.001.00 2026-12-08 00:00:00"; "unverified" or "unknown" when not ours. */
     String getFirmwareVersion();
 
     /**
-     * One raw sample of the sticks and triggers, in the driver's "raw" order:
-     * button bit mask, left X, left Y, right X, right Y, left trigger, right trigger.
+     * One uncalibrated sample: button bit mask (as in getIgnoreMask), left X,
+     * left Y, right X, right Y (-32767..32767), left trigger, right trigger
+     * (0..65535). These are the units of the calibration.
      */
     int[] getRawAxes();
 
     /**
-     * The calibration in the driver's text format: 20 colon-separated integers,
-     * min:max:center:deadzone for left X, left Y, right X, right Y, then
-     * min:max for the left and right triggers. The service saves what is set
-     * and restores all of it at start; until then the kernel uses the device
-     * tree or driver defaults.
+     * The extremes the MCU saw at full sensor rate since resetRawRange():
+     * min, max for left X, left Y, right X, right Y, left trigger, right trigger.
      */
-    String getCalibration();
-    void setCalibration(in String calibration);
+    int[] getRawRange();
+    void resetRawRange();
+
+    /**
+     * 18 values in raw units. Per stick (left, then right): centre X, centre
+     * Y, min X, max X, min Y, max Y, deadzone (0..16384 of the full radius,
+     * 1638 = 5 %). Then per trigger (left, then right): rest, fully pressed.
+     * Each stick axis needs centre - min >= 1024 and max - centre >= 1024, and
+     * each trigger |rest - pressed| >= 256. Applied at once and saved.
+     */
+    int[] getCalibration();
+    void setCalibration(in int[] values);
+
+    /** Whether a calibration was saved; until then the driver's defaults apply. */
+    boolean isCalibrated();
+
+    /** Firmware tuning parameters, e.g. "report_interval_us". Values persist. */
+    String[] getParameterNames();
+    int getParameter(in String name);
+    void setParameter(in String name, int value);
+
+    /** Diagnostics text: firmware and MCU details, and link and MCU counters. */
+    String getFirmwareInfo();
+    String getStats();
 }

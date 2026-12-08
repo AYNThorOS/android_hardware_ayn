@@ -28,10 +28,8 @@ allow hal_ayn_handheld_default sysfs_thermal:file w_file_perms;
 r_dir_file(hal_ayn_handheld_default, sysfs_leds)
 rw_dir_file(hal_ayn_handheld_default, vendor_sysfs_ayn_leds)
 
-# Joystick, and its factory calibration
+# Gamepad
 rw_dir_file(hal_ayn_handheld_default, vendor_sysfs_joystick)
-allow hal_ayn_handheld_default mnt_vendor_file:dir search;
-allow hal_ayn_handheld_default vendor_persist_joystick_file:file r_file_perms;
 
 # CPU clocks and load
 r_dir_file(hal_ayn_handheld_default, sysfs_devices_system_cpu)
