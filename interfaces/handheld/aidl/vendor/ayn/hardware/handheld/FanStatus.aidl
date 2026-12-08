@@ -7,7 +7,11 @@ package vendor.ayn.hardware.handheld;
 
 @VintfStability
 parcelable FanStatus {
-    /** Hottest of the thermal zones that drive the fan. */
+    /**
+     * Hottest of the CPU and GPU thermal zones that drive the fan: the
+     * temperature the curves are drawn against. The USB connector also drives
+     * the fan, on its own scale, and is not included.
+     */
     int temperatureMilliCelsius;
     /** Current duty cycle, 0-100. */
     int dutyPercent;

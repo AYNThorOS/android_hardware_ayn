@@ -37,11 +37,13 @@ class Fan : public BnFan {
     static constexpr int kNumTrips = kNumLevels - 1;
 
   private:
+    enum class ZoneKind { CPU, GPU, CONNECTOR };
+
     struct Zone {
         std::string path;          // /sys/class/thermal/thermal_zoneN
         std::string type;          // e.g. "cpu-1-9"
         std::vector<int> tripIds;  // fan trips, ascending: tripIds[k] selects level k + 1
-        bool gpu;                  // selects the GPU default trips
+        ZoneKind kind;
     };
 
     void Discover();
