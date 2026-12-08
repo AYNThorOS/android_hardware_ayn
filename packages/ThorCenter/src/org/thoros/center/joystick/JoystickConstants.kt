@@ -36,7 +36,8 @@ object JoystickConstants {
     const val TRIGGER_MIN_TRAVEL = 300 // from released to the deepest press
     // Each end is pulled in by this share of the travel, so a released trigger reads 0 and a
     // full press reaches the top even when the trigger doesn't travel quite as far every time.
-    const val TRIGGER_REST_MARGIN = 0.05f
+    // The rest position drifts by several percent over time, so the rest end gets more room.
+    const val TRIGGER_REST_MARGIN = 0.10f
     const val TRIGGER_FULL_MARGIN = 0.03f
 
     // Calibration format (20 fields):
