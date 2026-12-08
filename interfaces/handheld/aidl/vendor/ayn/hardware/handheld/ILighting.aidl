@@ -40,8 +40,9 @@ interface ILighting {
 
     /**
      * Tells the HAL whether the screen is on (the device is interactive). While it is off the
-     * effects are dark; the battery and notification indicators still show. Not persisted: the
-     * HAL starts with the screen on.
+     * effects are dark; the battery and notification indicators still show. Turning it off fades
+     * the effects out over about 400 ms, Android's screen-off animation, so call it as the screen
+     * starts to go to sleep. Not persisted: the HAL starts with the screen on.
      */
     void setScreenOn(boolean screenOn);
 }

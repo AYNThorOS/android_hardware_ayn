@@ -60,6 +60,7 @@ int main(int /* argc */, char** argv) {
     AddService(lights->asBinder(), Lights::descriptor);
 
     leds->StartUeventThread();
+    leds->StartFadeThread();
     performance->StartBootTasks();
 
     ABinderProcess_startThreadPool();

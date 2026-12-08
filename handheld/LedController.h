@@ -11,6 +11,8 @@
 #include <aidl/vendor/ayn/hardware/handheld/LightZone.h>
 
 #include <array>
+#include <chrono>
+#include <condition_variable>
 #include <cstdint>
 #include <memory>
 #include <mutex>
@@ -47,6 +49,8 @@ class LedController {
     void SetNotificationIndicatorEnabled(bool enabled);
 
     // The effects are dark while the screen is off; the indicators still show.
+    // Turning the screen off fades the effects out along with Android's
+    // screen-off animation.
     void SetScreenOn(bool screenOn);
 
     std::vector<::aidl::android::hardware::light::HwLight> GetHwLights();
@@ -55,6 +59,8 @@ class LedController {
 
     // Follows power_supply uevents for the BATTERY_LEVEL effect.
     void StartUeventThread();
+    // Runs the screen-off fades; idle in between.
+    void StartFadeThread();
 
     static constexpr int32_t kBatteryLightId = 0;
     static constexpr int32_t kNotificationLightId = 1;
@@ -70,6 +76,12 @@ class LedController {
         std::string intensity;
         int brightness = -1;
         std::string pattern;
+    };
+
+    // An LED being faded out, from the brightness it had.
+    struct FadeLed {
+        Led* led;
+        int from;
     };
 
     struct Zone {
@@ -94,6 +106,10 @@ class LedController {
     Output EffectOutputLocked(const Zone& zone, size_t index) const;
     void RenderLocked();
     void ApplyLed(Led& led, const Output& output);
+    void WriteBrightness(Led& led, int brightness);
+    void StartScreenOffFadeLocked();
+    void CancelFadeLocked();
+    void FadeLoop();
     void SetIntensity(Led& led, uint32_t rgb);
     void UeventLoop();
 
@@ -108,6 +124,12 @@ class LedController {
     ::aidl::android::hardware::light::HwLightState batteryLight_;
     ::aidl::android::hardware::light::HwLightState notificationLight_;
     int batteryCapacity_ = -1;
+    // The running screen-off fade: empty when none runs. Starting or cancelling
+    // one bumps fadeGeneration_ and wakes fadeCv_.
+    std::vector<FadeLed> fadeLeds_;
+    std::chrono::steady_clock::time_point fadeStart_;
+    uint64_t fadeGeneration_ = 0;
+    std::condition_variable fadeCv_;
 };
 
 }  // namespace aidl::vendor::ayn::hardware::handheld
