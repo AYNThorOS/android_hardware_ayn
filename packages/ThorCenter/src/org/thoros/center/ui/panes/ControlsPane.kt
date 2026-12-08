@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -21,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -46,9 +48,8 @@ private class LinkSpec(val title: String, val summary: String, val onClick: () -
 
 private enum class ControlsDialog {
     AYN_BUTTON,
-    M1,
-    M2,
     IGNORE,
+    DIAGNOSTICS,
 }
 
 private val IGNORE_LABELS =
@@ -88,7 +89,10 @@ fun ControlsPane() {
 
         val segments =
             gamepad &&
-                (state.layout != null || state.triggerMode != null || state.threshold != null)
+                (state.layout != null ||
+                    state.triggerMode != null ||
+                    state.threshold != null ||
+                    state.reportIntervalUs != null)
         if (segments) {
             ThorCard(title = stringResource(R.string.gamepad_title)) {
                 state.layout?.let { layout ->
@@ -167,6 +171,24 @@ fun ControlsPane() {
                         )
                     }
                 }
+                state.reportIntervalUs?.let { interval ->
+                    ControlRow(
+                        title = stringResource(R.string.polling_rate_title),
+                        summary = stringResource(R.string.polling_rate_summary),
+                    ) {
+                        SegmentedChoice(
+                            options =
+                                ControlsViewModel.REPORT_INTERVALS.map { us ->
+                                    Choice(
+                                        us,
+                                        stringResource(R.string.polling_rate_hz, 1_000_000 / us),
+                                    )
+                                },
+                            selected = interval,
+                            onSelect = vm::setReportInterval,
+                        )
+                    }
+                }
             }
         }
 
@@ -190,23 +212,6 @@ fun ControlsPane() {
         buttonRows +=
             LinkSpec(res.getString(R.string.ayn_button_title), joinSummary(res, aynParts)) {
                 dialog = ControlsDialog.AYN_BUTTON
-            }
-        val canMap = gamepad && state.mappable.isNotEmpty()
-        state.m1
-            ?.takeIf { canMap }
-            ?.let {
-                buttonRows +=
-                    LinkSpec(res.getString(R.string.m1_title), Labels.mappable(res, it)) {
-                        dialog = ControlsDialog.M1
-                    }
-            }
-        state.m2
-            ?.takeIf { canMap }
-            ?.let {
-                buttonRows +=
-                    LinkSpec(res.getString(R.string.m2_title), Labels.mappable(res, it)) {
-                        dialog = ControlsDialog.M2
-                    }
             }
         if (gamepad) {
             buttonRows +=
@@ -241,7 +246,11 @@ fun ControlsPane() {
                 SectionTitle(stringResource(R.string.sticks_title))
                 LinkRow(
                     title = stringResource(R.string.calibrate_title),
-                    summary = stringResource(R.string.calibrate_summary),
+                    summary =
+                        stringResource(
+                            if (state.calibrated == false) R.string.calibrate_summary_needed
+                            else R.string.calibrate_summary
+                        ),
                     shape = ThorShapes.vertical(0, count),
                     onClick = {
                         context.startActivity(Intent(context, CalibrationActivity::class.java))
@@ -264,11 +273,23 @@ fun ControlsPane() {
                     )
                 }
             }
-            state.firmware?.let {
-                InfoRow(
-                    title = stringResource(R.string.firmware_title),
-                    summary = it,
-                    shape = ThorShapes.Card,
+            RowGroup {
+                state.firmware?.let {
+                    InfoRow(
+                        title = stringResource(R.string.firmware_title),
+                        summary = it,
+                        shape = ThorShapes.vertical(0, 2),
+                    )
+                }
+                LinkRow(
+                    title = stringResource(R.string.diagnostics_title),
+                    summary = stringResource(R.string.diagnostics_summary),
+                    shape =
+                        if (state.firmware != null) ThorShapes.vertical(1, 2) else ThorShapes.Card,
+                    onClick = {
+                        vm.loadDiagnostics()
+                        dialog = ControlsDialog.DIAGNOSTICS
+                    },
                 )
             }
         }
@@ -282,21 +303,6 @@ fun ControlsPane() {
                 onChange = vm::setAynAction,
                 onDismiss = { dialog = null },
             )
-        ControlsDialog.M1,
-        ControlsDialog.M2 -> {
-            val button =
-                if (dialog == ControlsDialog.M1) ControlsViewModel.M1 else ControlsViewModel.M2
-            ChoiceDialog(
-                title =
-                    stringResource(
-                        if (button == ControlsViewModel.M1) R.string.m1_title else R.string.m2_title
-                    ),
-                options = state.mappable.map { Choice(it, Labels.mappable(res, it)) },
-                selected = if (button == ControlsViewModel.M1) state.m1 else state.m2,
-                onSelect = { vm.setMButton(button, it) },
-                onDismiss = { dialog = null },
-            )
-        }
         ControlsDialog.IGNORE ->
             ChoiceDialog(
                 title = stringResource(R.string.ignore_title),
@@ -308,8 +314,38 @@ fun ControlsPane() {
                 onSelect = vm::setIgnoreMask,
                 onDismiss = { dialog = null },
             )
+        ControlsDialog.DIAGNOSTICS ->
+            DiagnosticsDialog(
+                text = state.diagnostics,
+                onDismiss = {
+                    dialog = null
+                    vm.clearDiagnostics()
+                },
+            )
         null -> {}
     }
+}
+
+@Composable
+private fun DiagnosticsDialog(text: String?, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.diagnostics_title)) },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    text = text.orEmpty(),
+                    fontFamily = FontFamily.Monospace,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.focusRing(ThorShapes.Pill)) {
+                Text(stringResource(R.string.dialog_done))
+            }
+        },
+    )
 }
 
 @Composable

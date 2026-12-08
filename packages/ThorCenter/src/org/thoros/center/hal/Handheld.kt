@@ -106,6 +106,10 @@ class HalService<T : IInterface>(
                 } catch (e: IllegalArgumentException) {
                     Log.e(TAG, "$instance rejected a value", e)
                     Result.failure(e)
+                } catch (e: IllegalStateException) {
+                    // EX_ILLEGAL_STATE, e.g. the gamepad MCU is off or updating.
+                    Log.w(TAG, "$instance can't do this now", e)
+                    Result.failure(e)
                 } catch (e: UnsupportedOperationException) {
                     Log.w(TAG, "$instance doesn't support this call", e)
                     Result.failure(e)

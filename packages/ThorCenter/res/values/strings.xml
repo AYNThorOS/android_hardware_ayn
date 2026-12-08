@@ -173,6 +173,9 @@
     <string name="threshold_half_description">Half press</string>
     <string name="threshold_three_quarters_description">Three quarters press</string>
     <string name="threshold_full_description">Full press</string>
+    <string name="polling_rate_title">Polling rate</string>
+    <string name="polling_rate_summary">How often the controller can report a change. Higher rates respond sooner and use a little more power.</string>
+    <string name="polling_rate_hz"><xliff:g id="rate">%1$d</xliff:g> Hz</string>
     <string name="buttons_title">Buttons</string>
     <string name="ayn_button_title">AYN button</string>
     <string name="ayn_button_press">Press: open Thor Center</string>
@@ -185,13 +188,12 @@
     <string name="ayn_action_screenshot">Take a screenshot</string>
     <string name="ayn_action_switch_screens">Switch screens</string>
     <string name="ayn_action_recents">Recent apps</string>
-    <string name="m1_title">Back button M1</string>
-    <string name="m2_title">Back button M2</string>
     <string name="remap_title">Remap buttons</string>
     <string name="remap_summary">Swap or reassign any gamepad button</string>
     <string name="sticks_title">Sticks and triggers</string>
     <string name="calibrate_title">Test and calibrate</string>
     <string name="calibrate_summary">Centre, range and dead zone for both sticks, and trigger travel</string>
+    <string name="calibrate_summary_needed">Not calibrated yet. Calibrate so the sticks and triggers reach their full range</string>
     <string name="ignore_title">Ignore input</string>
     <string name="ignore_summary"><xliff:g id="choice">%1$s</xliff:g> · useful when using an external controller</string>
     <string name="ignore_mask_none">None</string>
@@ -202,40 +204,9 @@
     <string name="ignore_mask_triggers_sticks">Triggers and sticks</string>
     <string name="ignore_mask_custom">Custom</string>
     <string name="firmware_title">Controller firmware</string>
+    <string name="diagnostics_title">Controller diagnostics</string>
+    <string name="diagnostics_summary">Firmware details and link statistics</string>
     <string name="builtin_controller">Built-in controller</string>
-
-    <!-- Functions of the M buttons, by gamepad driver token -->
-    <string name="mappable_none">None</string>
-    <string name="mappable_home">Home</string>
-    <string name="mappable_select">Select</string>
-    <string name="mappable_start">Start</string>
-    <string name="mappable_back">Back</string>
-    <string name="mappable_a" translatable="false">A</string>
-    <string name="mappable_b" translatable="false">B</string>
-    <string name="mappable_x" translatable="false">X</string>
-    <string name="mappable_y" translatable="false">Y</string>
-    <string name="mappable_l1" translatable="false">L1</string>
-    <string name="mappable_l2" translatable="false">L2</string>
-    <string name="mappable_l3" translatable="false">L3</string>
-    <string name="mappable_r1" translatable="false">R1</string>
-    <string name="mappable_r2" translatable="false">R2</string>
-    <string name="mappable_r3" translatable="false">R3</string>
-    <string name="mappable_down">D-pad down</string>
-    <string name="mappable_up">D-pad up</string>
-    <string name="mappable_left">D-pad left</string>
-    <string name="mappable_right">D-pad right</string>
-    <string name="mappable_c" translatable="false">C</string>
-    <string name="mappable_z" translatable="false">Z</string>
-    <string name="mappable_mode">Mode</string>
-    <string name="mappable_assist">Assistant</string>
-    <string name="mappable_app_switch">App switch</string>
-    <string name="mappable_dnd">Do not disturb</string>
-    <string name="mappable_brightness_down">Brightness down</string>
-    <string name="mappable_brightness_up">Brightness up</string>
-    <string name="mappable_volume_down">Volume down</string>
-    <string name="mappable_volume_up">Volume up</string>
-    <string name="mappable_screenshot">Screenshot</string>
-    <string name="mappable_power">Power</string>
 
     <!-- Lighting -->
     <string name="lights_master">Use stick lights</string>

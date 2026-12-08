@@ -10,10 +10,7 @@ import org.thoros.center.hal.Handheld
 
 /** The gamepad HAL applies the calibration, stores it and restores it at every boot. */
 object CalibrationPersistence {
-    /**
-     * Writes the stick and trigger calibration in one go, in the driver's 20-field format. This is
-     * the only place the wizard's result reaches the HAL.
-     */
-    suspend fun save(sticks: CalibrationData, triggers: TriggerCalibration): Boolean =
-        Handheld.gamepad.call { it.setCalibration(sticks.toSysfsString(triggers)) }.isSuccess
+    /** Applies and saves the whole calibration. False if the driver rejected it. */
+    suspend fun save(calibration: Calibration): Boolean =
+        Handheld.gamepad.call { it.setCalibration(calibration.toValues()) }.isSuccess
 }

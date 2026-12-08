@@ -27,4 +27,11 @@ class JoystickSampler {
 
     private suspend fun poll(): JoystickSample? =
         Handheld.gamepad.call { it.getRawAxes() }.getOrNull()?.let(JoystickSample::fromRawAxes)
+
+    /** Restarts the MCU's own min/max tracking, which runs at the full sensor rate. */
+    suspend fun resetRange(): Boolean = Handheld.gamepad.call { it.resetRawRange() }.isSuccess
+
+    /** The extremes since [resetRange], in the order of IGamepad.getRawRange. */
+    suspend fun range(): IntArray? =
+        Handheld.gamepad.call { it.getRawRange() }.getOrNull()?.takeIf { it.size == 12 }
 }
