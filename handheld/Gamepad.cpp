@@ -88,7 +88,6 @@ const std::vector<std::string> kMappableFunctions = {
 // MOORECHIP_CALIB_NUM_FIELDS: min:max:center:deadzone for left X, left Y,
 // right X, right Y, then min:max for the left and right triggers.
 constexpr size_t kCalibrationFields = 20;
-constexpr size_t kStickCalibrationFields = 16;
 
 bool Contains(const std::vector<std::string>& list, const std::string& value) {
     return std::find(list.begin(), list.end(), value) != list.end();
@@ -114,9 +113,10 @@ bool IsValidAxis(int min, int max, int center, int deadzone) {
     return center - min > deadzone && max - center > deadzone;
 }
 
-// moorechip_trigger_calib_valid()
+// moorechip_trigger_calib_valid(): min is the raw value fully pressed and max
+// the one at rest, in either order.
 bool IsValidTrigger(int min, int max) {
-    return min >= 0 && max <= UINT16_MAX && max > min;
+    return min >= 0 && min <= UINT16_MAX && max >= 0 && max <= UINT16_MAX && min != max;
 }
 
 bool IsValidCalibration(const std::vector<int>& v) {
@@ -175,22 +175,14 @@ void Gamepad::Restore() {
         if (value && NodeExists(NodePath(node))) WriteNodeLogged(NodePath(node), *value);
     }
 
-    // Like AynParts' CalibrationPersistence: restore the sticks, keep the
-    // trigger calibration the kernel uses (driver defaults or device tree).
+    // The whole calibration, triggers included: it was saved by setCalibration(),
+    // so it is what the user calibrated.
     if (auto saved = storage_->Get(kKeyCalibration)) {
-        auto savedValues = ParseCalibration(*saved);
-        auto current = ReadNode(NodePath(kNodeCalibration));
-        auto currentValues = current ? ParseCalibration(*current) : std::nullopt;
-        if (savedValues && currentValues) {
-            std::vector<int> merged(savedValues->begin(),
-                                    savedValues->begin() + kStickCalibrationFields);
-            merged.insert(merged.end(), currentValues->begin() + kStickCalibrationFields,
-                          currentValues->end());
-            if (IsValidCalibration(merged)) {
-                WriteNodeLogged(NodePath(kNodeCalibration), JoinCalibration(merged));
-            } else {
-                LOG(WARNING) << "Not restoring invalid joystick calibration";
-            }
+        auto values = ParseCalibration(*saved);
+        if (values && IsValidCalibration(*values)) {
+            WriteNodeLogged(NodePath(kNodeCalibration), JoinCalibration(*values));
+        } else {
+            LOG(WARNING) << "Not restoring invalid joystick calibration";
         }
     }
 }
