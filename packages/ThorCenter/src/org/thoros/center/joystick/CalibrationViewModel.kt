@@ -38,40 +38,53 @@ class CalibrationViewModel(application: Application) : AndroidViewModel(applicat
                 engine.finalizeCenters()
                 startPhase(CalibrationPhase.RangeLeft)
             }
-            CalibrationPhase.RangeLeft -> startPhase(CalibrationPhase.RangeRight)
-            CalibrationPhase.RangeRight -> startPhase(CalibrationPhase.DeadzoneLeft)
+            CalibrationPhase.RangeLeft ->
+                afterRawRange({ engine.addRawRange(it, leftStick = true) }) {
+                    startPhase(CalibrationPhase.RangeRight)
+                }
+            CalibrationPhase.RangeRight ->
+                afterRawRange({ engine.addRawRange(it, leftStick = false) }) {
+                    startPhase(CalibrationPhase.DeadzoneLeft)
+                }
             CalibrationPhase.DeadzoneLeft -> startPhase(CalibrationPhase.DeadzoneRight)
             CalibrationPhase.DeadzoneRight -> startPhase(CalibrationPhase.TriggerRest)
             CalibrationPhase.TriggerRest -> {
                 engine.finalizeTriggerRest()
                 startPhase(CalibrationPhase.TriggerPress)
             }
-            CalibrationPhase.TriggerPress -> {
-                stopJobs()
-                val sticks = engine.buildResult()
-                val triggers = engine.buildTriggerResult()
-                _uiState.update {
-                    it.copy(
-                        phase = CalibrationPhase.Test,
-                        calibrationData = sticks,
-                        triggerCalibration = triggers,
-                    )
+            CalibrationPhase.TriggerPress ->
+                afterRawRange({ engine.addRawTriggerRange(it) }) {
+                    val calibration = engine.buildResult()
+                    _uiState.update {
+                        it.copy(phase = CalibrationPhase.Test, calibration = calibration)
+                    }
+                    startTestSampling()
                 }
-                startTestSampling()
-            }
             else -> {}
+        }
+    }
+
+    /**
+     * Stops sampling, adds the extremes the MCU saw during the phase that ends (it tracks them at
+     * its full sensor rate), then runs [next]. Without them, our own samples still count.
+     */
+    private fun afterRawRange(add: (IntArray) -> Unit, next: () -> Unit) {
+        stopJobs()
+        _uiState.update { it.copy(readyToAdvance = false) }
+        viewModelScope.launch {
+            sampler.range()?.let(add)
+            next()
         }
     }
 
     /** Saves the calibration, then calls [onDone] with whether it was applied. */
     fun acceptCalibration(onDone: (Boolean) -> Unit) {
-        val data = _uiState.value.calibrationData ?: return
-        val triggers = _uiState.value.triggerCalibration ?: return
+        val calibration = _uiState.value.calibration ?: return
         if (_uiState.value.saving) return
         stopJobs()
         _uiState.update { it.copy(saving = true) }
         viewModelScope.launch {
-            val ok = CalibrationPersistence.save(data, triggers)
+            val ok = CalibrationPersistence.save(calibration)
             _uiState.update { it.copy(saving = false) }
             onDone(ok)
         }
@@ -102,6 +115,12 @@ class CalibrationViewModel(application: Application) : AndroidViewModel(applicat
         _uiState.update { it.copy(phase = phase, readyToAdvance = false) }
 
         if (minDuration > 0) {
+            when (phase) {
+                CalibrationPhase.RangeLeft,
+                CalibrationPhase.RangeRight,
+                CalibrationPhase.TriggerPress -> viewModelScope.launch { sampler.resetRange() }
+                else -> {}
+            }
             startSampling(phase)
             startReadyCheck(phase, minDuration)
         }
@@ -153,34 +172,27 @@ class CalibrationViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     private fun startTestSampling() {
-        val data = _uiState.value.calibrationData ?: return
-        val triggers = _uiState.value.triggerCalibration ?: return
+        val cal = _uiState.value.calibration ?: return
         samplingJob =
             viewModelScope.launch {
                 sampler.samples().collect { sample ->
+                    val (lx, ly) = JoystickMapping.mapStick(sample.leftX, sample.leftY, cal.left)
+                    val (rx, ry) = JoystickMapping.mapStick(sample.rightX, sample.rightY, cal.right)
                     _uiState.update {
                         it.copy(
                             currentSample = sample,
-                            mappedLeftX = JoystickMapping.mapAxis(sample.leftX, data.leftX),
-                            mappedLeftY = JoystickMapping.mapAxis(sample.leftY, data.leftY),
-                            mappedRightX = JoystickMapping.mapAxis(sample.rightX, data.rightX),
-                            mappedRightY = JoystickMapping.mapAxis(sample.rightY, data.rightY),
+                            mappedLeftX = lx,
+                            mappedLeftY = ly,
+                            mappedRightX = rx,
+                            mappedRightY = ry,
                             rawLeftX = JoystickMapping.normalizeAxis(sample.leftX),
                             rawLeftY = JoystickMapping.normalizeAxis(sample.leftY),
                             rawRightX = JoystickMapping.normalizeAxis(sample.rightX),
                             rawRightY = JoystickMapping.normalizeAxis(sample.rightY),
                             mappedLeftTrigger =
-                                JoystickMapping.mapTrigger(
-                                    sample.leftTrigger,
-                                    triggers.leftMin,
-                                    triggers.leftMax,
-                                ),
+                                JoystickMapping.mapTrigger(sample.leftTrigger, cal.leftTrigger),
                             mappedRightTrigger =
-                                JoystickMapping.mapTrigger(
-                                    sample.rightTrigger,
-                                    triggers.rightMin,
-                                    triggers.rightMax,
-                                ),
+                                JoystickMapping.mapTrigger(sample.rightTrigger, cal.rightTrigger),
                             rawLeftTrigger = JoystickMapping.normalizeTrigger(sample.leftTrigger),
                             rawRightTrigger = JoystickMapping.normalizeTrigger(sample.rightTrigger),
                         )

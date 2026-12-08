@@ -6,6 +6,7 @@
 
 package org.thoros.center.joystick
 
+/** One uncalibrated sample, in raw units (see [JoystickConstants]). */
 data class JoystickSample(
     val leftX: Int,
     val leftY: Int,
@@ -17,7 +18,7 @@ data class JoystickSample(
     companion object {
         /**
          * Parses IGamepad.getRawAxes(): buttons, left X, left Y, right X, right Y, left trigger,
-         * right trigger (the driver's raw node, keys:lx:ly:rx:ry:hat2y:hat2x).
+         * right trigger.
          */
         fun fromRawAxes(raw: IntArray?): JoystickSample? {
             if (raw == null || raw.size < 7) return null

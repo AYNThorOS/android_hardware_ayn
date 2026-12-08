@@ -6,105 +6,53 @@
 
 package org.thoros.center.joystick
 
-data class AxisCalibration(val center: Int, val min: Int, val max: Int, val deadzone: Int)
+/**
+ * One stick, in raw units (IGamepad.getRawAxes). [deadzone] is a share of the full radius,
+ * 0..16384 of 32768.
+ */
+data class StickCalibration(
+    val centerX: Int,
+    val centerY: Int,
+    val minX: Int,
+    val maxX: Int,
+    val minY: Int,
+    val maxY: Int,
+    val deadzone: Int,
+)
 
-data class TriggerCalibration(
-    val leftMin: Int,
-    val leftMax: Int,
-    val rightMin: Int,
-    val rightMax: Int,
-) {
-    companion object {
-        /** Parses the trigger part of the kernel's 20-field sysfs format. Null on bad input. */
-        fun fromSysfsString(s: String): TriggerCalibration? {
-            val ints = CalibrationData.parseSysfsString(s) ?: return null
-            return TriggerCalibration(
-                leftMin = ints[16],
-                leftMax = ints[17],
-                rightMin = ints[18],
-                rightMax = ints[19],
-            )
-        }
-    }
-}
+/** One trigger, in raw units: the reading at rest and fully pressed (either may be larger). */
+data class TriggerCalibration(val rest: Int, val pressed: Int)
 
-data class CalibrationData(
-    val leftX: AxisCalibration,
-    val leftY: AxisCalibration,
-    val rightX: AxisCalibration,
-    val rightY: AxisCalibration,
+/** The whole calibration, in the order of IGamepad.getCalibration / setCalibration. */
+data class Calibration(
+    val left: StickCalibration,
+    val right: StickCalibration,
+    val leftTrigger: TriggerCalibration,
+    val rightTrigger: TriggerCalibration,
 ) {
-    /** Serializes to the kernel's 20-field sysfs format, with [triggers] as the last 4 fields. */
-    fun toSysfsString(triggers: TriggerCalibration): String =
-        listOf(
-                leftX.min,
-                leftX.max,
-                leftX.center,
-                leftX.deadzone,
-                leftY.min,
-                leftY.max,
-                leftY.center,
-                leftY.deadzone,
-                rightX.min,
-                rightX.max,
-                rightX.center,
-                rightX.deadzone,
-                rightY.min,
-                rightY.max,
-                rightY.center,
-                rightY.deadzone,
-                triggers.leftMin,
-                triggers.leftMax,
-                triggers.rightMin,
-                triggers.rightMax,
-            )
-            .joinToString(":")
+    fun toValues(): IntArray =
+        intArrayOf(
+            left.centerX,
+            left.centerY,
+            left.minX,
+            left.maxX,
+            left.minY,
+            left.maxY,
+            left.deadzone,
+            right.centerX,
+            right.centerY,
+            right.minX,
+            right.maxX,
+            right.minY,
+            right.maxY,
+            right.deadzone,
+            leftTrigger.rest,
+            leftTrigger.pressed,
+            rightTrigger.rest,
+            rightTrigger.pressed,
+        )
 
     companion object {
-        private const val EXPECTED_VALUES = 20
-
-        /** Splits the kernel's 20-field sysfs format into integers. Returns null on bad input. */
-        fun parseSysfsString(s: String): List<Int>? {
-            val parts = s.trim().split(":")
-            if (parts.size != EXPECTED_VALUES) return null
-            val ints = parts.mapNotNull { it.trim().toIntOrNull() }
-            return ints.takeIf { it.size == EXPECTED_VALUES }
-        }
-
-        /** Parses the stick part of the kernel's 20-field sysfs format. Null on bad input. */
-        fun fromSysfsString(s: String): CalibrationData? {
-            val ints = parseSysfsString(s) ?: return null
-
-            return CalibrationData(
-                leftX =
-                    AxisCalibration(
-                        min = ints[0],
-                        max = ints[1],
-                        center = ints[2],
-                        deadzone = ints[3],
-                    ),
-                leftY =
-                    AxisCalibration(
-                        min = ints[4],
-                        max = ints[5],
-                        center = ints[6],
-                        deadzone = ints[7],
-                    ),
-                rightX =
-                    AxisCalibration(
-                        min = ints[8],
-                        max = ints[9],
-                        center = ints[10],
-                        deadzone = ints[11],
-                    ),
-                rightY =
-                    AxisCalibration(
-                        min = ints[12],
-                        max = ints[13],
-                        center = ints[14],
-                        deadzone = ints[15],
-                    ),
-            )
-        }
+        const val VALUES = 18
     }
 }

@@ -90,45 +90,6 @@ object Labels {
             else -> R.string.ayn_action_none
         }
 
-    /** Readable names for the gamepad driver's M button tokens (strings from AynParts). */
-    private val MAPPABLE =
-        mapOf(
-            "none" to R.string.mappable_none,
-            "home" to R.string.mappable_home,
-            "select" to R.string.mappable_select,
-            "start" to R.string.mappable_start,
-            "back" to R.string.mappable_back,
-            "a" to R.string.mappable_a,
-            "b" to R.string.mappable_b,
-            "x" to R.string.mappable_x,
-            "y" to R.string.mappable_y,
-            "l1" to R.string.mappable_l1,
-            "l2" to R.string.mappable_l2,
-            "l3" to R.string.mappable_l3,
-            "r1" to R.string.mappable_r1,
-            "r2" to R.string.mappable_r2,
-            "r3" to R.string.mappable_r3,
-            "down" to R.string.mappable_down,
-            "up" to R.string.mappable_up,
-            "left" to R.string.mappable_left,
-            "right" to R.string.mappable_right,
-            "c" to R.string.mappable_c,
-            "z" to R.string.mappable_z,
-            "mode" to R.string.mappable_mode,
-            "assist" to R.string.mappable_assist,
-            "app_switch" to R.string.mappable_app_switch,
-            "dnd" to R.string.mappable_dnd,
-            "brightness_down" to R.string.mappable_brightness_down,
-            "brightness_up" to R.string.mappable_brightness_up,
-            "volume_down" to R.string.mappable_volume_down,
-            "volume_up" to R.string.mappable_volume_up,
-            "screenshot" to R.string.mappable_screenshot,
-            "power" to R.string.mappable_power,
-        )
-
-    fun mappable(res: Resources, token: String): String =
-        MAPPABLE[token]?.let { res.getString(it) } ?: token.uppercase()
-
     /** "3 h 40 m" or "25 m". */
     fun duration(res: Resources, millis: Long): String {
         val minutes = (millis / 60_000L).toInt()

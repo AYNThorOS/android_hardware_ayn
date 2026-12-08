@@ -26,12 +26,14 @@ class ControlsViewModel(application: Application) : AndroidViewModel(application
         val available: Boolean? = null,
         val layout: String? = null,
         val triggerMode: String? = null,
+        /** The digital trigger press point, in output units. */
         val threshold: Int? = null,
-        val mappable: List<String> = emptyList(),
-        val m1: String? = null,
-        val m2: String? = null,
+        val reportIntervalUs: Int? = null,
+        val calibrated: Boolean? = null,
         val ignoreMask: Int? = null,
         val firmware: String? = null,
+        /** Diagnostics text, loaded on demand by [loadDiagnostics]. */
+        val diagnostics: String? = null,
         val aynLongPress: Int = ThorSettings.AYN_LONG_PRESS_DEFAULT,
         val aynDoublePress: Int = ThorSettings.AYN_DOUBLE_PRESS_DEFAULT,
     )
@@ -65,16 +67,15 @@ class ControlsViewModel(application: Application) : AndroidViewModel(application
                 _state.update { it.copy(available = false) }
                 return@launch
             }
-            // Each node may be missing on some boards (EX_UNSUPPORTED_OPERATION): read them
-            // one by one so one missing node doesn't hide the others.
+            // Each call fails on its own (no driver: EX_UNSUPPORTED_OPERATION): read them one by
+            // one so one failure doesn't hide the others.
             val gamepad = Handheld.gamepad
             val layout = gamepad.call { it.getLayout() }.getOrNull()
             val trigger = gamepad.call { it.getTriggerMode() }.getOrNull()
-            val threshold = gamepad.call { it.getDigitalTriggerThreshold() }.getOrNull()
-            val mappable =
-                gamepad.call { it.getMappableFunctions()?.toList().orEmpty() }.getOrNull()
-            val m1 = gamepad.call { it.getMButtonFunction(M1) }.getOrNull()
-            val m2 = gamepad.call { it.getMButtonFunction(M2) }.getOrNull()
+            val threshold =
+                gamepad.call { it.getTriggerThresholds() }.getOrNull()?.firstOrNull()
+            val interval = gamepad.call { it.getParameter(PARAM_REPORT_INTERVAL) }.getOrNull()
+            val calibrated = gamepad.call { it.isCalibrated() }.getOrNull()
             val mask = gamepad.call { it.getIgnoreMask() }.getOrNull()
             val firmware = gamepad.call { it.getFirmwareVersion() }.getOrNull()
             _state.update {
@@ -83,9 +84,8 @@ class ControlsViewModel(application: Application) : AndroidViewModel(application
                     layout = layout,
                     triggerMode = trigger,
                     threshold = threshold,
-                    mappable = mappable.orEmpty(),
-                    m1 = m1,
-                    m2 = m2,
+                    reportIntervalUs = interval,
+                    calibrated = calibrated,
                     ignoreMask = mask,
                     firmware = firmware?.takeIf { f -> f.isNotBlank() },
                 )
@@ -115,21 +115,33 @@ class ControlsViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun setThreshold(threshold: Int) {
+    /** [press] in output units; the trigger releases [THRESHOLD_HYSTERESIS] below it. */
+    fun setThreshold(press: Int) {
         val old = _state.value.threshold
-        write({ it.copy(threshold = threshold) }, { it.copy(threshold = old) }) {
-            it.setDigitalTriggerThreshold(threshold)
+        write({ it.copy(threshold = press) }, { it.copy(threshold = old) }) {
+            it.setTriggerThresholds(press, (press - THRESHOLD_HYSTERESIS).coerceAtLeast(0))
         }
     }
 
-    fun setMButton(button: Int, function: String) {
-        val old = if (button == M1) _state.value.m1 else _state.value.m2
-        write(
-            { if (button == M1) it.copy(m1 = function) else it.copy(m2 = function) },
-            { if (button == M1) it.copy(m1 = old) else it.copy(m2 = old) },
-        ) {
-            it.setMButtonFunction(button, function)
+    fun setReportInterval(us: Int) {
+        val old = _state.value.reportIntervalUs
+        write({ it.copy(reportIntervalUs = us) }, { it.copy(reportIntervalUs = old) }) {
+            it.setParameter(PARAM_REPORT_INTERVAL, us)
         }
+    }
+
+    fun loadDiagnostics() {
+        viewModelScope.launch {
+            val gamepad = Handheld.gamepad
+            val info = gamepad.call { it.getFirmwareInfo() }.getOrNull()
+            val stats = gamepad.call { it.getStats() }.getOrNull()
+            val text = listOfNotNull(info, stats).joinToString("\n\n")
+            _state.update { it.copy(diagnostics = text) }
+        }
+    }
+
+    fun clearDiagnostics() {
+        _state.update { it.copy(diagnostics = null) }
     }
 
     fun setIgnoreMask(mask: Int) {
@@ -148,9 +160,6 @@ class ControlsViewModel(application: Application) : AndroidViewModel(application
     }
 
     companion object {
-        const val M1 = 0
-        const val M2 = 1
-
         const val LAYOUT_XBOX = "xbox"
         const val LAYOUT_NINTENDO = "nintendo"
 
@@ -158,8 +167,18 @@ class ControlsViewModel(application: Application) : AndroidViewModel(application
         const val TRIGGER_ANALOG = "analog"
         const val TRIGGER_DIGITAL = "digital"
 
-        /** Values from AynParts: quarter, half, three quarters and full press. */
-        val THRESHOLDS = listOf(63, 127, 189, 230)
+        private const val FULL_SCALE = 32767
+
+        /** Press points: quarter, half, three quarters and full press (90 %, like AynParts). */
+        val THRESHOLDS = listOf(8192, 16384, 24576, 29491)
+
+        /** The release point sits 10 % of the travel below the press point. */
+        const val THRESHOLD_HYSTERESIS = FULL_SCALE / 10
+
+        const val PARAM_REPORT_INTERVAL = "report_interval_us"
+
+        /** Report intervals in µs: 250, 500 (the default) and 1000 Hz. */
+        val REPORT_INTERVALS = listOf(4000, 2000, 1000)
 
         /** Masks from AynParts: none, all, buttons, triggers, sticks, triggers and sticks. */
         val IGNORE_MASKS = listOf(0x0, 0xFFFFF, 0xFFFF, 0x30000, 0xC0000, 0xF0000)
