@@ -31,4 +31,18 @@ object JoystickMapping {
     fun normalizeAxis(raw: Int): Float {
         return (-raw.toFloat() / JoystickConstants.DEFAULT_STICK_MAX).coerceIn(-1f, 1f)
     }
+
+    /**
+     * Applies a trigger calibration like the driver's moorechip_map_trigger_val(), returning 0.0
+     * at [max] (at rest) to 1.0 at [min] (fully pressed). [min] may be above [max].
+     */
+    fun mapTrigger(raw: Int, min: Int, max: Int): Float {
+        if (max == min) return 0f
+        val clamped = raw.coerceIn(minOf(min, max), maxOf(min, max))
+        return (max - clamped).toFloat() / (max - min)
+    }
+
+    /** Quick trigger normalization using the kernel's default range, for the live visualizer. */
+    fun normalizeTrigger(raw: Int): Float =
+        mapTrigger(raw, 0, JoystickConstants.DEFAULT_TRIGGER_MAX)
 }

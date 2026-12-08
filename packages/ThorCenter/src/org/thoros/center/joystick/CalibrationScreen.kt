@@ -31,7 +31,9 @@ fun CalibrationScreen(viewModel: CalibrationViewModel, onFinish: () -> Unit) {
             CalibrationPhase.RangeLeft,
             CalibrationPhase.RangeRight,
             CalibrationPhase.DeadzoneLeft,
-            CalibrationPhase.DeadzoneRight ->
+            CalibrationPhase.DeadzoneRight,
+            CalibrationPhase.TriggerRest,
+            CalibrationPhase.TriggerPress ->
                 CalibrationPhaseScreen(
                     phase = phase,
                     state = state,

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -34,6 +35,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.thoros.center.R
 import org.thoros.center.joystick.components.StickVisualizer
+import org.thoros.center.joystick.components.TriggerVisualizer
 import org.thoros.center.ui.components.ThorShapes
 import org.thoros.center.ui.components.focusRing
 
@@ -41,6 +43,8 @@ import org.thoros.center.ui.components.focusRing
 fun TestScreen(state: CalibrationUiState, onAccept: () -> Unit, onRetry: () -> Unit) {
     val leftStick = stringResource(R.string.lights_left_stick)
     val rightStick = stringResource(R.string.lights_right_stick)
+    val leftTrigger = stringResource(R.string.calibration_left_trigger)
+    val rightTrigger = stringResource(R.string.calibration_right_trigger)
     val accept = remember { FocusRequester() }
     LaunchedEffect(Unit) { accept.requestFocus() }
 
@@ -70,15 +74,21 @@ fun TestScreen(state: CalibrationUiState, onAccept: () -> Unit, onRetry: () -> U
                 title = stringResource(R.string.calibration_test_before),
                 left = state.rawLeftX to state.rawLeftY,
                 right = state.rawRightX to state.rawRightY,
+                triggers = state.rawLeftTrigger to state.rawRightTrigger,
                 leftLabel = leftStick,
                 rightLabel = rightStick,
+                leftTriggerLabel = leftTrigger,
+                rightTriggerLabel = rightTrigger,
             )
             StickPair(
                 title = stringResource(R.string.calibration_test_after),
                 left = state.mappedLeftX to state.mappedLeftY,
                 right = state.mappedRightX to state.mappedRightY,
+                triggers = state.mappedLeftTrigger to state.mappedRightTrigger,
                 leftLabel = leftStick,
                 rightLabel = rightStick,
+                leftTriggerLabel = leftTrigger,
+                rightTriggerLabel = rightTrigger,
             )
         }
 
@@ -107,8 +117,11 @@ private fun StickPair(
     title: String,
     left: Pair<Float, Float>,
     right: Pair<Float, Float>,
+    triggers: Pair<Float, Float>,
     leftLabel: String,
     rightLabel: String,
+    leftTriggerLabel: String,
+    rightTriggerLabel: String,
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
@@ -132,6 +145,19 @@ private fun StickPair(
                 y = right.second,
                 label = rightLabel,
                 modifier = Modifier.size(104.dp),
+            )
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            TriggerVisualizer(
+                value = triggers.first,
+                label = leftTriggerLabel,
+                modifier = Modifier.width(104.dp),
+            )
+            TriggerVisualizer(
+                value = triggers.second,
+                label = rightTriggerLabel,
+                modifier = Modifier.width(104.dp),
             )
         }
     }

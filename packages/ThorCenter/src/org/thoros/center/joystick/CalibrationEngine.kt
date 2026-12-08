@@ -34,6 +34,17 @@ class CalibrationEngine {
     private var rightWasMoving = false
     private var rightSettleCount = 0
 
+    // Triggers: resting samples, then the lowest and highest raw values while pressing. Which
+    // way the raw value moves when pressed is found from the press step.
+    private val restLt = mutableListOf<Int>()
+    private val restRt = mutableListOf<Int>()
+    private var restAvgLt = 0
+    private var restAvgRt = 0
+    private var lowLt = Int.MAX_VALUE
+    private var highLt = Int.MIN_VALUE
+    private var lowRt = Int.MAX_VALUE
+    private var highRt = Int.MIN_VALUE
+
     // Rough centers from the initial resting step, used to judge range coverage.
     private var cLx = 0
     private var cLy = 0
@@ -140,6 +151,64 @@ class CalibrationEngine {
         if (dzRestRx.size < STABLE_WINDOW) return false
         return isStable(dzRestRx.takeLast(STABLE_WINDOW)) &&
             isStable(dzRestRy.takeLast(STABLE_WINDOW))
+    }
+
+    fun addTriggerRestSample(sample: JoystickSample) {
+        restLt.add(sample.leftTrigger)
+        restRt.add(sample.rightTrigger)
+    }
+
+    fun isTriggerRestReady(): Boolean {
+        if (restLt.size < STABLE_WINDOW) return false
+        return isStable(restLt.takeLast(STABLE_WINDOW)) && isStable(restRt.takeLast(STABLE_WINDOW))
+    }
+
+    fun finalizeTriggerRest() {
+        restAvgLt = restLt.takeLast(STABLE_WINDOW).average().roundToInt()
+        restAvgRt = restRt.takeLast(STABLE_WINDOW).average().roundToInt()
+    }
+
+    fun addTriggerPressSample(sample: JoystickSample) {
+        lowLt = minOf(lowLt, sample.leftTrigger)
+        highLt = maxOf(highLt, sample.leftTrigger)
+        lowRt = minOf(lowRt, sample.rightTrigger)
+        highRt = maxOf(highRt, sample.rightTrigger)
+    }
+
+    // Both triggers must have gone well past their resting position, either way.
+    fun isTriggerPressReady(): Boolean {
+        val threshold = JoystickConstants.TRIGGER_MIN_TRAVEL
+        return abs(deepest(restAvgLt, lowLt, highLt) - restAvgLt) >= threshold &&
+            abs(deepest(restAvgRt, lowRt, highRt) - restAvgRt) >= threshold
+    }
+
+    fun buildTriggerResult(): TriggerCalibration {
+        val (leftMin, leftMax) = triggerRange(restLt, restAvgLt, lowLt, highLt)
+        val (rightMin, rightMax) = triggerRange(restRt, restAvgRt, lowRt, highRt)
+        return TriggerCalibration(
+            leftMin = leftMin,
+            leftMax = leftMax,
+            rightMin = rightMin,
+            rightMax = rightMax,
+        )
+    }
+
+    // The press reading farthest from rest: below it if pressing lowers the raw value.
+    private fun deepest(rest: Int, low: Int, high: Int): Int =
+        if (low == Int.MAX_VALUE) rest else if (rest - low >= high - rest) low else high
+
+    /**
+     * The driver's min (fully pressed) and max (at rest), each pulled in by a margin. The rest
+     * end starts from the resting reading nearest the press, so every resting sample reads 0.
+     */
+    private fun triggerRange(restSamples: List<Int>, restAvg: Int, low: Int, high: Int): Pair<Int, Int> {
+        val pressed = deepest(restAvg, low, high)
+        val window = restSamples.takeLast(STABLE_WINDOW)
+        val released = (if (pressed < restAvg) window.minOrNull() else window.maxOrNull()) ?: restAvg
+        val travel = pressed - released
+        val min = pressed - (travel * JoystickConstants.TRIGGER_FULL_MARGIN).roundToInt()
+        val max = released + (travel * JoystickConstants.TRIGGER_REST_MARGIN).roundToInt()
+        return min.coerceIn(0, UShort.MAX_VALUE.toInt()) to max.coerceIn(0, UShort.MAX_VALUE.toInt())
     }
 
     fun buildResult(): CalibrationData {

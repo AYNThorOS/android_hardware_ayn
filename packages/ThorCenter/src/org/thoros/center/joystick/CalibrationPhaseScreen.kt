@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.thoros.center.R
 import org.thoros.center.joystick.components.StickVisualizer
+import org.thoros.center.joystick.components.TriggerVisualizer
 import org.thoros.center.ui.components.ThorShapes
 import org.thoros.center.ui.components.focusRing
 
@@ -42,6 +43,8 @@ fun CalibrationPhaseScreen(phase: CalibrationPhase, state: CalibrationUiState, o
     val sample = state.currentSample
     val leftStick = stringResource(R.string.lights_left_stick)
     val rightStick = stringResource(R.string.lights_right_stick)
+    val leftTrigger = stringResource(R.string.calibration_left_trigger)
+    val rightTrigger = stringResource(R.string.calibration_right_trigger)
 
     val title =
         when (phase) {
@@ -54,6 +57,10 @@ fun CalibrationPhaseScreen(phase: CalibrationPhase, state: CalibrationUiState, o
                 stringResource(R.string.calibration_phase_deadzone_left_title)
             CalibrationPhase.DeadzoneRight ->
                 stringResource(R.string.calibration_phase_deadzone_right_title)
+            CalibrationPhase.TriggerRest ->
+                stringResource(R.string.calibration_phase_trigger_rest_title)
+            CalibrationPhase.TriggerPress ->
+                stringResource(R.string.calibration_phase_trigger_press_title)
             else -> ""
         }
 
@@ -67,6 +74,10 @@ fun CalibrationPhaseScreen(phase: CalibrationPhase, state: CalibrationUiState, o
                 stringResource(R.string.calibration_phase_deadzone_left_desc)
             CalibrationPhase.DeadzoneRight ->
                 stringResource(R.string.calibration_phase_deadzone_right_desc)
+            CalibrationPhase.TriggerRest ->
+                stringResource(R.string.calibration_phase_trigger_rest_desc)
+            CalibrationPhase.TriggerPress ->
+                stringResource(R.string.calibration_phase_trigger_press_desc)
             else -> ""
         }
 
@@ -126,6 +137,18 @@ fun CalibrationPhaseScreen(phase: CalibrationPhase, state: CalibrationUiState, o
                         y = JoystickMapping.normalizeAxis(sample.rightY),
                         label = rightStick,
                     )
+                CalibrationPhase.TriggerRest,
+                CalibrationPhase.TriggerPress ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                        TriggerVisualizer(
+                            value = JoystickMapping.normalizeTrigger(sample.leftTrigger),
+                            label = leftTrigger,
+                        )
+                        TriggerVisualizer(
+                            value = JoystickMapping.normalizeTrigger(sample.rightTrigger),
+                            label = rightTrigger,
+                        )
+                    }
                 else -> {}
             }
         }

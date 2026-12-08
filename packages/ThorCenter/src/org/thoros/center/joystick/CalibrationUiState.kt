@@ -19,6 +19,10 @@ sealed class CalibrationPhase {
 
     data object DeadzoneRight : CalibrationPhase()
 
+    data object TriggerRest : CalibrationPhase()
+
+    data object TriggerPress : CalibrationPhase()
+
     data object Test : CalibrationPhase()
 }
 
@@ -27,6 +31,7 @@ data class CalibrationUiState(
     val readyToAdvance: Boolean = false,
     val currentSample: JoystickSample? = null,
     val calibrationData: CalibrationData? = null,
+    val triggerCalibration: TriggerCalibration? = null,
     val mappedLeftX: Float = 0f,
     val mappedLeftY: Float = 0f,
     val mappedRightX: Float = 0f,
@@ -35,6 +40,10 @@ data class CalibrationUiState(
     val rawLeftY: Float = 0f,
     val rawRightX: Float = 0f,
     val rawRightY: Float = 0f,
+    val mappedLeftTrigger: Float = 0f,
+    val mappedRightTrigger: Float = 0f,
+    val rawLeftTrigger: Float = 0f,
+    val rawRightTrigger: Float = 0f,
     /** The calibration is being written to the gamepad HAL. */
     val saving: Boolean = false,
 )
