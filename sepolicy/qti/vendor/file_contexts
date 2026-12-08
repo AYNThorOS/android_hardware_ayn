@@ -10,6 +10,10 @@
 /vendor/bin/hw/vendor\.ayn\.hardware\.handheld-service    u:object_r:hal_ayn_handheld_default_exec:s0
 /data/vendor/handheld(/.*)?                                 u:object_r:vendor_handheld_data_file:s0
 
+# Joystick factory calibration
+/mnt/vendor/persist/odin/joys            u:object_r:vendor_persist_joystick_file:s0
+/mnt/vendor/persist/retrostation/joys    u:object_r:vendor_persist_joystick_file:s0
+
 # Left stick axis swap
 /vendor/bin/left_stick_axis_swap    u:object_r:left_stick_axis_swap_exec:s0
 

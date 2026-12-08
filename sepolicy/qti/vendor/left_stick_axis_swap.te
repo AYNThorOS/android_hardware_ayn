@@ -3,6 +3,7 @@ type left_stick_axis_swap_exec, exec_type, vendor_file_type, file_type;
 
 init_daemon_domain(left_stick_axis_swap)
 
-r_dir_file(left_stick_axis_swap, mnt_vendor_file)
+allow left_stick_axis_swap mnt_vendor_file:dir search;
+allow left_stick_axis_swap vendor_persist_joystick_file:file r_file_perms;
 
 rw_dir_file(left_stick_axis_swap, vendor_sysfs_joystick)

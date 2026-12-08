@@ -5,16 +5,20 @@
 
 #include "Gamepad.h"
 
+#include <android-base/file.h>
 #include <android-base/logging.h>
+#include <android-base/parsedouble.h>
 #include <android-base/parseint.h>
 #include <android-base/stringprintf.h>
 #include <android-base/strings.h>
 
 #include <algorithm>
 #include <cerrno>
+#include <cmath>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <map>
 #include <optional>
 
 #include "Status.h"
@@ -127,6 +131,77 @@ bool IsValidCalibration(const std::vector<int>& v) {
     return IsValidTrigger(v[16], v[17]) && IsValidTrigger(v[18], v[19]);
 }
 
+// AYN's per-unit calibration, written at the factory (or by the stock firmware's
+// calibration), as "name=value" lines: left_x_min, left_x_max, left_x_center, ...,
+// l2_min (raw value fully pressed), l2_max (at rest), r2_min, r2_max.
+constexpr const char* kFactoryCalibrationPaths[] = {
+        "/mnt/vendor/persist/odin/joys",
+        "/mnt/vendor/persist/retrostation/joys",
+};
+
+// Each end of a factory trigger range is pulled in by this share of the travel, like
+// the Thor Center wizard does, so that a released trigger reads 0 and a full press
+// reaches the top. The rest position drifts by several percent (the Thor's left
+// trigger rests 60 counts below its factory value), hence the wider rest margin.
+constexpr double kTriggerRestMargin = 0.10;
+constexpr double kTriggerPressedMargin = 0.03;
+
+std::optional<std::map<std::string, double>> ReadFactoryCalibration() {
+    for (const char* path : kFactoryCalibrationPaths) {
+        std::string content;
+        if (!::android::base::ReadFileToString(path, &content)) continue;
+        std::map<std::string, double> values;
+        for (const auto& line : ::android::base::Split(content, "\n")) {
+            const auto fields = ::android::base::Split(line, "=");
+            double value;
+            if (fields.size() != 2 ||
+                !::android::base::ParseDouble(::android::base::Trim(fields[1]), &value)) {
+                continue;
+            }
+            values[::android::base::Trim(fields[0])] = value;
+        }
+        if (!values.empty()) return values;
+    }
+    return std::nullopt;
+}
+
+// The factory calibration in the driver's format, with the deadzones of base (the
+// kernel's current calibration). Nullopt if a value is missing or the result is invalid.
+std::optional<std::vector<int>> FactoryCalibration(const std::map<std::string, double>& factory,
+                                                   std::vector<int> base) {
+    auto get = [&](const std::string& name) -> std::optional<double> {
+        auto it = factory.find(name);
+        if (it == factory.end()) return std::nullopt;
+        return it->second;
+    };
+
+    const char* axes[] = {"left_x", "left_y", "right_x", "right_y"};
+    for (size_t axis = 0; axis < 4; axis++) {
+        const std::string prefix = axes[axis];
+        auto min = get(prefix + "_min");
+        auto max = get(prefix + "_max");
+        auto center = get(prefix + "_center");
+        if (!min || !max || !center) return std::nullopt;
+        base[axis * 4] = static_cast<int>(std::lround(*min));
+        base[axis * 4 + 1] = static_cast<int>(std::lround(*max));
+        base[axis * 4 + 2] = static_cast<int>(std::lround(*center));
+    }
+
+    const char* triggers[] = {"l2", "r2"};
+    for (size_t trigger = 0; trigger < 2; trigger++) {
+        const std::string prefix = triggers[trigger];
+        auto pressed = get(prefix + "_min");
+        auto rest = get(prefix + "_max");
+        if (!pressed || !rest) return std::nullopt;
+        const double travel = *rest - *pressed;
+        base[16 + trigger * 2] = static_cast<int>(std::lround(*pressed + travel * kTriggerPressedMargin));
+        base[17 + trigger * 2] = static_cast<int>(std::lround(*rest - travel * kTriggerRestMargin));
+    }
+
+    if (!IsValidCalibration(base)) return std::nullopt;
+    return base;
+}
+
 std::string JoinCalibration(const std::vector<int>& values) {
     std::vector<std::string> fields;
     for (int value : values) fields.push_back(std::to_string(value));
@@ -183,6 +258,18 @@ void Gamepad::Restore() {
             WriteNodeLogged(NodePath(kNodeCalibration), JoinCalibration(*values));
         } else {
             LOG(WARNING) << "Not restoring invalid joystick calibration";
+        }
+    } else if (auto factory = ReadFactoryCalibration()) {
+        // Nothing calibrated yet: start from the unit's factory calibration rather than
+        // the driver's defaults, which assume a wider stick range than most units have.
+        auto current = ReadNode(NodePath(kNodeCalibration));
+        auto currentValues = current ? ParseCalibration(*current) : std::nullopt;
+        auto values = currentValues ? FactoryCalibration(*factory, *currentValues) : std::nullopt;
+        if (values) {
+            WriteNodeLogged(NodePath(kNodeCalibration), JoinCalibration(*values));
+            LOG(INFO) << "Applied the factory joystick calibration";
+        } else {
+            LOG(WARNING) << "Not applying incomplete or invalid factory joystick calibration";
         }
     }
 }
