@@ -25,17 +25,18 @@ import com.google.android.setupcompat.template.FooterBarMixin
 import com.google.android.setupcompat.template.FooterButton
 import com.google.android.setupcompat.util.ResultCodes
 import com.google.android.setupdesign.GlifLayout
+import com.google.android.setupdesign.template.IconMixin
 import com.google.android.setupdesign.transition.TransitionHelper
-import com.google.android.setupdesign.util.ThemeHelper
 import kotlinx.coroutines.launch
 import org.thoros.center.R
 import org.thoros.center.ui.ThorTheme
 
 /**
  * The setup wizard's device step (org.lineageos.settings.device.SUW_SETTINGS): calibrates the
- * sticks and triggers when no calibration of this controller is saved yet, and finishes at once
- * otherwise. It is a page of the wizard itself (GlifLayout header, card, footer buttons); the
- * calibration is the one of [CalibrationActivity].
+ * sticks and triggers when no calibration of this controller is saved yet, and otherwise offers
+ * to keep the saved one (from an earlier install: it lives on the persist partition) or to
+ * calibrate again. It is a page of the wizard itself (GlifLayout header, card, footer buttons);
+ * the calibration is the one of [CalibrationActivity].
  */
 class SetupCalibrationActivity : AppCompatActivity() {
     private val viewModel: CalibrationViewModel by viewModels()
@@ -48,15 +49,21 @@ class SetupCalibrationActivity : AppCompatActivity() {
     /** null while the controller is starting, then whether it answered. */
     private var controllerReady: Boolean? = null
 
+    /** Whether a calibration of this controller was saved before this step. */
+    private var calibrated = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        ThemeHelper.applyTheme(this)
-        ThemeHelper.trySetDynamicColor(this)
+        // The manifest theme (Theme.ThorCenter.Setup), as Lineage's pages use theirs:
+        // ThemeHelper.applyTheme would replace it and drop sudUsePartnerHeavyTheme, and with it
+        // the wizard's partner styling of the header, colours and buttons.
         super.onCreate(savedInstanceState)
         setContentView(R.layout.setup_calibration)
         TransitionHelper.applyForwardTransition(this, TRANSITION, true)
 
         layout = findViewById(R.id.setup_wizard_layout)
-        // Hidden until it is known that the step is needed, so a calibrated device never sees it.
+        setHeaderIcon()
+        // Hidden until it is known whether a calibration is saved, so the page doesn't change its
+        // text as it appears.
         layout.visibility = View.INVISIBLE
 
         val footer = layout.getMixin(FooterBarMixin::class.java)
@@ -107,10 +114,7 @@ class SetupCalibrationActivity : AppCompatActivity() {
         )
 
         lifecycleScope.launch {
-            if (SetupCalibration.isCalibrated()) {
-                finishStep(RESULT_OK)
-                return@launch
-            }
+            calibrated = SetupCalibration.isCalibrated()
             layout.visibility = View.VISIBLE
             render(viewModel.uiState.value)
             controllerReady = SetupCalibration.awaitController()
@@ -122,8 +126,22 @@ class SetupCalibrationActivity : AppCompatActivity() {
         }
     }
 
+    /** The header icon as Lineage's wizard pages set it (GlifTemplate.setIcon). */
+    private fun setHeaderIcon() {
+        val icon = getDrawable(R.drawable.ic_nav_controls)?.mutate() ?: return
+        obtainStyledAttributes(intArrayOf(android.R.attr.colorAccent)).use {
+            icon.setTintList(it.getColorStateList(0))
+        }
+        layout.setIcon(icon)
+        layout.getMixin(IconMixin::class.java)?.setUpscaleIcon(true)
+    }
+
     private fun render(state: CalibrationUiState) {
         val phase = state.phase
+        if (phase == CalibrationPhase.Intro && calibrated) {
+            renderSaved()
+            return
+        }
         when (phase) {
             CalibrationPhase.Intro -> {
                 layout.setHeaderText(R.string.setup_calibration_title)
@@ -144,6 +162,7 @@ class SetupCalibrationActivity : AppCompatActivity() {
                     primaryButton.setText(this, R.string.calibration_start)
                     primaryButton.isEnabled = controllerReady == true
                     secondaryButton.setText(this, R.string.setup_calibration_skip)
+                    secondaryButton.isEnabled = true
                     secondaryButton.visibility = View.VISIBLE
                 }
                 visuals.visibility = View.GONE
@@ -177,10 +196,24 @@ class SetupCalibrationActivity : AppCompatActivity() {
         }
     }
 
+    /** A calibration is saved: Next keeps it, calibrating again needs the controller. */
+    private fun renderSaved() {
+        layout.setHeaderText(R.string.setup_calibration_saved_title)
+        layout.setDescriptionText(getText(R.string.setup_calibration_saved_description))
+        primaryButton.setText(this, R.string.setup_calibration_continue)
+        primaryButton.isEnabled = true
+        secondaryButton.setText(this, R.string.setup_calibration_again)
+        secondaryButton.isEnabled = controllerReady == true
+        secondaryButton.visibility = if (controllerReady == false) View.GONE else View.VISIBLE
+        visuals.visibility = View.GONE
+    }
+
     private fun onPrimary() {
         when (viewModel.uiState.value.phase) {
             CalibrationPhase.Intro ->
-                if (controllerReady == false) {
+                if (calibrated) {
+                    finishStep(RESULT_OK)
+                } else if (controllerReady == false) {
                     finishStep(ResultCodes.RESULT_SKIP)
                 } else {
                     viewModel.startCalibration()
@@ -202,7 +235,9 @@ class SetupCalibrationActivity : AppCompatActivity() {
 
     private fun onSecondary() {
         when (viewModel.uiState.value.phase) {
-            CalibrationPhase.Intro -> finishStep(ResultCodes.RESULT_SKIP)
+            CalibrationPhase.Intro ->
+                if (calibrated) viewModel.startCalibration()
+                else finishStep(ResultCodes.RESULT_SKIP)
             CalibrationPhase.Test -> viewModel.retryCalibration()
             else -> {}
         }

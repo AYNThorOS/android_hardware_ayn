@@ -9,7 +9,6 @@
     android:id="@+id/setup_wizard_layout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:icon="@drawable/ic_nav_controls"
     app:sucHeaderText="@string/setup_calibration_title">
 
     <LinearLayout
