@@ -7,7 +7,7 @@ package vendor.ayn.hardware.handheld;
 
 /**
  * The built-in controller: the thor-gamepad kernel driver and the ThorOS MCU
- * firmware (hardware/ayn/firmware/moorechip-mcu, docs/ANDROID-INTERFACE.md).
+ * firmware (github.com/AYNThorOS/thor-gamepad-mcu); see handheld/GAMEPAD.md.
  * Settings persist across reboots and are restored when the service starts.
  *
  * Fails with EX_ILLEGAL_ARGUMENT for a value the driver rejects,

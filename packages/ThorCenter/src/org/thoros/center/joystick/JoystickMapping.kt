@@ -10,8 +10,8 @@ import kotlin.math.sqrt
 
 /**
  * Previews what the gamepad firmware reports for a calibration (stick_calibrate and
- * trigger_calibrate in hardware/ayn/firmware/moorechip-mcu/src/stickmath.c). Raw values already
- * have the output's direction: X grows to the right and Y downwards, like the screen.
+ * trigger_calibrate in src/stickmath.c of github.com/AYNThorOS/thor-gamepad-mcu). Raw values
+ * already have the output's direction: X grows to the right and Y downwards, like the screen.
  */
 object JoystickMapping {
     /**
