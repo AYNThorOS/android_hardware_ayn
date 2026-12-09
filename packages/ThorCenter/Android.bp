@@ -23,6 +23,7 @@ android_app {
 
     static_libs: [
         "androidx.activity_activity-compose",
+        "androidx.appcompat_appcompat",
         "androidx.compose.animation_animation",
         "androidx.compose.foundation_foundation",
         "androidx.compose.foundation_foundation-layout",
@@ -39,6 +40,8 @@ android_app {
         "kotlinx_coroutines",
         "kotlinx_coroutines_android",
         "org.lineageos.platform.internal",
+        "setupcompat",
+        "setupdesign",
         "vendor.ayn.hardware.handheld-V1-java",
     ],
 

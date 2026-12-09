@@ -41,45 +41,9 @@ import org.thoros.center.ui.components.focusRing
 @Composable
 fun CalibrationPhaseScreen(phase: CalibrationPhase, state: CalibrationUiState, onNext: () -> Unit) {
     val sample = state.currentSample
-    val leftStick = stringResource(R.string.lights_left_stick)
-    val rightStick = stringResource(R.string.lights_right_stick)
-    val leftTrigger = stringResource(R.string.calibration_left_trigger)
-    val rightTrigger = stringResource(R.string.calibration_right_trigger)
 
-    val title =
-        when (phase) {
-            CalibrationPhase.Center -> stringResource(R.string.calibration_phase_center_title)
-            CalibrationPhase.RangeLeft ->
-                stringResource(R.string.calibration_phase_range_left_title)
-            CalibrationPhase.RangeRight ->
-                stringResource(R.string.calibration_phase_range_right_title)
-            CalibrationPhase.DeadzoneLeft ->
-                stringResource(R.string.calibration_phase_deadzone_left_title)
-            CalibrationPhase.DeadzoneRight ->
-                stringResource(R.string.calibration_phase_deadzone_right_title)
-            CalibrationPhase.TriggerRest ->
-                stringResource(R.string.calibration_phase_trigger_rest_title)
-            CalibrationPhase.TriggerPress ->
-                stringResource(R.string.calibration_phase_trigger_press_title)
-            else -> ""
-        }
-
-    val description =
-        when (phase) {
-            CalibrationPhase.Center -> stringResource(R.string.calibration_phase_center_desc)
-            CalibrationPhase.RangeLeft -> stringResource(R.string.calibration_phase_range_left_desc)
-            CalibrationPhase.RangeRight ->
-                stringResource(R.string.calibration_phase_range_right_desc)
-            CalibrationPhase.DeadzoneLeft ->
-                stringResource(R.string.calibration_phase_deadzone_left_desc)
-            CalibrationPhase.DeadzoneRight ->
-                stringResource(R.string.calibration_phase_deadzone_right_desc)
-            CalibrationPhase.TriggerRest ->
-                stringResource(R.string.calibration_phase_trigger_rest_desc)
-            CalibrationPhase.TriggerPress ->
-                stringResource(R.string.calibration_phase_trigger_press_desc)
-            else -> ""
-        }
+    val title = stringResource(phase.titleRes)
+    val description = stringResource(phase.descriptionRes)
 
     // The sticks are busy during calibration: move focus to Next once it can be pressed.
     val next = remember { FocusRequester() }
@@ -105,53 +69,7 @@ fun CalibrationPhaseScreen(phase: CalibrationPhase, state: CalibrationUiState, o
         )
         Spacer(modifier = Modifier.height(16.dp))
 
-        if (sample != null) {
-            when (phase) {
-                CalibrationPhase.Center ->
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(24.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        StickVisualizer(
-                            x = JoystickMapping.normalizeAxis(sample.leftX),
-                            y = JoystickMapping.normalizeAxis(sample.leftY),
-                            label = leftStick,
-                        )
-                        StickVisualizer(
-                            x = JoystickMapping.normalizeAxis(sample.rightX),
-                            y = JoystickMapping.normalizeAxis(sample.rightY),
-                            label = rightStick,
-                        )
-                    }
-                CalibrationPhase.RangeLeft,
-                CalibrationPhase.DeadzoneLeft ->
-                    StickVisualizer(
-                        x = JoystickMapping.normalizeAxis(sample.leftX),
-                        y = JoystickMapping.normalizeAxis(sample.leftY),
-                        label = leftStick,
-                    )
-                CalibrationPhase.RangeRight,
-                CalibrationPhase.DeadzoneRight ->
-                    StickVisualizer(
-                        x = JoystickMapping.normalizeAxis(sample.rightX),
-                        y = JoystickMapping.normalizeAxis(sample.rightY),
-                        label = rightStick,
-                    )
-                CalibrationPhase.TriggerRest,
-                CalibrationPhase.TriggerPress ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                        TriggerVisualizer(
-                            value = JoystickMapping.normalizeTrigger(sample.leftTrigger),
-                            label = leftTrigger,
-                        )
-                        TriggerVisualizer(
-                            value = JoystickMapping.normalizeTrigger(sample.rightTrigger),
-                            label = rightTrigger,
-                        )
-                    }
-                else -> {}
-            }
-        }
+        CalibrationPhaseVisuals(phase = phase, sample = sample)
 
         Spacer(modifier = Modifier.height(24.dp))
 
@@ -164,6 +82,63 @@ fun CalibrationPhaseScreen(phase: CalibrationPhase, state: CalibrationUiState, o
                 },
         ) {
             Text(stringResource(R.string.calibration_next))
+        }
+    }
+}
+
+/** What the user moves in [phase]: the live position of the sticks or triggers it measures. */
+@Composable
+fun CalibrationPhaseVisuals(phase: CalibrationPhase, sample: JoystickSample?) {
+    val leftStick = stringResource(R.string.lights_left_stick)
+    val rightStick = stringResource(R.string.lights_right_stick)
+    val leftTrigger = stringResource(R.string.calibration_left_trigger)
+    val rightTrigger = stringResource(R.string.calibration_right_trigger)
+
+    if (sample != null) {
+        when (phase) {
+            CalibrationPhase.Center ->
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    StickVisualizer(
+                        x = JoystickMapping.normalizeAxis(sample.leftX),
+                        y = JoystickMapping.normalizeAxis(sample.leftY),
+                        label = leftStick,
+                    )
+                    StickVisualizer(
+                        x = JoystickMapping.normalizeAxis(sample.rightX),
+                        y = JoystickMapping.normalizeAxis(sample.rightY),
+                        label = rightStick,
+                    )
+                }
+            CalibrationPhase.RangeLeft,
+            CalibrationPhase.DeadzoneLeft ->
+                StickVisualizer(
+                    x = JoystickMapping.normalizeAxis(sample.leftX),
+                    y = JoystickMapping.normalizeAxis(sample.leftY),
+                    label = leftStick,
+                )
+            CalibrationPhase.RangeRight,
+            CalibrationPhase.DeadzoneRight ->
+                StickVisualizer(
+                    x = JoystickMapping.normalizeAxis(sample.rightX),
+                    y = JoystickMapping.normalizeAxis(sample.rightY),
+                    label = rightStick,
+                )
+            CalibrationPhase.TriggerRest,
+            CalibrationPhase.TriggerPress ->
+                Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                    TriggerVisualizer(
+                        value = JoystickMapping.normalizeTrigger(sample.leftTrigger),
+                        label = leftTrigger,
+                    )
+                    TriggerVisualizer(
+                        value = JoystickMapping.normalizeTrigger(sample.rightTrigger),
+                        label = rightTrigger,
+                    )
+                }
+            else -> {}
         }
     }
 }

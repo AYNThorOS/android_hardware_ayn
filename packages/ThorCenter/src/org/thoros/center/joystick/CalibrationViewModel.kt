@@ -85,6 +85,7 @@ class CalibrationViewModel(application: Application) : AndroidViewModel(applicat
         _uiState.update { it.copy(saving = true) }
         viewModelScope.launch {
             val ok = CalibrationPersistence.save(calibration)
+            if (ok) SetupCalibration.cancelReminder(getApplication())
             _uiState.update { it.copy(saving = false) }
             onDone(ok)
         }

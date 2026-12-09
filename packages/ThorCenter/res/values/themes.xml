@@ -11,4 +11,13 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLayoutInDisplayCutoutMode">always</item>
     </style>
+
+    <!--
+        The setup wizard step: the same theme as Lineage SetupWizard (Theme.Setup), so the page
+        looks like the wizard's own. The wizard's theme extra still wins (ThemeHelper.applyTheme).
+    -->
+    <style name="Theme.ThorCenter.Setup" parent="@style/SudThemeGlifExpressive.DayNight">
+        <item name="sucUsePartnerResource">true</item>
+        <item name="sudUsePartnerHeavyTheme">true</item>
+    </style>
 </resources>

@@ -41,10 +41,6 @@ import org.thoros.center.ui.components.focusRing
 
 @Composable
 fun TestScreen(state: CalibrationUiState, onAccept: () -> Unit, onRetry: () -> Unit) {
-    val leftStick = stringResource(R.string.lights_left_stick)
-    val rightStick = stringResource(R.string.lights_right_stick)
-    val leftTrigger = stringResource(R.string.calibration_left_trigger)
-    val rightTrigger = stringResource(R.string.calibration_right_trigger)
     val accept = remember { FocusRequester() }
     LaunchedEffect(Unit) { accept.requestFocus() }
 
@@ -68,29 +64,7 @@ fun TestScreen(state: CalibrationUiState, onAccept: () -> Unit, onRetry: () -> U
         )
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Before and after side by side, so both fit on the bottom screen in landscape.
-        Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-            StickPair(
-                title = stringResource(R.string.calibration_test_before),
-                left = state.rawLeftX to state.rawLeftY,
-                right = state.rawRightX to state.rawRightY,
-                triggers = state.rawLeftTrigger to state.rawRightTrigger,
-                leftLabel = leftStick,
-                rightLabel = rightStick,
-                leftTriggerLabel = leftTrigger,
-                rightTriggerLabel = rightTrigger,
-            )
-            StickPair(
-                title = stringResource(R.string.calibration_test_after),
-                left = state.mappedLeftX to state.mappedLeftY,
-                right = state.mappedRightX to state.mappedRightY,
-                triggers = state.mappedLeftTrigger to state.mappedRightTrigger,
-                leftLabel = leftStick,
-                rightLabel = rightStick,
-                leftTriggerLabel = leftTrigger,
-                rightTriggerLabel = rightTrigger,
-            )
-        }
+        CalibrationTestVisuals(state = state)
 
         Spacer(modifier = Modifier.height(24.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -109,6 +83,39 @@ fun TestScreen(state: CalibrationUiState, onAccept: () -> Unit, onRetry: () -> U
                 Text(stringResource(R.string.calibration_accept))
             }
         }
+    }
+}
+
+/** The sticks and triggers before and after the new calibration, side by side. */
+@Composable
+fun CalibrationTestVisuals(state: CalibrationUiState) {
+    val leftStick = stringResource(R.string.lights_left_stick)
+    val rightStick = stringResource(R.string.lights_right_stick)
+    val leftTrigger = stringResource(R.string.calibration_left_trigger)
+    val rightTrigger = stringResource(R.string.calibration_right_trigger)
+
+    // Before and after side by side, so both fit on the bottom screen in landscape.
+    Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+        StickPair(
+            title = stringResource(R.string.calibration_test_before),
+            left = state.rawLeftX to state.rawLeftY,
+            right = state.rawRightX to state.rawRightY,
+            triggers = state.rawLeftTrigger to state.rawRightTrigger,
+            leftLabel = leftStick,
+            rightLabel = rightStick,
+            leftTriggerLabel = leftTrigger,
+            rightTriggerLabel = rightTrigger,
+        )
+        StickPair(
+            title = stringResource(R.string.calibration_test_after),
+            left = state.mappedLeftX to state.mappedLeftY,
+            right = state.mappedRightX to state.mappedRightY,
+            triggers = state.mappedLeftTrigger to state.mappedRightTrigger,
+            leftLabel = leftStick,
+            rightLabel = rightStick,
+            leftTriggerLabel = leftTrigger,
+            rightTriggerLabel = rightTrigger,
+        )
     }
 }
 

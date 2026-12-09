@@ -328,4 +328,15 @@
     <string name="calibration_test_desc" formatted="false">Compare before and after. The calibrated sticks should center cleanly and reach all edges, and the triggers should read 0% released and 100% pressed all the way.</string>
     <string name="calibration_test_before">Before (raw)</string>
     <string name="calibration_test_after">After (calibrated)</string>
+
+    <!-- Setup wizard step and reminder -->
+    <string name="setup_calibration_title">Calibrate your controls</string>
+    <string name="setup_calibration_description">Calibrate the sticks and triggers so they center cleanly and reach their full range. It takes about a minute, and you can do it again later in Thor Center.</string>
+    <string name="setup_calibration_waiting">Waiting for the controls to start\u2026</string>
+    <string name="setup_calibration_unavailable">The controls didn\'t start. You can calibrate them later in Thor Center.</string>
+    <string name="setup_calibration_skip">Skip</string>
+    <string name="setup_calibration_continue">Next</string>
+    <string name="calibration_notification_channel">Controls</string>
+    <string name="calibration_notification_title">Calibrate your controls</string>
+    <string name="calibration_notification_text">The sticks and triggers of this device aren\'t calibrated yet.</string>
 </resources>
