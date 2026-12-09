@@ -6,7 +6,42 @@
 
 package org.thoros.center.joystick
 
+import androidx.annotation.StringRes
+import org.thoros.center.R
+
 sealed class CalibrationPhase {
+    /** The phase's heading. */
+    @get:StringRes
+    val titleRes: Int
+        get() =
+            when (this) {
+                Center -> R.string.calibration_phase_center_title
+                RangeLeft -> R.string.calibration_phase_range_left_title
+                RangeRight -> R.string.calibration_phase_range_right_title
+                DeadzoneLeft -> R.string.calibration_phase_deadzone_left_title
+                DeadzoneRight -> R.string.calibration_phase_deadzone_right_title
+                TriggerRest -> R.string.calibration_phase_trigger_rest_title
+                TriggerPress -> R.string.calibration_phase_trigger_press_title
+                Intro -> R.string.calibration_title
+                Test -> R.string.calibration_test_title
+            }
+
+    /** What to do in the phase. */
+    @get:StringRes
+    val descriptionRes: Int
+        get() =
+            when (this) {
+                Center -> R.string.calibration_phase_center_desc
+                RangeLeft -> R.string.calibration_phase_range_left_desc
+                RangeRight -> R.string.calibration_phase_range_right_desc
+                DeadzoneLeft -> R.string.calibration_phase_deadzone_left_desc
+                DeadzoneRight -> R.string.calibration_phase_deadzone_right_desc
+                TriggerRest -> R.string.calibration_phase_trigger_rest_desc
+                TriggerPress -> R.string.calibration_phase_trigger_press_desc
+                Intro -> R.string.calibration_intro_description
+                Test -> R.string.calibration_test_desc
+            }
+
     data object Intro : CalibrationPhase()
 
     data object Center : CalibrationPhase()

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The ThorOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- Setup wizard step: the values of Lineage SetupWizard's preview card. -->
+    <dimen name="setup_card_margin_top">24dp</dimen>
+    <dimen name="setup_card_padding">24dp</dimen>
+    <dimen name="setup_card_corner_radius">20dp</dimen>
+</resources>
