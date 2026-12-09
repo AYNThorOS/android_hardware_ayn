@@ -70,6 +70,7 @@ error is `-EINVAL`.
 | `config/adc_sample_time` | rw | 0..7 | Default 3 |
 | `config/trigger_filter_shift` | rw | 0..6 | Default 1 |
 | `config/trigger_hysteresis` | rw | 0..4096 | Default 48 |
+| `config/rumble_strength` | rw | 0..100 | Rumble on the LRA, percent of its full amplitude, default 100, 0 = off. A driver setting, not an MCU one (same as the `rumble` module parameter). |
 
 **Driver defaults until the HAL restores values:**
 
