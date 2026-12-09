@@ -12,6 +12,11 @@ binder_call(hal_ayn_handheld_default, servicemanager)
 allow hal_ayn_handheld_default vendor_handheld_data_file:dir create_dir_perms;
 allow hal_ayn_handheld_default vendor_handheld_data_file:file create_file_perms;
 
+# Gamepad calibration on the persist partition
+allow hal_ayn_handheld_default mnt_vendor_file:dir search;
+allow hal_ayn_handheld_default vendor_persist_handheld_file:dir rw_dir_perms;
+allow hal_ayn_handheld_default vendor_persist_handheld_file:file create_file_perms;
+
 # Advanced clock caps wait for sys.boot_completed
 get_prop(hal_ayn_handheld_default, boot_status_prop)
 

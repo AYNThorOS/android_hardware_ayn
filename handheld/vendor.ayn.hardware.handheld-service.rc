@@ -5,6 +5,7 @@
 
 on post-fs-data
     mkdir /data/vendor/handheld 0700 system system
+    mkdir /mnt/vendor/persist/handheld 0700 system system
 
     # GPU clock limits. KGSL creates these nodes after its device uevent, so
     # ueventd can't hand them over; all modules are loaded by post-fs.
