@@ -101,15 +101,19 @@ fun CalibrationPhaseVisuals(phase: CalibrationPhase, sample: JoystickSample?) {
                     horizontalArrangement = Arrangement.spacedBy(24.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    // An equal share each, so both shrink alike where the row is narrow (the
+                    // setup wizard's card).
                     StickVisualizer(
                         x = JoystickMapping.normalizeAxis(sample.leftX),
                         y = JoystickMapping.normalizeAxis(sample.leftY),
                         label = leftStick,
+                        modifier = Modifier.weight(1f, fill = false),
                     )
                     StickVisualizer(
                         x = JoystickMapping.normalizeAxis(sample.rightX),
                         y = JoystickMapping.normalizeAxis(sample.rightY),
                         label = rightStick,
+                        modifier = Modifier.weight(1f, fill = false),
                     )
                 }
             CalibrationPhase.RangeLeft,
