@@ -26,8 +26,7 @@ namespace {
 
 using namespace std::chrono_literals;
 
-// kernel/ayn/common-modules/thor-gamepad.c; the ABI is in
-// hardware/ayn/firmware/moorechip-mcu/docs/ANDROID-INTERFACE.md.
+// kernel/ayn/common-modules/thor-gamepad.c; the ABI is in GAMEPAD.md.
 constexpr char kGamepadDir[] = "/sys/class/thor-gamepad/gamepad/";
 constexpr char kParameterDir[] = "config/";
 
@@ -163,7 +162,7 @@ void Gamepad::Restore() {
         }
     }
 
-    // The order of ANDROID-INTERFACE.md: inputs and tuning first, then the
+    // The order of GAMEPAD.md: inputs and tuning first, then the
     // thresholds and the calibration, which the firmware checks together.
     std::vector<std::pair<std::string, std::string>> writes;
     auto add = [&](const std::string& node, const std::string& key) {
