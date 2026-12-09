@@ -28,7 +28,8 @@ class Storage {
     std::vector<std::string> KeysWithPrefix(const std::string& prefix) const;
 
     // Each entry sets a key, or removes it when the value is nullopt. One file write.
-    void Update(const std::vector<std::pair<std::string, std::optional<std::string>>>& changes);
+    // Returns false if the file could not be written (the values are still set).
+    bool Update(const std::vector<std::pair<std::string, std::optional<std::string>>>& changes);
 
     void Set(const std::string& key, const std::string& value);
     void SetInt(const std::string& key, int value);

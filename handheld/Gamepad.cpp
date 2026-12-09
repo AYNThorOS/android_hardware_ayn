@@ -49,6 +49,10 @@ constexpr char kKeyThreshold[] = "gamepad.v2.trigger_threshold";
 constexpr char kKeyCalibration[] = "gamepad.v2.calibration";
 constexpr char kKeyParameterPrefix[] = "gamepad.v2.param.";
 
+// The calibration store (/mnt/vendor/persist/handheld/gamepad.conf).
+constexpr char kCalKeyValues[] = "calibration";
+constexpr char kCalKeyUid[] = "uid";
+
 // Settings of the stock moorechip-joystick driver, whose values don't apply to
 // the thor-gamepad driver. Dropped at the first start.
 const std::vector<std::string> kObsoleteKeys = {
@@ -69,6 +73,11 @@ constexpr size_t kRawRangeValues = 12;
 constexpr auto kProbeWait = 30s;
 constexpr auto kProbePoll = 100ms;
 
+// The MCU's uid is known once the driver has talked to it: at boot, after a
+// firmware update of a few seconds at most.
+constexpr auto kUidWait = 15s;
+constexpr auto kUidPoll = 200ms;
+
 bool Contains(const std::vector<std::string>& list, const std::string& value) {
     return std::find(list.begin(), list.end(), value) != list.end();
 }
@@ -83,6 +92,19 @@ std::string NodePath(const std::string& node) {
     return kGamepadDir + node;
 }
 
+// The "uid: <hex>" line of firmware_info, present once the MCU has answered.
+std::optional<std::string> ReadUid() {
+    auto info = ReadNode(NodePath(kNodeFirmwareInfo));
+    if (!info) return std::nullopt;
+    for (const auto& line : ::android::base::Split(*info, "\n")) {
+        if (::android::base::StartsWith(line, "uid: ")) {
+            std::string uid = ::android::base::Trim(line.substr(strlen("uid: ")));
+            if (!uid.empty()) return uid;
+        }
+    }
+    return std::nullopt;
+}
+
 ndk::ScopedAStatus WriteError(int err, const std::string& node, const std::string& value) {
     if (err == EINVAL || err == ERANGE) {
         return IllegalArgument("Rejected by the driver: " + node + " = " + value);
@@ -94,7 +116,8 @@ ndk::ScopedAStatus WriteError(int err, const std::string& node, const std::strin
 
 }  // namespace
 
-Gamepad::Gamepad(std::shared_ptr<Storage> storage) : storage_(std::move(storage)) {}
+Gamepad::Gamepad(std::shared_ptr<Storage> storage, std::shared_ptr<Storage> calibration)
+    : storage_(std::move(storage)), calibration_(std::move(calibration)) {}
 
 void Gamepad::StartRestore() {
     std::thread([self = ref<Gamepad>()] { self->Restore(); }).detach();
@@ -108,6 +131,16 @@ void Gamepad::Restore() {
             return;
         }
         std::this_thread::sleep_for(kProbePoll);
+    }
+
+    std::optional<std::string> uid;
+    const auto uidDeadline = std::chrono::steady_clock::now() + kUidWait;
+    while (!(uid = ReadUid())) {
+        if (std::chrono::steady_clock::now() >= uidDeadline) {
+            LOG(WARNING) << "The gamepad MCU did not answer; its uid is unknown";
+            break;
+        }
+        std::this_thread::sleep_for(kUidPoll);
     }
 
     // Held throughout, so that no call from the app interleaves with the restore.
@@ -149,7 +182,6 @@ void Gamepad::Restore() {
         }
     }
     add(kNodeThreshold, kKeyThreshold);
-    add(kNodeCalibration, kKeyCalibration);
 
     for (const auto& [node, key] : writes) {
         const std::string value = *storage_->Get(key);
@@ -160,7 +192,44 @@ void Gamepad::Restore() {
         // A value the driver rejects would fail at every start: forget it.
         if (err == EINVAL || err == ERANGE) storage_->Remove(key);
     }
+    RestoreCalibrationLocked(uid);
+    restored_ = true;
     LOG(INFO) << "Gamepad settings restored";
+}
+
+void Gamepad::RestoreCalibrationLocked(const std::optional<std::string>& uid) {
+    // Builds before the persist store kept the calibration with the settings.
+    if (auto legacy = storage_->Get(kKeyCalibration)) {
+        bool moved = true;
+        if (!calibration_->Get(kCalKeyValues)) {
+            std::vector<std::pair<std::string, std::optional<std::string>>> changes = {
+                    {kCalKeyValues, *legacy}};
+            if (uid) changes.emplace_back(kCalKeyUid, *uid);
+            moved = calibration_->Update(changes);
+        }
+        // Kept until it is saved on persist, to retry at the next start.
+        if (moved) storage_->Remove(kKeyCalibration);
+    }
+
+    auto values = calibration_->Get(kCalKeyValues);
+    if (!values) {
+        LOG(INFO) << "The gamepad is not calibrated";
+        return;
+    }
+    auto savedUid = calibration_->Get(kCalKeyUid);
+    if (savedUid && uid && *savedUid != *uid) {
+        // The controller board was replaced: its sticks need a new calibration.
+        LOG(WARNING) << "The saved calibration is for MCU " << *savedUid << ", not " << *uid;
+        return;
+    }
+    // The saved values are kept even if the driver rejects them: they are
+    // measurements of this hardware, which a newer build may accept again.
+    if (int err = WriteNode(NodePath(kNodeCalibration), *values); err != 0) {
+        LOG(ERROR) << "Failed to restore the calibration: " << strerror(err);
+        return;
+    }
+    if (!savedUid && uid) calibration_->Set(kCalKeyUid, *uid);
+    calibrated_ = true;
 }
 
 ndk::ScopedAStatus Gamepad::ReadLocked(const std::string& node, std::string* value) {
@@ -300,11 +369,22 @@ ndk::ScopedAStatus Gamepad::setCalibration(const std::vector<int32_t>& values) {
         return IllegalArgument("The calibration needs 18 values");
     }
     std::lock_guard<std::mutex> lock(mutex_);
-    return WriteLocked(kNodeCalibration, JoinInts(values), kKeyCalibration);
+    auto status = WriteLocked(kNodeCalibration, JoinInts(values), "");
+    if (!status.isOk()) return status;
+    // The MCU is running while it is calibrated, so its uid is known. Without
+    // one, a stale uid is removed rather than kept with the new values.
+    if (!calibration_->Update({{kCalKeyValues, JoinInts(values)}, {kCalKeyUid, ReadUid()}})) {
+        return IllegalState("Failed to save the calibration");
+    }
+    calibrated_ = true;
+    return ndk::ScopedAStatus::ok();
 }
 
 ndk::ScopedAStatus Gamepad::isCalibrated(bool* _aidl_return) {
-    *_aidl_return = storage_->Get(kKeyCalibration).has_value();
+    std::lock_guard<std::mutex> lock(mutex_);
+    // Until the restore has checked the record against the MCU, answer from
+    // the record alone, so the setup wizard doesn't offer a needless calibration.
+    *_aidl_return = restored_ ? calibrated_ : calibration_->Get(kCalKeyValues).has_value();
     return ndk::ScopedAStatus::ok();
 }
 

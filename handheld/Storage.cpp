@@ -104,7 +104,7 @@ std::vector<std::string> Storage::KeysWithPrefix(const std::string& prefix) cons
     return keys;
 }
 
-void Storage::Update(
+bool Storage::Update(
         const std::vector<std::pair<std::string, std::optional<std::string>>>& changes) {
     std::lock_guard<std::mutex> lock(mutex_);
     bool changed = false;
@@ -119,7 +119,7 @@ void Storage::Update(
             changed = true;
         }
     }
-    if (changed) SaveLocked();
+    return !changed || SaveLocked();
 }
 
 void Storage::Set(const std::string& key, const std::string& value) {

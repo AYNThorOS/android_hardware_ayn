@@ -29,6 +29,8 @@ using ::aidl::vendor::ayn::hardware::handheld::Storage;
 namespace {
 
 constexpr char kSettingsPath[] = "/data/vendor/handheld/settings.conf";
+// Hardware calibration, kept across factory resets and clean installs.
+constexpr char kCalibrationPath[] = "/mnt/vendor/persist/handheld/gamepad.conf";
 
 void AddService(const ndk::SpAIBinder& binder, const char* descriptor) {
     const std::string instance = std::string(descriptor) + "/default";
@@ -50,7 +52,8 @@ int main(int /* argc */, char** argv) {
     auto leds = std::make_shared<LedController>(storage);
     auto lighting = ndk::SharedRefBase::make<Lighting>(leds);
     auto lights = ndk::SharedRefBase::make<Lights>(leds);
-    auto gamepad = ndk::SharedRefBase::make<Gamepad>(storage);
+    auto gamepad = ndk::SharedRefBase::make<Gamepad>(
+            storage, std::make_shared<Storage>(kCalibrationPath));
     auto performance = ndk::SharedRefBase::make<Performance>(storage);
 
     AddService(fan->asBinder(), Fan::descriptor);
