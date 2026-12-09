@@ -69,7 +69,7 @@ fun CalibrationPhaseScreen(phase: CalibrationPhase, state: CalibrationUiState, o
         )
         Spacer(modifier = Modifier.height(16.dp))
 
-        CalibrationPhaseVisuals(phase = phase, sample = sample)
+        CalibrationPhaseVisuals(phase = phase, sample = sample, releases = state.releases)
 
         Spacer(modifier = Modifier.height(24.dp))
 
@@ -86,9 +86,47 @@ fun CalibrationPhaseScreen(phase: CalibrationPhase, state: CalibrationUiState, o
     }
 }
 
-/** What the user moves in [phase]: the live position of the sticks or triggers it measures. */
+/**
+ * What the user moves in [phase]: the live position of the sticks or triggers it measures, and in
+ * the deadzone steps how many of the [releases] are done.
+ */
 @Composable
-fun CalibrationPhaseVisuals(phase: CalibrationPhase, sample: JoystickSample?) {
+fun CalibrationPhaseVisuals(phase: CalibrationPhase, sample: JoystickSample?, releases: Int = 0) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        PhaseSticks(phase, sample)
+        if (phase == CalibrationPhase.DeadzoneLeft || phase == CalibrationPhase.DeadzoneRight) {
+            Spacer(modifier = Modifier.height(12.dp))
+            DeadzoneProgress(releases)
+        }
+    }
+}
+
+/**
+ * The deadzone steps only finish once the stick has rested for a second after the last release,
+ * so say which part is next: release it again, or leave it alone.
+ */
+@Composable
+private fun DeadzoneProgress(releases: Int) {
+    val needed = CalibrationEngine.MIN_SETTLE_EVENTS
+    val text =
+        if (releases < needed) {
+            stringResource(R.string.calibration_deadzone_progress, releases, needed)
+        } else {
+            stringResource(R.string.calibration_deadzone_rest)
+        }
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleMedium,
+        color =
+            if (releases < needed) MaterialTheme.colorScheme.onSurface
+            else MaterialTheme.colorScheme.primary,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    )
+}
+
+@Composable
+private fun PhaseSticks(phase: CalibrationPhase, sample: JoystickSample?) {
     val leftStick = stringResource(R.string.lights_left_stick)
     val rightStick = stringResource(R.string.lights_right_stick)
     val leftTrigger = stringResource(R.string.calibration_left_trigger)

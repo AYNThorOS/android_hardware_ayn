@@ -54,6 +54,11 @@ class CalibrationEngine {
 
     fun isDeadzoneLeftReady(): Boolean = left.isDeadzoneReady()
 
+    /** How many times the stick of the current deadzone step was released so far. */
+    fun deadzoneLeftReleases(): Int = left.releases
+
+    fun deadzoneRightReleases(): Int = right.releases
+
     fun addDeadzoneRightSample(sample: JoystickSample) =
         right.addDeadzone(sample.rightX, sample.rightY)
 
@@ -112,6 +117,9 @@ class CalibrationEngine {
         private val restY = mutableListOf<Int>()
         private var wasMoving = false
         private var settleCount = 0
+
+        val releases: Int
+            get() = settleCount
 
         fun addCenter(x: Int, y: Int) {
             centerX.add(x)
