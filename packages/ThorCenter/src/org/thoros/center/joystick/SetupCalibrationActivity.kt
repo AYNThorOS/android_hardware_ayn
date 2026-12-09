@@ -6,6 +6,8 @@
 package org.thoros.center.joystick
 
 import android.os.Bundle
+import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -90,7 +92,9 @@ class SetupCalibrationActivity : AppCompatActivity() {
                     when (state.phase) {
                         CalibrationPhase.Intro -> {}
                         CalibrationPhase.Test -> CalibrationTestVisuals(state = state)
-                        else -> CalibrationPhaseVisuals(state.phase, state.currentSample)
+                        else ->
+                            CalibrationPhaseVisuals(
+                                state.phase, state.currentSample, state.releases)
                     }
                 }
             }
@@ -125,6 +129,15 @@ class SetupCalibrationActivity : AppCompatActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.uiState.collect(::render) }
         }
     }
+
+    // The sticks, triggers and buttons being calibrated must not act on the page.
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+        CalibrationInput.dropsKey(event, viewModel.uiState.value.phase) ||
+            super.dispatchKeyEvent(event)
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean =
+        CalibrationInput.dropsMotion(event, viewModel.uiState.value.phase) ||
+            super.dispatchGenericMotionEvent(event)
 
     /** The header icon as Lineage's wizard pages set it (GlifTemplate.setIcon). */
     private fun setHeaderIcon() {

@@ -312,15 +312,22 @@
     <string name="calibration_phase_range_right_title">Step 3: Right stick range</string>
     <string name="calibration_phase_range_right_desc">Slowly rotate the right stick in full circles, reaching all extremes. Next will appear once enough range is detected.</string>
     <string name="calibration_phase_deadzone_left_title">Step 4: Left stick deadzone</string>
-    <string name="calibration_phase_deadzone_left_desc">Pull the left stick to the edge and release it. Repeat at least 3 times from different directions. Next will appear once enough settle data is collected.</string>
+    <string name="calibration_phase_deadzone_left_desc">Push the left stick to the edge and let go, so it springs back to the middle. Do it 3 times, each in a different direction. Then leave the stick alone: Next appears once it has stopped moving.</string>
     <string name="calibration_phase_deadzone_right_title">Step 5: Right stick deadzone</string>
-    <string name="calibration_phase_deadzone_right_desc">Pull the right stick to the edge and release it. Repeat at least 3 times from different directions. Next will appear once enough settle data is collected.</string>
+    <string name="calibration_phase_deadzone_right_desc">Push the right stick to the edge and let go, so it springs back to the middle. Do it 3 times, each in a different direction. Then leave the stick alone: Next appears once it has stopped moving.</string>
+    <!-- Under the stick in the deadzone steps. %1$d: releases so far, %2$d: releases needed. -->
+    <string name="calibration_deadzone_progress">Released %1$d of %2$d times</string>
+    <!-- Under the stick once it was released often enough: Next appears after it rests. -->
+    <string name="calibration_deadzone_rest">Done. Now don\'t touch the stick for a second\u2026</string>
     <string name="calibration_phase_trigger_rest_title">Step 6: Triggers released</string>
     <string name="calibration_phase_trigger_rest_desc" formatted="false">Let go of both triggers and keep them released. The bars may not read 0% yet; this step fixes that. Next will appear once readings are stable.</string>
     <string name="calibration_phase_trigger_press_title">Step 7: Triggers pressed</string>
     <string name="calibration_phase_trigger_press_desc">Press both triggers all the way in, a few times. Next will appear once both have travelled far enough.</string>
     <string name="calibration_left_trigger">Left trigger</string>
     <string name="calibration_right_trigger">Right trigger</string>
+    <!-- The triggers' names where there is little room: as printed on the Thor. -->
+    <string name="calibration_left_trigger_short">L2</string>
+    <string name="calibration_right_trigger_short">R2</string>
     <string name="calibration_next">Next</string>
     <string name="calibration_accept">Accept</string>
     <string name="calibration_retry">Retry</string>

@@ -113,7 +113,7 @@ class CalibrationViewModel(application: Application) : AndroidViewModel(applicat
                 else -> 0L
             }
 
-        _uiState.update { it.copy(phase = phase, readyToAdvance = false) }
+        _uiState.update { it.copy(phase = phase, readyToAdvance = false, releases = 0) }
 
         if (minDuration > 0) {
             when (phase) {
@@ -157,7 +157,13 @@ class CalibrationViewModel(application: Application) : AndroidViewModel(applicat
         samplingJob =
             viewModelScope.launch {
                 sampler.samples().collect { sample ->
-                    _uiState.update { it.copy(currentSample = sample) }
+                    val releases =
+                        when (phase) {
+                            CalibrationPhase.DeadzoneLeft -> engine.deadzoneLeftReleases()
+                            CalibrationPhase.DeadzoneRight -> engine.deadzoneRightReleases()
+                            else -> 0
+                        }
+                    _uiState.update { it.copy(currentSample = sample, releases = releases) }
                     when (phase) {
                         CalibrationPhase.Center -> engine.addCenterSample(sample)
                         CalibrationPhase.RangeLeft -> engine.addRangeLeftSample(sample)

@@ -80,4 +80,6 @@ data class CalibrationUiState(
     val rawRightTrigger: Float = 0f,
     /** The calibration is being written to the gamepad HAL. */
     val saving: Boolean = false,
+    /** Deadzone steps: how many times the stick was released so far. */
+    val releases: Int = 0,
 )

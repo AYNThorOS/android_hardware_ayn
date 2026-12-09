@@ -7,6 +7,7 @@
 package org.thoros.center.joystick
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -32,6 +33,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import org.thoros.center.R
 import org.thoros.center.joystick.components.StickVisualizer
@@ -86,36 +89,62 @@ fun TestScreen(state: CalibrationUiState, onAccept: () -> Unit, onRetry: () -> U
     }
 }
 
-/** The sticks and triggers before and after the new calibration, side by side. */
+/** Widest a stick plot gets; the row is 4 of them and its gaps. */
+private val MAX_PLOT = 104.dp
+private val MIN_PLOT = 48.dp
+
+/**
+ * The sticks and triggers before and after the new calibration, side by side so both can be
+ * compared while moving. The plots scale with the width they get: the setup wizard's card is
+ * much narrower than Thor Center's full screen.
+ */
 @Composable
 fun CalibrationTestVisuals(state: CalibrationUiState) {
     val leftStick = stringResource(R.string.lights_left_stick)
     val rightStick = stringResource(R.string.lights_right_stick)
-    val leftTrigger = stringResource(R.string.calibration_left_trigger)
-    val rightTrigger = stringResource(R.string.calibration_right_trigger)
 
-    // Before and after side by side, so both fit on the bottom screen in landscape.
-    Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-        StickPair(
-            title = stringResource(R.string.calibration_test_before),
-            left = state.rawLeftX to state.rawLeftY,
-            right = state.rawRightX to state.rawRightY,
-            triggers = state.rawLeftTrigger to state.rawRightTrigger,
-            leftLabel = leftStick,
-            rightLabel = rightStick,
-            leftTriggerLabel = leftTrigger,
-            rightTriggerLabel = rightTrigger,
-        )
-        StickPair(
-            title = stringResource(R.string.calibration_test_after),
-            left = state.mappedLeftX to state.mappedLeftY,
-            right = state.mappedRightX to state.mappedRightY,
-            triggers = state.mappedLeftTrigger to state.mappedRightTrigger,
-            leftLabel = leftStick,
-            rightLabel = rightStick,
-            leftTriggerLabel = leftTrigger,
-            rightTriggerLabel = rightTrigger,
-        )
+    BoxWithConstraints {
+        val roomy = maxWidth >= MAX_PLOT * 4 + 32.dp + 12.dp * 2
+        val between = if (roomy) 32.dp else 16.dp
+        val within = if (roomy) 12.dp else 8.dp
+        val plot = ((maxWidth - between - within * 2) / 4).coerceIn(MIN_PLOT, MAX_PLOT)
+        // Full names only where a bar is wide enough to hold them.
+        val leftTrigger =
+            stringResource(
+                if (plot >= MAX_PLOT) R.string.calibration_left_trigger
+                else R.string.calibration_left_trigger_short
+            )
+        val rightTrigger =
+            stringResource(
+                if (plot >= MAX_PLOT) R.string.calibration_right_trigger
+                else R.string.calibration_right_trigger_short
+            )
+        Row(horizontalArrangement = Arrangement.spacedBy(between)) {
+            StickPair(
+                title = stringResource(R.string.calibration_test_before),
+                left = state.rawLeftX to state.rawLeftY,
+                right = state.rawRightX to state.rawRightY,
+                triggers = state.rawLeftTrigger to state.rawRightTrigger,
+                leftLabel = leftStick,
+                rightLabel = rightStick,
+                leftTriggerLabel = leftTrigger,
+                rightTriggerLabel = rightTrigger,
+                plot = plot,
+                gap = within,
+            )
+            StickPair(
+                title = stringResource(R.string.calibration_test_after),
+                left = state.mappedLeftX to state.mappedLeftY,
+                right = state.mappedRightX to state.mappedRightY,
+                triggers = state.mappedLeftTrigger to state.mappedRightTrigger,
+                leftLabel = leftStick,
+                rightLabel = rightStick,
+                leftTriggerLabel = leftTrigger,
+                rightTriggerLabel = rightTrigger,
+                plot = plot,
+                gap = within,
+            )
+        }
     }
 }
 
@@ -129,42 +158,48 @@ private fun StickPair(
     rightLabel: String,
     leftTriggerLabel: String,
     rightTriggerLabel: String,
+    plot: Dp,
+    gap: Dp,
 ) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        modifier = Modifier.width(plot * 2 + gap),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         Text(
             text = title,
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
         )
         Spacer(modifier = Modifier.height(8.dp))
         Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(gap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             StickVisualizer(
                 x = left.first,
                 y = left.second,
                 label = leftLabel,
-                modifier = Modifier.size(104.dp),
+                modifier = Modifier.size(plot),
             )
             StickVisualizer(
                 x = right.first,
                 y = right.second,
                 label = rightLabel,
-                modifier = Modifier.size(104.dp),
+                modifier = Modifier.size(plot),
             )
         }
-        Spacer(modifier = Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Spacer(modifier = Modifier.height(gap))
+        Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
             TriggerVisualizer(
                 value = triggers.first,
                 label = leftTriggerLabel,
-                modifier = Modifier.width(104.dp),
+                modifier = Modifier.width(plot),
             )
             TriggerVisualizer(
                 value = triggers.second,
                 label = rightTriggerLabel,
-                modifier = Modifier.width(104.dp),
+                modifier = Modifier.width(plot),
             )
         }
     }
