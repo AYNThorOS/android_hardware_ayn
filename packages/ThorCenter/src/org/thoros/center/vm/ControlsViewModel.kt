@@ -29,6 +29,8 @@ class ControlsViewModel(application: Application) : AndroidViewModel(application
         /** The digital trigger press point, in output units. */
         val threshold: Int? = null,
         val reportIntervalUs: Int? = null,
+        /** Rumble strength in percent, 0 = off; null when the driver has no rumble. */
+        val rumble: Int? = null,
         val calibrated: Boolean? = null,
         val ignoreMask: Int? = null,
         val firmware: String? = null,
@@ -75,6 +77,7 @@ class ControlsViewModel(application: Application) : AndroidViewModel(application
             val threshold =
                 gamepad.call { it.getTriggerThresholds() }.getOrNull()?.firstOrNull()
             val interval = gamepad.call { it.getParameter(PARAM_REPORT_INTERVAL) }.getOrNull()
+            val rumble = gamepad.call { it.getParameter(PARAM_RUMBLE) }.getOrNull()
             val calibrated = gamepad.call { it.isCalibrated() }.getOrNull()
             val mask = gamepad.call { it.getIgnoreMask() }.getOrNull()
             val firmware = gamepad.call { it.getFirmwareVersion() }.getOrNull()
@@ -85,6 +88,7 @@ class ControlsViewModel(application: Application) : AndroidViewModel(application
                     triggerMode = trigger,
                     threshold = threshold,
                     reportIntervalUs = interval,
+                    rumble = rumble,
                     calibrated = calibrated,
                     ignoreMask = mask,
                     firmware = firmware?.takeIf { f -> f.isNotBlank() },
@@ -127,6 +131,13 @@ class ControlsViewModel(application: Application) : AndroidViewModel(application
         val old = _state.value.reportIntervalUs
         write({ it.copy(reportIntervalUs = us) }, { it.copy(reportIntervalUs = old) }) {
             it.setParameter(PARAM_REPORT_INTERVAL, us)
+        }
+    }
+
+    fun setRumble(percent: Int) {
+        val old = _state.value.rumble
+        write({ it.copy(rumble = percent) }, { it.copy(rumble = old) }) {
+            it.setParameter(PARAM_RUMBLE, percent)
         }
     }
 
@@ -179,6 +190,12 @@ class ControlsViewModel(application: Application) : AndroidViewModel(application
 
         /** Report intervals in µs: 250, 500 (the default) and 1000 Hz. */
         val REPORT_INTERVALS = listOf(4000, 2000, 1000)
+
+        /** Rumble on the LRA, percent of its full amplitude (thor-gamepad). */
+        const val PARAM_RUMBLE = "rumble_strength"
+
+        /** Off, light, medium and full (the default). */
+        val RUMBLE_LEVELS = listOf(0, 40, 70, 100)
 
         /** Masks from AynParts: none, all, buttons, triggers, sticks, triggers and sticks. */
         val IGNORE_MASKS = listOf(0x0, 0xFFFFF, 0xFFFF, 0x30000, 0xC0000, 0xF0000)

@@ -70,6 +70,9 @@ private val THRESHOLD_LABELS =
         R.string.threshold_full to R.string.threshold_full_description,
     )
 
+private val RUMBLE_LABELS =
+    listOf(R.string.rumble_off, R.string.rumble_light, R.string.rumble_medium, R.string.rumble_full)
+
 @Composable
 fun ControlsPane() {
     val vm: ControlsViewModel = viewModel()
@@ -92,7 +95,8 @@ fun ControlsPane() {
                 (state.layout != null ||
                     state.triggerMode != null ||
                     state.threshold != null ||
-                    state.reportIntervalUs != null)
+                    state.reportIntervalUs != null ||
+                    state.rumble != null)
         if (segments) {
             ThorCard(title = stringResource(R.string.gamepad_title)) {
                 state.layout?.let { layout ->
@@ -186,6 +190,23 @@ fun ControlsPane() {
                                 },
                             selected = interval,
                             onSelect = vm::setReportInterval,
+                        )
+                    }
+                }
+                state.rumble?.let { rumble ->
+                    ControlRow(
+                        title = stringResource(R.string.rumble_title),
+                        summary = stringResource(R.string.rumble_summary),
+                    ) {
+                        SegmentedChoice(
+                            options =
+                                ControlsViewModel.RUMBLE_LEVELS.mapIndexed { i, percent ->
+                                    Choice(percent, stringResource(RUMBLE_LABELS[i]))
+                                },
+                            // A value set elsewhere (e.g. sysfs) selects the nearest level.
+                            selected =
+                                ControlsViewModel.RUMBLE_LEVELS.minBy { kotlin.math.abs(it - rumble) },
+                            onSelect = vm::setRumble,
                         )
                     }
                 }

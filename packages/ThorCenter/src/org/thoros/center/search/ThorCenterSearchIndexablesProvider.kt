@@ -153,6 +153,7 @@ class ThorCenterSearchIndexablesProvider : SearchIndexablesProvider() {
                 Entry("controls_threshold", R.string.threshold_title, R.string.pane_controls),
                 Entry("controls_ayn_button", R.string.ayn_button_title, R.string.pane_controls),
                 Entry("controls_polling_rate", R.string.polling_rate_title, R.string.pane_controls),
+                Entry("controls_rumble", R.string.rumble_title, R.string.pane_controls),
                 Entry("controls_remap", R.string.remap_title, R.string.pane_controls),
                 Entry(
                     "controls_calibrate",
@@ -185,6 +186,8 @@ class ThorCenterSearchIndexablesProvider : SearchIndexablesProvider() {
                 "controls_layout",
                 "controls_trigger_mode",
                 "controls_threshold",
+                "controls_polling_rate",
+                "controls_rumble",
                 "controls_m1",
                 "controls_m2",
                 "controls_remap",

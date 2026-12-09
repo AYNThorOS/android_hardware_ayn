@@ -176,6 +176,12 @@
     <string name="polling_rate_title">Polling rate</string>
     <string name="polling_rate_summary">How often the controller can report a change. Higher rates respond sooner and use a little more power.</string>
     <string name="polling_rate_hz"><xliff:g id="rate">%1$d</xliff:g> Hz</string>
+    <string name="rumble_title">Rumble</string>
+    <string name="rumble_summary">How strongly games vibrate Thor. Touch and notification vibration have their own settings in Sound &amp; vibration.</string>
+    <string name="rumble_off">Off</string>
+    <string name="rumble_light">Light</string>
+    <string name="rumble_medium">Medium</string>
+    <string name="rumble_full">Full</string>
     <string name="buttons_title">Buttons</string>
     <string name="ayn_button_title">AYN button</string>
     <string name="ayn_button_press">Press: open Thor Center</string>
