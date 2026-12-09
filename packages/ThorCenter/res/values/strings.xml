@@ -336,6 +336,9 @@
     <string name="setup_calibration_unavailable">The controls didn\'t start. You can calibrate them later in Thor Center.</string>
     <string name="setup_calibration_skip">Skip</string>
     <string name="setup_calibration_continue">Next</string>
+    <string name="setup_calibration_saved_title">Your controls are calibrated</string>
+    <string name="setup_calibration_saved_description">A calibration of these sticks and triggers is saved from an earlier setup. Keep it, or calibrate again if they don\'t center cleanly or reach their full range.</string>
+    <string name="setup_calibration_again">Calibrate again</string>
     <string name="calibration_notification_channel">Controls</string>
     <string name="calibration_notification_title">Calibrate your controls</string>
     <string name="calibration_notification_text">The sticks and triggers of this device aren\'t calibrated yet.</string>
