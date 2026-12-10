@@ -28,23 +28,16 @@ constexpr int kMaxPwm = 255;
  * Device-tree defaults, used by FanMode::AUTO. They must match
  * kernel/ayn/qcs8550-devicetrees/moorechip/thermal/kalamap-moorechip-thermal.dtsi:
  * the pwm-fan "cooling-levels", and the 8 "active" fan trips of the cpu-1-9 /
- * cpu-1-10 zones (fan-cpu19-config*, fan-cpu1a-config*), of the gpuss-0 /
- * gpuss-1 zones (fan-gpuss0-config*, fan-gpuss1-config*) and of the usb-therm
- * zone (fan-usb-config*).
+ * cpu-1-10 zones (fan-cpu19-config*, fan-cpu1a-config*) and of the gpuss-0 /
+ * gpuss-1 zones (fan-gpuss0-config*, fan-gpuss1-config*). The usb-therm zone
+ * (fan-usb-config*) only reaches the lower levels, and keeps its device-tree
+ * trips in every mode.
  */
 constexpr std::array<int, Fan::kNumLevels> kDefaultDuties = {0, 40, 65, 75, 90, 100, 120, 150, 175};
 constexpr std::array<int, Fan::kNumTrips> kCpuDefaultTrips = {55000, 60000, 65000, 70000,
                                                               75000, 80000, 85000, 90000};
 constexpr std::array<int, Fan::kNumTrips> kGpuDefaultTrips = {50000, 55000, 60000, 65000,
                                                               70000, 75000, 80000, 85000};
-/*
- * The USB connector, on its own scale: one level per degree. A curve's trips
- * are evenly spread over its span, so this range maps onto every curve the
- * same way and these trips stay in all modes; the curve sets the speed of
- * each level.
- */
-constexpr std::array<int, Fan::kNumTrips> kConnectorTrips = {40000, 41000, 42000, 43000,
-                                                             44000, 45000, 46000, 47000};
 
 const std::vector<FanCurvePoint> kQuietCurve = {
         {.temperatureCelsius = 60, .dutyPercent = 20},
@@ -226,16 +219,16 @@ void Fan::Discover() {
 
         std::sort(tripIds.begin(), tripIds.end());
         const std::string type = ReadNode(dir + "/type").value_or(name);
-        if (tripIds.size() != kNumTrips) {
-            LOG(ERROR) << "Leaving thermal zone " << type << " (" << tripIds.size()
-                       << " fan trips) untouched";
-            continue;
-        }
         ZoneKind kind = ZoneKind::CPU;
         if (::android::base::StartsWith(type, "gpu")) {
             kind = ZoneKind::GPU;
         } else if (type == "usb-therm") {
             kind = ZoneKind::CONNECTOR;
+        }
+        if (kind != ZoneKind::CONNECTOR && tripIds.size() != kNumTrips) {
+            LOG(ERROR) << "Leaving thermal zone " << type << " (" << tripIds.size()
+                       << " fan trips) untouched";
+            continue;
         }
         zones_.push_back(Zone{.path = dir,
                               .type = type,
@@ -356,7 +349,7 @@ ndk::ScopedAStatus Fan::ApplyLocked() {
                 ok &= WriteTrips(zone, curveTrips.value_or(kGpuDefaultTrips));
                 break;
             case ZoneKind::CONNECTOR:
-                ok &= WriteTrips(zone, kConnectorTrips);
+                // Same trips in every mode: the device tree's.
                 break;
         }
     }
