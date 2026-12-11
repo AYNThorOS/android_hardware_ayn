@@ -7,11 +7,11 @@ runs anything else.
 
 | | |
 |---|---|
-| Source | [AYNThorOS/thor-gamepad-mcu](https://github.com/AYNThorOS/thor-gamepad-mcu), tag `v90.001.02` |
-| Version text | `90.001.02 2026-12-09 00:00:00` |
-| Size | 12940 bytes |
-| CRC-32 (image trailer) | `8fa49d8d` |
-| SHA-256 | `e635b430d9b77bf469fca43086bda2e550eaab9daee0f4f50cb50a4d56bdd5b0` |
+| Source | [AYNThorOS/thor-gamepad-mcu](https://github.com/AYNThorOS/thor-gamepad-mcu), tag `v90.001.03` |
+| Version text | `90.001.03 2026-12-11 00:00:00` |
+| Size | 13092 bytes |
+| CRC-32 (image trailer) | `d5554a97` |
+| SHA-256 | `7ac7a7c0611662e8003856908c905b07a25be7e0f7b976cd60323f661041f87d` |
 
 The build is reproducible: `make TOP=<ThorOS tree>` at that tag gives this
 file byte for byte. To update it, follow "Releasing a new version" in the
