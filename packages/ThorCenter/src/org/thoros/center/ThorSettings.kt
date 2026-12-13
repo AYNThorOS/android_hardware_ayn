@@ -32,6 +32,23 @@ object ThorSettings {
     /** 1 = the brightness of both screens is linked (default), 0 = independent. */
     const val BRIGHTNESS_LINK = "thoros_brightness_link"
 
+    /**
+     * 1 = the IME of apps on the top screen opens on the bottom screen. Applied by the framework
+     * (ImeDisplayRedirect).
+     */
+    const val KEYBOARD_ON_BOTTOM = "thoros_ime_on_secondary_display"
+
+    /**
+     * 1 = apps' fixed orientations are ignored (games excepted), so portrait-only apps fill the
+     * landscape screens. Applied by the framework (WindowManagerConstants).
+     */
+    const val FORCE_LANDSCAPE = "thoros_force_landscape"
+
+    /** What a short press of the AYN button opens, one of the AYN_PRESS_* values. */
+    const val AYN_BUTTON_PRESS = "thoros_ayn_button_press"
+    const val AYN_PRESS_QUICK_PANEL = 0
+    const val AYN_PRESS_THOR_CENTER = 1
+
     /** Action for a long press of the AYN button, one of the AYN_ACTION_* values. */
     const val AYN_BUTTON_LONG_PRESS = "thoros_ayn_button_long_press"
 

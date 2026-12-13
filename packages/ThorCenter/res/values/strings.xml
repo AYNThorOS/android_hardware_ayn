@@ -145,9 +145,17 @@
     <string name="bottom_refresh_summary"><xliff:g id="hz">%1$d</xliff:g> Hz saves battery. The screen blinks once when you switch.</string>
     <!-- Shown when the top screen refresh rate isn't Adaptive, which then also decides the bottom screen's rate -->
     <string name="bottom_refresh_summary_set_by_top">Set by the top screen refresh rate. Choose Adaptive there to pick it here.</string>
-    <string name="controller_focus_title">Controller follows focus</string>
-    <string name="controller_focus_summary">Gamepad input goes to the screen you last touched</string>
-    <string name="controller_screen_title">Controller input goes to</string>
+    <string name="controller_input_title">Controller input</string>
+    <string name="controller_input_summary">Where gamepad buttons and sticks go. Follows focus sends them to the screen you last touched.</string>
+    <string name="controller_follows_focus">Follows focus</string>
+    <string name="controller_top">Top</string>
+    <string name="controller_bottom">Bottom</string>
+    <string name="keyboard_bottom_title">Keyboard on bottom screen</string>
+    <string name="keyboard_bottom_summary">When you type on the top screen, the keyboard opens on the bottom screen. Works with any keyboard app.</string>
+    <string name="keyboard_bottom_summary_off">Turn the bottom screen on to use this</string>
+    <string name="force_landscape_title">Force landscape</string>
+    <string name="force_landscape_summary">Apps that only work in portrait fill the screen in landscape. Games keep their own orientation.</string>
+    <string name="search_keywords_landscape">rotation, orientation, portrait, rotate</string>
     <string name="livedisplay_title">Colour and night light</string>
     <string name="livedisplay_summary">Opens LineageOS LiveDisplay settings</string>
 

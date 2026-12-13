@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -76,6 +77,17 @@ class DisplaysViewModel(application: Application) : AndroidViewModel(application
                 SharingStarted.WhileSubscribed(0),
                 ThorSettings.SCREEN_MODE_BOTH,
             )
+
+    /** thoros_ime_on_secondary_display, observed only while the pane is visible. */
+    val keyboardOnBottom: StateFlow<Boolean> = settingFlow(ThorSettings.KEYBOARD_ON_BOTTOM)
+
+    /** thoros_force_landscape, observed only while the pane is visible. */
+    val forceLandscape: StateFlow<Boolean> = settingFlow(ThorSettings.FORCE_LANDSCAPE)
+
+    private fun settingFlow(key: String): StateFlow<Boolean> =
+        ThorSettings.intFlow(cr, key, 0)
+            .map { it != 0 }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(0), false)
 
     /** Increments when a display is added or removed, observed only while visible. */
     val displayGeneration: StateFlow<Int> =
@@ -200,6 +212,18 @@ class DisplaysViewModel(application: Application) : AndroidViewModel(application
             val bottom = Screens.displayFor(app, Screen.BOTTOM)
             if (bottom == null || !BottomRefreshRate.set(bottom, hz)) {
                 _state.update { it.copy(bottomRefresh = previous) }
+                UiMessages.post(R.string.error_apply)
+            }
+        }
+    }
+
+    fun setKeyboardOnBottom(enabled: Boolean) = putSetting(ThorSettings.KEYBOARD_ON_BOTTOM, enabled)
+
+    fun setForceLandscape(enabled: Boolean) = putSetting(ThorSettings.FORCE_LANDSCAPE, enabled)
+
+    private fun putSetting(key: String, enabled: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) {
+            if (!ThorSettings.putInt(cr, key, if (enabled) 1 else 0)) {
                 UiMessages.post(R.string.error_apply)
             }
         }
