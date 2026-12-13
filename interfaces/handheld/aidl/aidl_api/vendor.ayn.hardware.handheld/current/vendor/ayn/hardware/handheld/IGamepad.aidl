@@ -43,4 +43,5 @@ interface IGamepad {
   void setParameter(in String name, int value);
   String getFirmwareInfo();
   String getStats();
+  void setTouchMapping(in vendor.ayn.hardware.handheld.TouchMapping mapping);
 }

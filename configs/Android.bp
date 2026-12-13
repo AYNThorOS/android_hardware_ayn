@@ -5,7 +5,14 @@
 
 prebuilt_usr_idc {
     name: "moorechip_gamepad_idc",
-    srcs: ["idc/*.idc"],
+    srcs: ["idc/Vendor_045e_Product_028e_Version_1234.idc"],
+    soc_specific: true,
+}
+
+// The handheld HAL's touch mapper touchscreen.
+prebuilt_usr_idc {
+    name: "thor_touch_mapper_idc",
+    srcs: ["idc/thor-touch-mapper.idc"],
     soc_specific: true,
 }
 

@@ -17,6 +17,7 @@
 /sys/class/thor-gamepad/gamepad           trigger_threshold            0660    system    system
 /sys/class/thor-gamepad/gamepad           layout                       0660    system    system
 /sys/class/thor-gamepad/gamepad           disable_mask                 0660    system    system
+/sys/class/thor-gamepad/gamepad           map_mask                     0660    system    system
 /sys/class/thor-gamepad/gamepad           raw_range                    0660    system    system
 /sys/class/thor-gamepad/gamepad           config/*                     0660    system    system
 

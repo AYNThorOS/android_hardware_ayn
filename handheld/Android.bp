@@ -17,6 +17,7 @@ cc_binary {
         "Performance.cpp",
         "Storage.cpp",
         "Sysfs.cpp",
+        "TouchMapper.cpp",
         "service.cpp",
     ],
     shared_libs: [
@@ -24,11 +25,14 @@ cc_binary {
         "libbase",
         "libbinder_ndk",
         "libcutils",
-        "vendor.ayn.hardware.handheld-V1-ndk",
+        "vendor.ayn.hardware.handheld-V2-ndk",
     ],
     cflags: [
         "-Wall",
         "-Werror",
     ],
-    required: ["ueventd.ayn.rc"],
+    required: [
+        "thor_touch_mapper_idc",
+        "ueventd.ayn.rc",
+    ],
 }
