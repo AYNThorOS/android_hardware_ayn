@@ -27,9 +27,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -50,8 +50,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import kotlin.math.hypot
@@ -287,6 +290,15 @@ private fun Editor(
     val container = MaterialTheme.colorScheme.primaryContainer
     val onSurface = MaterialTheme.colorScheme.onSurface
     val minHit = with(LocalDensity.current) { 36.dp.toPx() }
+    val joystickLabel = stringResource(R.string.mapper_type_joystick)
+    val lookLabel = stringResource(R.string.mapper_type_look)
+    val sizeLabel = stringResource(R.string.mapper_size)
+    val canvasDescription =
+        LocalContext.current.resources.getQuantityString(
+            R.plurals.mapper_canvas_description,
+            controls.size,
+            controls.size,
+        )
 
     fun hit(p: Offset): Int {
         val c = currentContent
@@ -309,6 +321,7 @@ private fun Editor(
             FullDisplayMirror(topDisplayId, null) { content = it }
             Canvas(
                 Modifier.fillMaxSize()
+                    .semantics { contentDescription = canvasDescription }
                     .pointerInput(Unit) { detectTapGestures { currentOnSelect(hit(it)) } }
                     .pointerInput(Unit) {
                         var dragging = -1
@@ -343,13 +356,21 @@ private fun Editor(
                         color = onSurface.toArgb()
                         isFakeBoldText = true
                     }
+                val captionPaint =
+                    Paint().apply {
+                        isAntiAlias = true
+                        textAlign = Paint.Align.CENTER
+                        textSize = 11.dp.toPx()
+                        color = onSurface.toArgb()
+                    }
                 controls.forEachIndexed { i, ctl ->
                     val center = Offset(c.left + ctl.x * c.width(), c.top + ctl.y * c.height())
                     val isSelected = i == selected
                     val radius =
                         if (GamepadInputs.isStick(ctl.input)) ctl.radius * minSide else button
+                    // Dark enough for the label to read over a bright game.
                     drawCircle(
-                        (if (isSelected) container else Color.Black).copy(alpha = 0.45f),
+                        (if (isSelected) container else Color.Black).copy(alpha = 0.65f),
                         radius,
                         center,
                     )
@@ -366,41 +387,59 @@ private fun Editor(
                                     } else null,
                             ),
                     )
-                    val label =
-                        if (ctl.type == TouchControl.TYPE_LOOK) "👁 " + GamepadInputs.label(ctl.input)
-                        else GamepadInputs.label(ctl.input)
+                    val isStick = GamepadInputs.isStick(ctl.input)
+                    // A stick also says what it does: the ring alone doesn't tell them apart.
+                    val baseline =
+                        if (isStick) center.y - 1.dp.toPx() else center.y + paint.textSize / 3f
                     drawContext.canvas.nativeCanvas.drawText(
-                        label,
+                        GamepadInputs.label(ctl.input),
                         center.x,
-                        center.y + paint.textSize / 3f,
+                        baseline,
                         paint,
                     )
+                    if (isStick) {
+                        drawContext.canvas.nativeCanvas.drawText(
+                            if (ctl.type == TouchControl.TYPE_LOOK) lookLabel else joystickLabel,
+                            center.x,
+                            baseline + captionPaint.textSize * 1.3f,
+                            captionPaint,
+                        )
+                    }
                 }
             }
+        }
+        // Always there, whatever is selected, so the view of the game never changes size.
+        val sel = controls.getOrNull(selected)
+        val full = controls.size >= MappedControl.MAX_CONTROLS
+        Row(
+            Modifier.fillMaxWidth()
+                .background(if (trying) container else MaterialTheme.colorScheme.surfaceContainer)
+                .heightIn(min = 64.dp)
+                .padding(horizontal = 24.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
             if (trying) {
                 Text(
                     stringResource(R.string.mapper_trying),
-                    modifier =
-                        Modifier.align(Alignment.TopCenter)
-                            .padding(12.dp)
-                            .background(container, RoundedCornerShape(16.dp))
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.weight(1f),
                 )
-            }
-        }
-        val sel = controls.getOrNull(selected)
-        if (sel != null && !trying) {
-            Row(
-                Modifier.fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceContainer)
-                    .padding(horizontal = 24.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
+            } else if (sel == null) {
                 Text(
-                    GamepadInputs.label(sel.input),
+                    if (full) {
+                        stringResource(R.string.mapper_full, MappedControl.MAX_CONTROLS)
+                    } else {
+                        stringResource(R.string.mapper_hint)
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+            } else {
+                Text(
+                    inputName(sel.input),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -408,28 +447,26 @@ private fun Editor(
                     SegmentedChoice(
                         options =
                             listOf(
-                                Choice(
-                                    TouchControl.TYPE_JOYSTICK,
-                                    stringResource(R.string.mapper_type_joystick),
-                                ),
-                                Choice(
-                                    TouchControl.TYPE_LOOK,
-                                    stringResource(R.string.mapper_type_look),
-                                ),
+                                Choice(TouchControl.TYPE_JOYSTICK, joystickLabel),
+                                Choice(TouchControl.TYPE_LOOK, lookLabel),
                             ),
                         selected = sel.type,
                         onSelect = { onType(selected, it) },
-                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        sizeLabel,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Slider(
                         value = sel.radius,
                         onValueChange = { onRadius(selected, it) },
                         valueRange = 0.04f..0.3f,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).semantics { contentDescription = sizeLabel },
                     )
                 } else {
                     Text(
-                        stringResource(R.string.mapper_type_tap),
+                        stringResource(R.string.mapper_tap_hint),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f),
@@ -442,27 +479,33 @@ private fun Editor(
         Row(
             Modifier.fillMaxWidth()
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .padding(horizontal = 24.dp, vertical = 12.dp),
+                .padding(horizontal = 24.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                if (controls.size >= MappedControl.MAX_CONTROLS) {
-                    stringResource(R.string.mapper_full, MappedControl.MAX_CONTROLS)
-                } else {
-                    stringResource(R.string.mapper_hint)
-                },
+                stringResource(R.string.mapper_count, controls.size, MappedControl.MAX_CONTROLS),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
             PillButton(stringResource(R.string.dialog_cancel), onCancel, outlined = true)
+            // Filled while the trial runs: Stop is then the way back to editing.
             PillButton(
                 stringResource(if (trying) R.string.mapper_stop else R.string.mapper_try),
                 onTry,
-                outlined = true,
+                outlined = !trying,
             )
             PillButton(stringResource(R.string.save), onSave)
         }
     }
 }
+
+/** The name of an input in the editor's row: the sticks in full, the buttons as printed. */
+@Composable
+private fun inputName(input: Int): String =
+    when (input) {
+        GamepadInputs.LEFT_STICK -> stringResource(R.string.lights_left_stick)
+        GamepadInputs.RIGHT_STICK -> stringResource(R.string.lights_right_stick)
+        else -> GamepadInputs.label(input)
+    }

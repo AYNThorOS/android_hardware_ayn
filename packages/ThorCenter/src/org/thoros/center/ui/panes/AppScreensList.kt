@@ -13,8 +13,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -33,18 +39,18 @@ import kotlinx.coroutines.withContext
 import org.thoros.center.R
 import org.thoros.center.displays.AppScreens
 import org.thoros.center.displays.Screen
-import org.thoros.center.ui.components.Choice
 import org.thoros.center.ui.components.FooterText
 import org.thoros.center.ui.components.MinRowHeight
-import org.thoros.center.ui.components.PaneHeader
 import org.thoros.center.ui.components.PillButton
 import org.thoros.center.ui.components.RowGroup
+import org.thoros.center.ui.components.SubPageHeader
 import org.thoros.center.ui.components.ThorCard
+import org.thoros.center.ui.components.ThorShapes
 import org.thoros.center.ui.components.focusRing
 
-/** Apps that always open on one screen, in the Displays pane. */
+/** Apps that always open on one screen, a page of the Displays pane. */
 @Composable
-fun AppScreensList(screens: Map<String, Screen>) {
+fun AppScreensList(screens: Map<String, Screen>, onBack: () -> Unit) {
     val context = LocalContext.current
     val cr = context.contentResolver
     val iconPx = (40 * context.resources.displayMetrics.density).toInt()
@@ -59,7 +65,7 @@ fun AppScreensList(screens: Map<String, Screen>) {
         }
 
     PaneScaffold {
-        PaneHeader(title = stringResource(R.string.app_screens_title))
+        SubPageHeader(title = stringResource(R.string.app_screens_title), onBack = onBack)
         PillButton(stringResource(R.string.app_screens_add), { picking = true })
         if (screens.isEmpty()) {
             ThorCard { FooterText(stringResource(R.string.app_screens_empty)) }
@@ -94,6 +100,12 @@ fun AppScreensList(screens: Map<String, Screen>) {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
+                        Icon(
+                            painter = painterResource(R.drawable.ic_chevron),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(24.dp),
+                        )
                     }
                 }
             }
@@ -114,18 +126,51 @@ fun AppScreensList(screens: Map<String, Screen>) {
     }
 
     editing?.let { pkg ->
-        // null = remove.
-        ChoiceDialog(
-            title = entries[pkg]?.label ?: pkg,
-            options =
-                listOf(
-                    Choice<Screen?>(Screen.TOP, stringResource(R.string.qp_top_screen)),
-                    Choice<Screen?>(Screen.BOTTOM, stringResource(R.string.qp_bottom_screen)),
-                    Choice<Screen?>(null, stringResource(R.string.app_screens_remove)),
-                ),
-            selected = screens[pkg],
-            onSelect = { AppScreens.set(cr, pkg, it) },
-            onDismiss = { editing = null },
+        // The screen is a choice; removing the app from the list is an action, so it is a
+        // button and not one more option.
+        fun choose(screen: Screen?) {
+            AppScreens.set(cr, pkg, screen)
+            editing = null
+        }
+        AlertDialog(
+            onDismissRequest = { editing = null },
+            title = { Text(entries[pkg]?.label ?: pkg) },
+            text = {
+                Column(modifier = Modifier.selectableGroup()) {
+                    Text(
+                        text = stringResource(R.string.app_screens_always_open),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 8.dp, bottom = 4.dp),
+                    )
+                    RadioOption(
+                        label = stringResource(R.string.qp_top_screen),
+                        selected = screens[pkg] == Screen.TOP,
+                        onClick = { choose(Screen.TOP) },
+                    )
+                    RadioOption(
+                        label = stringResource(R.string.qp_bottom_screen),
+                        selected = screens[pkg] == Screen.BOTTOM,
+                        onClick = { choose(Screen.BOTTOM) },
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { editing = null },
+                    modifier = Modifier.focusRing(ThorShapes.Pill),
+                ) {
+                    Text(stringResource(R.string.dialog_done))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { choose(null) },
+                    modifier = Modifier.focusRing(ThorShapes.Pill),
+                ) {
+                    Text(stringResource(R.string.app_screens_remove))
+                }
+            },
         )
     }
 }

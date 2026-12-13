@@ -47,6 +47,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -54,6 +55,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -150,6 +152,53 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     )
 }
 
+/**
+ * The header of a page opened from a pane (a game's settings, a list): a back button, an optional
+ * [leading] element such as an app icon, and the title. The system Back and the B button do the
+ * same as the back button.
+ */
+@Composable
+fun SubPageHeader(
+    title: String,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    leading: (@Composable () -> Unit)? = null,
+) {
+    val backLabel = stringResource(R.string.navigate_back)
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            modifier =
+                Modifier.focusRing(ThorShapes.Pill)
+                    .clip(ThorShapes.Pill)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    .clickable(role = Role.Button, onClick = onBack)
+                    .semantics { contentDescription = backLabel }
+                    .size(MinTouch),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_back),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(24.dp),
+            )
+        }
+        if (leading != null) leading()
+        Text(
+            text = title,
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).semantics { heading() },
+        )
+    }
+}
+
 /** A rounded card with an optional heading, used for the design's grouped panels. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -203,7 +252,13 @@ fun RowGroup(modifier: Modifier = Modifier, content: @Composable ColumnScope.() 
 }
 
 @Composable
-private fun RowTexts(title: String, summary: String?, modifier: Modifier, enabled: Boolean) {
+private fun RowTexts(
+    title: String,
+    summary: String?,
+    modifier: Modifier,
+    enabled: Boolean,
+    summaryColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
     Column(modifier = modifier.alpha(if (enabled) 1f else 0.38f)) {
         Text(
             text = title,
@@ -214,7 +269,7 @@ private fun RowTexts(title: String, summary: String?, modifier: Modifier, enable
             Text(
                 text = summary,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = summaryColor,
             )
         }
     }
@@ -222,7 +277,11 @@ private fun RowTexts(title: String, summary: String?, modifier: Modifier, enable
 
 private val RowPadding = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
 
-/** A row that opens something: a dialog, another screen, or (with [external]) another app. */
+/**
+ * A row that opens something: a dialog, another screen, or (with [external]) another app.
+ * [summaryHighlighted] draws the summary in the primary colour, to tell a value that was chosen
+ * from one left as it is.
+ */
 @Composable
 fun LinkRow(
     title: String,
@@ -232,6 +291,7 @@ fun LinkRow(
     modifier: Modifier = Modifier,
     external: Boolean = false,
     enabled: Boolean = true,
+    summaryHighlighted: Boolean = false,
 ) {
     Row(
         modifier =
@@ -246,7 +306,18 @@ fun LinkRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        RowTexts(title, summary, Modifier.weight(1f), enabled)
+        RowTexts(
+            title,
+            summary,
+            Modifier.weight(1f),
+            enabled,
+            summaryColor =
+                if (summaryHighlighted) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+        )
         Icon(
             painter =
                 painterResource(

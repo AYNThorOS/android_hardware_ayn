@@ -6,35 +6,25 @@
 package org.thoros.center.ui.panes
 
 import android.content.Context
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.thoros.center.AynChords
@@ -42,9 +32,12 @@ import org.thoros.center.R
 import org.thoros.center.ThorSettings
 import org.thoros.center.ui.Labels
 import org.thoros.center.ui.components.Choice
-import org.thoros.center.ui.components.MinTouch
+import org.thoros.center.ui.components.GroupGap
+import org.thoros.center.ui.components.LinkRow
+import org.thoros.center.ui.components.PillButton
+import org.thoros.center.ui.components.SubPageHeader
+import org.thoros.center.ui.components.SwitchRow
 import org.thoros.center.ui.components.ThorShapes
-import org.thoros.center.ui.components.focusRing
 
 /** The AYN + button shortcuts, read by KeyHandler. */
 object AynShortcuts {
@@ -69,9 +62,16 @@ object AynShortcuts {
     }
 }
 
-/** A switch for all the shortcuts and the action of each button, which a choice list edits. */
+/** Width from which the shortcuts are listed in two columns (the top screen). */
+private val TwoColumnsMinWidth = 560.dp
+
+/**
+ * The shortcuts page of the Controls pane: a switch for all of them, then one row per button
+ * with its action, which a choice list edits. Two columns where there is room, so L1 sits next
+ * to R1 as on the device.
+ */
 @Composable
-fun AynShortcutsDialog(layout: String?, onDismiss: () -> Unit) {
+fun AynShortcutsPage(layout: String?, onBack: () -> Unit) {
     val context = LocalContext.current
     val cr = context.contentResolver
     val enabled by
@@ -82,92 +82,64 @@ fun AynShortcutsDialog(layout: String?, onDismiss: () -> Unit) {
             .collectAsStateWithLifecycle(ThorSettings.getString(cr, ThorSettings.AYN_CHORDS))
     val actions = AynChords.parse(value)
     var editing by remember { mutableIntStateOf(-1) }
+    val on = enabled != 0
+    val count = AynChords.BUTTONS.size
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.ayn_shortcuts_title)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                Row(
-                    Modifier.fillMaxWidth()
-                        .focusRing(ThorShapes.Pill)
-                        .clip(ThorShapes.Pill)
-                        .clickable(role = Role.Switch) {
-                            ThorSettings.putInt(
-                                cr,
-                                ThorSettings.AYN_CHORDS_ENABLED,
-                                if (enabled != 0) 0 else 1,
-                            )
-                        }
-                        .heightIn(min = MinTouch)
-                        .padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        stringResource(R.string.ayn_shortcuts_switch),
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Switch(checked = enabled != 0, onCheckedChange = null)
-                }
-                Text(
-                    stringResource(R.string.ayn_shortcuts_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
-                )
-                Column(Modifier.alpha(if (enabled != 0) 1f else 0.38f)) {
-                    AynChords.BUTTONS.forEachIndexed { i, key ->
-                        Row(
-                            Modifier.fillMaxWidth()
-                                .focusRing(ThorShapes.Pill)
-                                .clip(ThorShapes.Pill)
-                                .clickable(enabled = enabled != 0, role = Role.Button) {
-                                    editing = i
-                                }
-                                .heightIn(min = MinTouch)
-                                .padding(horizontal = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Text(
-                                stringResource(
-                                    R.string.ayn_shortcuts_button,
-                                    AynShortcuts.buttonLabel(key, layout),
-                                ),
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.width(120.dp),
-                            )
-                            Text(
-                                stringResource(Labels.aynAction(actions[i])),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color =
-                                    if (actions[i] == ThorSettings.AYN_ACTION_NONE) {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurface
-                                    },
-                            )
+    PaneScaffold {
+        SubPageHeader(title = stringResource(R.string.ayn_shortcuts_title), onBack = onBack)
+        SwitchRow(
+            title = stringResource(R.string.ayn_shortcuts_switch),
+            summary = stringResource(R.string.ayn_shortcuts_hint),
+            checked = on,
+            onCheckedChange = {
+                ThorSettings.putInt(cr, ThorSettings.AYN_CHORDS_ENABLED, if (it) 1 else 0)
+            },
+            shape = ThorShapes.Card,
+        )
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val columns = if (maxWidth >= TwoColumnsMinWidth) 2 else 1
+            val rows = (count + columns - 1) / columns
+            Column(verticalArrangement = Arrangement.spacedBy(GroupGap)) {
+                for (row in 0 until rows) {
+                    // Both cells of a row are as tall as the taller one.
+                    Row(
+                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                        horizontalArrangement = Arrangement.spacedBy(GroupGap),
+                    ) {
+                        for (column in 0 until columns) {
+                            val index = row * columns + column
+                            if (index < count) {
+                                LinkRow(
+                                    title =
+                                        stringResource(
+                                            R.string.ayn_shortcuts_button,
+                                            AynShortcuts.buttonLabel(
+                                                AynChords.BUTTONS[index],
+                                                layout,
+                                            ),
+                                        ),
+                                    summary = stringResource(Labels.aynAction(actions[index])),
+                                    shape = gridShape(row, column, rows, columns),
+                                    onClick = { editing = index },
+                                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                                    enabled = on,
+                                    summaryHighlighted =
+                                        actions[index] != ThorSettings.AYN_ACTION_NONE,
+                                )
+                            } else {
+                                Spacer(Modifier.weight(1f))
+                            }
                         }
                     }
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.focusRing(ThorShapes.Pill)) {
-                Text(stringResource(R.string.dialog_done))
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = { ThorSettings.putString(cr, ThorSettings.AYN_CHORDS, null) },
-                modifier = Modifier.focusRing(ThorShapes.Pill),
-            ) {
-                Text(stringResource(R.string.ayn_shortcuts_reset))
-            }
-        },
-    )
+        }
+        PillButton(
+            text = stringResource(R.string.ayn_shortcuts_reset),
+            onClick = { ThorSettings.putString(cr, ThorSettings.AYN_CHORDS, null) },
+            outlined = true,
+        )
+    }
 
     if (editing >= 0) {
         val index = editing
@@ -188,4 +160,19 @@ fun AynShortcutsDialog(layout: String?, onDismiss: () -> Unit) {
             onDismiss = { editing = -1 },
         )
     }
+}
+
+/** The shape of a cell of a connected grid: round on the grid's outer corners only. */
+private fun gridShape(row: Int, column: Int, rows: Int, columns: Int): Shape {
+    val top = row == 0
+    val bottom = row == rows - 1
+    val start = column == 0
+    val end = column == columns - 1
+    fun corner(outer: Boolean) = if (outer) ThorShapes.Outer else ThorShapes.Inner
+    return RoundedCornerShape(
+        topStart = corner(top && start),
+        topEnd = corner(top && end),
+        bottomEnd = corner(bottom && end),
+        bottomStart = corner(bottom && start),
+    )
 }

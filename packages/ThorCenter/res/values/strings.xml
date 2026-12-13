@@ -13,10 +13,8 @@
     <string name="nav_subtitle" translatable="false">ThorOS · AYN Thor</string>
     <string name="pane_overview">Overview</string>
     <string name="pane_performance">Performance</string>
-    <!-- Short label of Performance in the narrow navigation rail -->
-    <string name="pane_performance_short">Perf</string>
     <string name="pane_cooling">Cooling</string>
-    <string name="pane_displays">Displays</string>
+    <string name="pane_displays">Screens</string>
     <string name="pane_controls">Controls</string>
     <string name="pane_lighting">Lighting</string>
     <string name="pane_battery">Battery</string>
@@ -52,6 +50,8 @@
     <string name="screen_bottom">Bottom screen</string>
     <string name="step_minus">−</string>
     <string name="step_plus">+</string>
+    <!-- Content description of the back button of a page inside a pane -->
+    <string name="navigate_back">Back</string>
 
     <!-- Overview -->
     <string name="overview_live_hint">Live · updates every second while open</string>
@@ -61,7 +61,7 @@
     <string name="stat_battery">Battery</string>
     <string name="stat_load">Load <xliff:g id="percent">%1$d</xliff:g>%%</string>
     <string name="overview_profile_title">Performance profile</string>
-    <string name="overview_quick_title">Quick controls</string>
+    <string name="overview_quick_title">Current settings</string>
     <string name="quick_brightness_linked">brightness linked</string>
     <string name="quick_brightness_separate">brightness separate</string>
     <string name="quick_fan_mode">Fan mode</string>
@@ -72,10 +72,11 @@
     <string name="profile_battery">Battery</string>
     <string name="profile_balanced">Balanced</string>
     <string name="profile_performance">Performance</string>
-    <string name="profile_hint_battery">Caps CPU and GPU clocks and uses the Quiet fan curve.</string>
-    <string name="profile_hint_balanced">Android decides. Uses the Balanced fan curve.</string>
-    <string name="profile_hint_performance">Keeps minimum clocks higher and uses the Performance fan curve. Uses more battery.</string>
-    <string name="performance_default_profile">Default profile</string>
+    <string name="profile_hint_battery">Limits CPU and GPU speed and uses the Quiet fan curve.</string>
+    <string name="profile_hint_balanced">Android sets the speed as needed. Uses the Balanced fan curve.</string>
+    <string name="profile_hint_performance">Keeps CPU and GPU speed higher and uses the Performance fan curve. Uses more battery.</string>
+    <string name="performance_default_profile">Performance profile</string>
+    <string name="performance_games_hint">A game can use its own profile while you play it. Set that in Games.</string>
     <string name="performance_unavailable">Performance profiles aren\'t available on this device.</string>
 
     <!-- Cooling -->
@@ -95,7 +96,7 @@
     <string name="curve_title_fixed">Fixed speed: <xliff:g id="percent">%1$d</xliff:g>%%</string>
     <string name="curve_hint_custom">Pick a point, then adjust it. Points stay in order.</string>
     <string name="curve_hint_fixed">Ignores temperature. Thermal protection still applies.</string>
-    <string name="curve_hint_preset">Read-only preset</string>
+    <string name="curve_hint_preset">Preset: edit a copy to change it</string>
     <!-- Accessibility description of the fan curve chart; the list is made of curve_point_short -->
     <string name="curve_chart_description">Fan curve: <xliff:g id="points">%1$s</xliff:g></string>
     <string name="curve_point_short"><xliff:g id="degrees">%1$d</xliff:g> °C <xliff:g id="percent">%2$d</xliff:g>%%</string>
@@ -118,7 +119,7 @@
     <string name="fixed_speed_raise">Raise fixed fan speed</string>
     <string name="fan_stop_below_title">Stop fan when cool</string>
     <string name="fan_stop_below_summary">Fan stays off below the first curve point</string>
-    <string name="cooling_footer">The curve runs in the kernel\'s thermal framework, so the fan keeps following it when this app is closed and costs no CPU time.</string>
+    <string name="cooling_footer">The fan keeps following this curve when Thor Center is closed.</string>
     <string name="cooling_unavailable">Fan control isn\'t available on this device.</string>
 
     <!-- Displays -->
@@ -126,17 +127,17 @@
     <string name="screens_both">Both screens</string>
     <string name="screens_top_only">Top only</string>
     <string name="screens_bottom_only">Bottom only</string>
-    <string name="screens_hint_both">Turning a screen off powers its panel down completely.</string>
+    <string name="screens_hint_both">A screen that\'s off is fully powered down. Its apps move to the other screen.</string>
     <string name="screens_hint_moving_to_bottom">This screen will turn off. Thor Center moves to the bottom screen.</string>
     <string name="screens_hint_moving_to_top">This screen will turn off. Thor Center moves to the top screen.</string>
-    <string name="screens_hint_top_off">The top screen is fully powered off. Its apps move to this screen.</string>
-    <string name="screens_hint_bottom_off">The bottom screen is fully powered off. Its apps move to this screen.</string>
+    <string name="screens_hint_top_off">The top screen is off. Its apps move to this screen.</string>
+    <string name="screens_hint_bottom_off">The bottom screen is off. Its apps move to this screen.</string>
     <string name="brightness_title">Brightness</string>
     <string name="brightness_link">Link screens</string>
     <string name="brightness_link_description">Link brightness of both screens</string>
     <string name="brightness_top">Top screen · <xliff:g id="percent">%1$d</xliff:g>%%</string>
     <string name="brightness_bottom">Bottom screen · <xliff:g id="percent">%1$d</xliff:g>%%</string>
-    <string name="brightness_footer">Linked screens match in perceived brightness, not in percent: the bottom panel is dimmer at the same setting.</string>
+    <string name="brightness_footer">Linked screens look equally bright, so their percentages can differ.</string>
     <string name="refresh_title">Top screen refresh rate</string>
     <!-- Summary of the top screen refresh rate on a dual screen device: the fixed choices also set the bottom screen -->
     <string name="refresh_summary_both_screens"><xliff:g id="standard">%1$d</xliff:g> Hz and <xliff:g id="max">%2$d</xliff:g> Hz also set the bottom screen</string>
@@ -145,9 +146,11 @@
     <string name="bottom_refresh_summary"><xliff:g id="hz">%1$d</xliff:g> Hz saves battery. The screen blinks once when you switch.</string>
     <!-- Shown when the top screen refresh rate isn't Adaptive, which then also decides the bottom screen's rate -->
     <string name="bottom_refresh_summary_set_by_top">Set by the top screen refresh rate. Choose Adaptive there to pick it here.</string>
+    <!-- Heading of the settings that only matter with both screens -->
+    <string name="displays_two_screens">Two screens</string>
     <string name="controller_input_title">Controller input</string>
-    <string name="controller_input_summary">Where gamepad buttons and sticks go. Follows focus sends them to the screen you last touched.</string>
-    <string name="controller_follows_focus">Follows focus</string>
+    <string name="controller_input_summary">Which screen gets the buttons and sticks. Auto follows the screen you last touched.</string>
+    <string name="controller_follows_focus">Auto</string>
     <string name="controller_top">Top</string>
     <string name="controller_bottom">Bottom</string>
     <string name="keyboard_bottom_title">Keyboard on bottom screen</string>
@@ -156,11 +159,11 @@
     <string name="force_landscape_title">Force landscape</string>
     <string name="force_landscape_summary">Apps that only work in portrait fill the screen in landscape. Games keep their own orientation.</string>
     <string name="search_keywords_landscape">rotation, orientation, portrait, rotate</string>
-    <string name="livedisplay_title">Colour and night light</string>
+    <string name="livedisplay_title">Color and night light</string>
     <string name="livedisplay_summary">Opens LineageOS LiveDisplay settings</string>
 
     <!-- Controls -->
-    <string name="gamepad_title">Gamepad</string>
+    <string name="gamepad_title">Controller</string>
     <string name="layout_title">Face button layout</string>
     <string name="layout_summary_xbox">A bottom, B right</string>
     <string name="layout_summary_nintendo">B bottom, A right</string>
@@ -196,7 +199,7 @@
     <string name="ayn_button_press_center">Press: Thor Center</string>
     <string name="ayn_button_hold">Hold: <xliff:g id="action">%1$s</xliff:g></string>
     <string name="ayn_button_double">Double press: <xliff:g id="action">%1$s</xliff:g></string>
-    <string name="ayn_button_dialog_press">The quick panel opens on the bottom screen, so the game keeps the top one. Thor Center opens on the screen you\'re using.</string>
+    <string name="ayn_button_dialog_press">The quick panel opens on the screen you aren\'t using, so the game stays in view. Thor Center opens on the screen you\'re using.</string>
     <string name="ayn_button_press_title">Press</string>
     <string name="ayn_press_quick_panel">Open the quick panel</string>
     <string name="ayn_press_thor_center">Open Thor Center</string>
@@ -204,16 +207,16 @@
     <string name="ayn_button_double_title">Double press</string>
     <string name="ayn_action_none">Nothing</string>
     <string name="ayn_action_screenshot">Take a screenshot</string>
-    <string name="ayn_action_switch_screens">Switch screens</string>
+    <string name="ayn_action_switch_screens">Change screens in use</string>
     <string name="ayn_action_recents">Recent apps</string>
     <string name="remap_title">Remap buttons</string>
-    <string name="remap_summary">Swap or reassign any gamepad button</string>
+    <string name="remap_summary">Swap or reassign any button</string>
     <string name="sticks_title">Sticks and triggers</string>
     <string name="calibrate_title">Test and calibrate</string>
-    <string name="calibrate_summary">Centre, range and dead zone for both sticks, and trigger travel</string>
+    <string name="calibrate_summary">Center, range and dead zone for both sticks, and trigger travel</string>
     <string name="calibrate_summary_needed">Not calibrated yet. Calibrate so the sticks and triggers reach their full range</string>
-    <string name="ignore_title">Ignore input</string>
-    <string name="ignore_summary"><xliff:g id="choice">%1$s</xliff:g> · useful when using an external controller</string>
+    <string name="ignore_title">Ignore built-in controls</string>
+    <string name="ignore_summary"><xliff:g id="choice">%1$s</xliff:g> · for when you use an external controller</string>
     <string name="ignore_mask_none">None</string>
     <string name="ignore_mask_all">All</string>
     <string name="ignore_mask_buttons">Buttons</string>
@@ -232,18 +235,18 @@
     <string name="lights_effect">Effect</string>
     <string name="effect_static">Static</string>
     <string name="effect_breathing">Breathing</string>
-    <string name="effect_spectrum">Colour spectrum</string>
+    <string name="effect_spectrum">Color spectrum</string>
     <string name="effect_battery">Battery level</string>
     <string name="lights_off">Off</string>
-    <string name="lights_colour_applies">Colour applies to</string>
+    <string name="lights_colour_applies">Color applies to</string>
     <string name="lights_both_sticks">Both sticks</string>
     <string name="lights_each_stick">Each stick</string>
     <string name="lights_editing">Editing</string>
     <string name="lights_left_stick">Left stick</string>
     <string name="lights_right_stick">Right stick</string>
-    <string name="lights_colour">Colour</string>
-    <string name="lights_colour_left">Colour, left stick</string>
-    <string name="lights_colour_right">Colour, right stick</string>
+    <string name="lights_colour">Color</string>
+    <string name="lights_colour_left">Color, left stick</string>
+    <string name="lights_colour_right">Color, right stick</string>
     <string name="lights_brightness">Brightness · <xliff:g id="percent">%1$d</xliff:g>%%</string>
     <string name="lights_battery_title">Battery and charging</string>
     <string name="lights_battery_summary">Shows charge level while charging and a warning when low</string>
@@ -259,8 +262,8 @@
     <string name="color_blue">Blue</string>
     <string name="color_purple">Purple</string>
     <string name="color_white">White</string>
-    <string name="color_custom">Custom colour</string>
-    <string name="color_custom_title">Custom colour</string>
+    <string name="color_custom">Custom color</string>
+    <string name="color_custom_title">Custom color</string>
     <string name="color_red_channel">Red · <xliff:g id="value">%1$d</xliff:g></string>
     <string name="color_green_channel">Green · <xliff:g id="value">%1$d</xliff:g></string>
     <string name="color_blue_channel">Blue · <xliff:g id="value">%1$d</xliff:g></string>
@@ -320,7 +323,7 @@
 
     <!-- Joystick calibration (from AynParts) -->
     <string name="calibration_title">Joystick calibration</string>
-    <string name="calibration_intro_description">This wizard will calibrate your analog sticks and triggers:\n\n1. Center — leave both sticks relaxed\n2–3. Range — rotate each stick in full circles\n4–5. Deadzone — pull and release each stick several times\n6–7. Triggers — release both triggers, then press them all the way\n\nEach step advances once enough data is collected.</string>
+    <string name="calibration_intro_description">This wizard will calibrate your analog sticks and triggers:\n\n1. Center — leave both sticks relaxed\n2–3. Range — rotate each stick in full circles\n4–5. Dead zone — pull and release each stick several times\n6–7. Triggers — release both triggers, then press them all the way\n\nEach step advances once enough data is collected.</string>
     <string name="calibration_start">Start</string>
     <string name="calibration_cancel">Cancel</string>
     <string name="calibration_phase_center_title">Step 1: Center</string>
@@ -329,9 +332,9 @@
     <string name="calibration_phase_range_left_desc">Slowly rotate the left stick in full circles, reaching all extremes. Next will appear once enough range is detected.</string>
     <string name="calibration_phase_range_right_title">Step 3: Right stick range</string>
     <string name="calibration_phase_range_right_desc">Slowly rotate the right stick in full circles, reaching all extremes. Next will appear once enough range is detected.</string>
-    <string name="calibration_phase_deadzone_left_title">Step 4: Left stick deadzone</string>
+    <string name="calibration_phase_deadzone_left_title">Step 4: Left stick dead zone</string>
     <string name="calibration_phase_deadzone_left_desc">Push the left stick to the edge and let go, so it springs back to the middle. Do it 3 times, each in a different direction. Then leave the stick alone: Next appears once it has stopped moving.</string>
-    <string name="calibration_phase_deadzone_right_title">Step 5: Right stick deadzone</string>
+    <string name="calibration_phase_deadzone_right_title">Step 5: Right stick dead zone</string>
     <string name="calibration_phase_deadzone_right_desc">Push the right stick to the edge and let go, so it springs back to the middle. Do it 3 times, each in a different direction. Then leave the stick alone: Next appears once it has stopped moving.</string>
     <!-- Under the stick in the deadzone steps. %1$d: releases so far, %2$d: releases needed. -->
     <string name="calibration_deadzone_progress">Released %1$d of %2$d times</string>
@@ -373,6 +376,7 @@
     <string name="qp_on_top_screen">On the top screen</string>
     <string name="qp_on_bottom_screen">On the bottom screen</string>
     <string name="qp_nothing_open">Nothing open on the top screen</string>
+    <string name="qp_nothing_open_bottom">Nothing open on the bottom screen</string>
     <string name="qp_move">Move</string>
     <string name="qp_move_to_bottom">Move to the bottom screen</string>
     <string name="qp_move_to_top">Move to the top screen</string>
@@ -382,13 +386,18 @@
     <string name="qp_thor_center_description">Open Thor Center</string>
     <string name="qp_screens">Screens</string>
     <string name="qp_screens_both">Both</string>
+    <!-- Label of the single brightness slider shown while the two screens are linked -->
+    <string name="qp_brightness">Brightness</string>
     <string name="qp_top_screen">Top screen</string>
     <string name="qp_bottom_screen">Bottom screen</string>
     <string name="qp_controller">Controller</string>
     <string name="qp_keyboard">Keyboard</string>
     <string name="qp_keyboard_bottom">On bottom screen</string>
     <string name="qp_keyboard_app">With the app</string>
-    <string name="qp_keyboard_off">Screen off</string>
+    <!-- Tile value: why a tile can't be used. Keep these short, they sit on one line of a tile. -->
+    <string name="qp_keyboard_off">Bottom screen off</string>
+    <string name="qp_reason_blanked">Bottom is blanked</string>
+    <string name="qp_reason_no_app">Nothing on top</string>
     <string name="qp_landscape">Landscape</string>
     <string name="qp_landscape_forced">Forced</string>
     <string name="qp_landscape_app">App decides</string>
@@ -397,7 +406,7 @@
     <string name="qp_lights">Stick lights</string>
     <string name="qp_on">On</string>
     <string name="qp_off">Off</string>
-    <string name="qp_close_hint">B or the AYN button closes this panel</string>
+    <string name="qp_close_hint">Press B or AYN to close</string>
     <string name="qp_percent">%1$d%%</string>
 
     <!-- Games pane (per-game profiles) -->
@@ -405,8 +414,8 @@
     <string name="games_active">Active: %1$s</string>
     <string name="games_active_short">Active</string>
     <string name="games_add">Add a game</string>
-    <string name="games_empty">No games yet. Add one and choose what changes when it\'s in front.</string>
-    <string name="games_footer">These apply when the game is in front and go back to your usual settings when you leave it.</string>
+    <string name="games_empty">No games yet. Add a game and choose what changes while you play it. You can also add the game you\'re playing from the quick panel.</string>
+    <string name="games_footer">Settings apply while the game is on screen. Your usual settings come back when you leave it.</string>
     <string name="games_not_installed">Not installed</string>
     <string name="games_changes_nothing">Changes nothing yet</string>
     <string name="games_dont_change">Don\'t change</string>
@@ -428,28 +437,30 @@
     <string name="games_summary_landscape">Landscape</string>
     <string name="games_summary_lights">Lights</string>
     <string name="games_bottom_tools">Bottom screen tools</string>
-    <string name="games_mirror">Region mirror</string>
-    <string name="games_mirror_on">Shows part of the top screen</string>
+    <string name="games_mirror">Mirror</string>
+    <string name="games_mirror_on">Shows the saved part of the top screen</string>
     <string name="games_mirror_off">Off</string>
-    <string name="games_mirror_remove">Stop mirroring for this game</string>
+    <string name="games_mirror_remove">Turn off the mirror for this game</string>
     <string name="games_mapping">Touch mapping</string>
     <string name="games_mapping_off">Off</string>
     <plurals name="games_mapping_controls">
         <item quantity="one">%1$d control</item>
         <item quantity="other">%1$d controls</item>
     </plurals>
-    <string name="games_tools_footer">Open the game on the top screen first: these show it on the bottom screen while you set them up.</string>
+    <string name="games_tools_footer">Mirror shows part of the top screen, enlarged, on the bottom screen. Touch mapping lets buttons and sticks press spots on the top screen, for games made for touch. To set either up, open the game on the top screen first.</string>
     <string name="games_remove">Remove</string>
-    <string name="games_remove_title">Remove %1$s?</string>
-    <string name="games_remove_text">Its settings won\'t change when it\'s in front any more.</string>
+    <string name="games_remove_action">Remove from Games</string>
+    <string name="games_remove_title">Remove %1$s from Games?</string>
+    <string name="games_remove_text">Your usual settings will stay on while you play it. Its mirror area and touch mapping are deleted.</string>
 
     <!-- App picker -->
     <string name="apps_search">Search apps</string>
     <string name="apps_loading">Loading apps…</string>
+    <string name="apps_none">No apps found</string>
 
     <!-- App screens -->
-    <string name="app_screens_title">App screens</string>
-    <string name="app_screens_summary_none">Apps that always open on one screen</string>
+    <string name="app_screens_title">Where apps open</string>
+    <string name="app_screens_summary_none">Choose apps that always open on the same screen</string>
     <plurals name="app_screens_summary">
         <item quantity="one">%1$d app always opens on one screen</item>
         <item quantity="other">%1$d apps always open on one screen</item>
@@ -457,29 +468,42 @@
     <string name="app_screens_add">Add an app</string>
     <string name="app_screens_empty">No apps yet. Add one to always open it on the top or bottom screen.</string>
     <string name="app_screens_remove">Remove</string>
-    <string name="app_screens_footer">An app that asks for a screen itself still gets it.</string>
+    <!-- Heading above the Top screen / Bottom screen choice for one app -->
+    <string name="app_screens_always_open">Always open on</string>
+    <string name="app_screens_footer">An app that picks its own screen still opens there.</string>
 
     <!-- Smart focus -->
     <string name="smart_focus_title">Keep the controller on the game</string>
-    <string name="smart_focus_summary">Touching the game\'s own window on the other screen doesn\'t take the controller away from it</string>
+    <string name="smart_focus_summary">When a game uses both screens, touching its other screen doesn\'t take the controller away</string>
 
     <!-- Region mirror -->
-    <string name="mirror_hint">Drag the box over what you want bigger. Corners resize it.</string>
+    <string name="mirror_hint">Drag the box over the part to enlarge. Drag a corner to resize it.</string>
+    <!-- Shown instead of mirror_hint once the controller is used in the picker -->
+    <string name="mirror_hint_pad">D-pad moves the box · L1 and R1 resize it · A shows it · B cancels</string>
     <string name="mirror_every_time">Every time I play this</string>
     <string name="mirror_show">Show</string>
-    <string name="mirror_edit">Edit region</string>
-    <string name="mirror_close">Close</string>
-    <string name="mirror_region_description">Region, %1$d%% by %2$d%% of the top screen</string>
+    <string name="mirror_edit">Change area</string>
+    <string name="mirror_close">Close mirror</string>
+    <string name="mirror_region_description">Selected area: %1$d%% of the width and %2$d%% of the height of the top screen</string>
     <string name="mirror_viewer_description">Mirror of part of the top screen</string>
 
     <!-- Touch mapper -->
-    <string name="mapper_hint">Press a button or move a stick to add it, then drag it into place</string>
-    <string name="mapper_full">%1$d of %1$d controls</string>
+    <string name="mapper_hint">Press a button or move a stick to add it, then drag it to where the game expects a touch.</string>
+    <string name="mapper_full">All %1$d controls are in use. Delete one to add another.</string>
+    <!-- Controls placed, of the most allowed: "3 of 10 controls" -->
+    <string name="mapper_count">%1$d of %2$d controls</string>
+    <string name="mapper_tap_hint">Taps this spot. Drag it, or nudge it with the D-pad.</string>
+    <!-- Label of the slider that sets how far a stick's touch travels -->
+    <string name="mapper_size">Size</string>
+    <!-- Accessibility description of the editor's view of the top screen -->
+    <plurals name="mapper_canvas_description">
+        <item quantity="one">View of the top screen with %1$d control on it</item>
+        <item quantity="other">View of the top screen with %1$d controls on it</item>
+    </plurals>
     <string name="mapper_try">Try it</string>
     <string name="mapper_stop">Stop</string>
-    <string name="mapper_trying">Mapping is on: tap Stop to edit again</string>
+    <string name="mapper_trying">Mapping is on. Play to test it, then tap Stop to keep editing.</string>
     <string name="mapper_delete">Delete</string>
-    <string name="mapper_type_tap">Tap</string>
     <string name="mapper_type_joystick">Joystick</string>
     <string name="mapper_type_look">Look</string>
     <string name="save">Save</string>
@@ -491,16 +515,16 @@
     <string name="ayn_shortcuts_switch">Use button shortcuts</string>
     <string name="ayn_shortcuts_hint">Hold the AYN button and press one of these. The game doesn\'t get that press.</string>
     <string name="ayn_shortcuts_button">AYN + %1$s</string>
-    <string name="ayn_shortcuts_reset">Reset to defaults</string>
-    <string name="ayn_action_swap_screens">Swap screens</string>
-    <string name="ayn_action_blank_bottom">Blank the bottom screen</string>
+    <string name="ayn_shortcuts_reset">Reset shortcuts</string>
+    <string name="ayn_action_swap_screens">Swap apps between screens</string>
+    <string name="ayn_action_blank_bottom">Blank or show the bottom screen</string>
     <string name="ayn_action_brightness_up">Brightness up</string>
     <string name="ayn_action_brightness_down">Brightness down</string>
     <string name="ayn_action_volume_up">Volume up</string>
     <string name="ayn_action_volume_down">Volume down</string>
     <string name="ayn_action_next_profile">Next performance profile</string>
     <string name="ayn_action_previous_profile">Previous performance profile</string>
-    <string name="ayn_action_quick_panel">Quick panel</string>
+    <string name="ayn_action_quick_panel">Open the quick panel</string>
     <string name="toast_profile">Performance profile: %1$s</string>
 
     <!-- Quick panel additions -->
@@ -508,8 +532,10 @@
     <string name="qp_swap_description">Swap the apps on the two screens</string>
     <string name="qp_always_top">Always on top screen</string>
     <string name="qp_always_bottom">Always on bottom screen</string>
-    <string name="qp_game_profile">Game profile</string>
-    <string name="qp_game_profile_add">Add game profile</string>
+    <string name="qp_game_profile">Game settings</string>
+    <string name="qp_game_profile_add">Add to Games</string>
+    <string name="qp_game_profile_description">Open this app\'s settings in Games</string>
+    <string name="qp_game_profile_add_description">Add this app to Games and choose its settings</string>
     <string name="qp_blanked">Blanked</string>
     <string name="qp_mirror">Mirror</string>
     <string name="qp_touch_mapping">Touch mapping</string>

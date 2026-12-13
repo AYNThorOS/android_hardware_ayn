@@ -198,6 +198,14 @@ fun AppPickerDialog(
                             it.packageName !in exclude &&
                                 (query.isBlank() || it.label.contains(query.trim(), true))
                         }
+                    if (shown.isEmpty()) {
+                        Text(
+                            stringResource(R.string.apps_none),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
+                        )
+                    }
                     LazyColumn(Modifier.heightIn(max = 360.dp)) {
                         items(shown, key = { it.packageName }) { app ->
                             Row(
