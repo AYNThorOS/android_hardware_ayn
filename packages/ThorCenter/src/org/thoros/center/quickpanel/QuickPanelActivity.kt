@@ -12,6 +12,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
+import android.hardware.display.DisplayManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -21,6 +22,7 @@ import android.view.Display
 import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.android.internal.util.ScreenshotHelper
@@ -45,10 +47,39 @@ class QuickPanelActivity : ComponentActivity() {
     private var returnDisplayId = Display.INVALID_DISPLAY
     private var closing = false
 
+    /**
+     * Turning the other screen on (Screens) starts its home, which takes the focus: the panel
+     * takes it back, so B and the controller still reach it.
+     */
+    private val displayListener =
+        object : DisplayManager.DisplayListener {
+            override fun onDisplayAdded(displayId: Int) {
+                handler.removeCallbacks(refocus)
+                handler.postDelayed(refocus, REFOCUS_DELAY_MS)
+            }
+
+            override fun onDisplayRemoved(displayId: Int) {}
+
+            override fun onDisplayChanged(displayId: Int) {}
+        }
+
+    private val refocus = Runnable {
+        if (!closing) display?.displayId?.let(::focusTopTask)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         returnDisplayId = intent.getIntExtra(EXTRA_RETURN_DISPLAY, Display.INVALID_DISPLAY)
+        // With predictive back, onBackPressed isn't called: the system would just finish the
+        // panel and leave the focus here.
+        onBackPressedDispatcher.addCallback(
+            this,
+            object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() = close()
+            },
+        )
+        getSystemService(DisplayManager::class.java)?.registerDisplayListener(displayListener, handler)
         val here = Screens.screenOf(this, display)
         setContent {
             ThorTheme {
@@ -66,6 +97,12 @@ class QuickPanelActivity : ComponentActivity() {
         }
     }
 
+    override fun onDestroy() {
+        getSystemService(DisplayManager::class.java)?.unregisterDisplayListener(displayListener)
+        handler.removeCallbacks(refocus)
+        super.onDestroy()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         // Another AYN press while the panel is open.
@@ -80,25 +117,26 @@ class QuickPanelActivity : ComponentActivity() {
         return super.dispatchKeyEvent(event)
     }
 
-    @Deprecated("Back closes the panel and gives focus back")
-    override fun onBackPressed() {
-        close()
-    }
-
-    /** Finishes and gives the focus back to [focusDisplayId] (the previous one by default). */
+    /**
+     * Finishes and gives the focus back to [focusDisplayId] (the previous one by default), also
+     * when that is the panel's own display: the other screen may have taken it meanwhile.
+     */
     private fun close(focusDisplayId: Int = returnDisplayId) {
         if (closing) return
         closing = true
+        handler.removeCallbacks(refocus)
+        // finish() is synchronous in the system: the panel is no longer the top task after it.
         finish()
-        val here = display?.displayId ?: Display.INVALID_DISPLAY
-        if (focusDisplayId != Display.INVALID_DISPLAY && focusDisplayId != here) {
-            try {
-                ActivityTaskManager.getService().focusTopTask(focusDisplayId)
-            } catch (e: RemoteException) {
-                Log.w(TAG, "Can't give the focus back", e)
-            } catch (e: RuntimeException) {
-                Log.w(TAG, "Can't give the focus back", e)
-            }
+        if (focusDisplayId != Display.INVALID_DISPLAY) focusTopTask(focusDisplayId)
+    }
+
+    private fun focusTopTask(displayId: Int) {
+        try {
+            ActivityTaskManager.getService().focusTopTask(displayId)
+        } catch (e: RemoteException) {
+            Log.w(TAG, "Can't move the focus", e)
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Can't move the focus", e)
         }
     }
 
@@ -208,5 +246,8 @@ class QuickPanelActivity : ComponentActivity() {
         private const val SCREENSHOT_DELAY_MS = 350L
 
         private const val ICON_SIZE_DP = 40
+
+        /** Long enough for the other screen's home to start. */
+        private const val REFOCUS_DELAY_MS = 800L
     }
 }
