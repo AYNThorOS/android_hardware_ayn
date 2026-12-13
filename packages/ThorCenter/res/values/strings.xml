@@ -388,7 +388,7 @@
     <string name="qp_keyboard">Keyboard</string>
     <string name="qp_keyboard_bottom">On bottom screen</string>
     <string name="qp_keyboard_app">With the app</string>
-    <string name="qp_keyboard_off">Bottom screen is off</string>
+    <string name="qp_keyboard_off">Screen off</string>
     <string name="qp_landscape">Landscape</string>
     <string name="qp_landscape_forced">Forced</string>
     <string name="qp_landscape_app">App decides</string>

@@ -45,6 +45,9 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
@@ -304,7 +307,18 @@ private fun PanelContent(
 
     val firstTile = remember { FocusRequester() }
     val hasTiles = tiles.isNotEmpty()
-    LaunchedEffect(hasTiles) { if (hasTiles) runCatching { firstTile.requestFocus() } }
+    // Buttons can't take focus in touch mode: the first D-pad press leaves it and focuses the
+    // first button (Move), so the panel moves the focus to the first tile at that moment. A
+    // request before the window has focus is dropped, so that is waited for too.
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
+    val inputMode = LocalInputModeManager.current.inputMode
+    var focusedOnce by remember { mutableStateOf(false) }
+    LaunchedEffect(hasTiles, windowFocused, inputMode) {
+        if (hasTiles && windowFocused && inputMode == InputMode.Keyboard && !focusedOnce) {
+            focusedOnce = true
+            runCatching { firstTile.requestFocus() }
+        }
+    }
 
     Column(
         modifier =
@@ -463,6 +477,7 @@ private fun AppRow(
                 text = app?.label ?: stringResource(R.string.qp_nothing_open),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
