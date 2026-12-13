@@ -76,6 +76,8 @@ fun DisplaysPane() {
     val state by vm.state.collectAsStateWithLifecycle()
     val screenMode by vm.screenMode.collectAsStateWithLifecycle()
     val displayGeneration by vm.displayGeneration.collectAsStateWithLifecycle()
+    val keyboardOnBottom by vm.keyboardOnBottom.collectAsStateWithLifecycle()
+    val forceLandscape by vm.forceLandscape.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val here = currentScreen()
 
@@ -127,7 +129,8 @@ fun DisplaysPane() {
         val count =
             (if (showRefresh) 1 else 0) +
                 (if (showBottomRefresh) 1 else 0) +
-                (if (state.dual) 1 else 0) +
+                (if (state.dual) 2 else 0) +
+                1 +
                 (if (hasLiveDisplay) 1 else 0)
         var index = 0
         RowGroup {
@@ -185,10 +188,28 @@ fun DisplaysPane() {
                 ControllerFocusRow(
                     value = state.controllerFocus,
                     onChange = vm::setControllerFocus,
-                    first = index++ == 0,
-                    last = index == count,
+                    shape = ThorShapes.vertical(index++, count),
+                )
+                SwitchRow(
+                    title = stringResource(R.string.keyboard_bottom_title),
+                    summary =
+                        stringResource(
+                            if (bottomOn) R.string.keyboard_bottom_summary
+                            else R.string.keyboard_bottom_summary_off
+                        ),
+                    checked = keyboardOnBottom && bottomOn,
+                    onCheckedChange = vm::setKeyboardOnBottom,
+                    enabled = bottomOn,
+                    shape = ThorShapes.vertical(index++, count),
                 )
             }
+            SwitchRow(
+                title = stringResource(R.string.force_landscape_title),
+                summary = stringResource(R.string.force_landscape_summary),
+                checked = forceLandscape,
+                onCheckedChange = vm::setForceLandscape,
+                shape = ThorShapes.vertical(index++, count),
+            )
             if (hasLiveDisplay) {
                 LinkRow(
                     title = stringResource(R.string.livedisplay_title),
@@ -408,35 +429,21 @@ private fun BottomRefreshRow(
 }
 
 @Composable
-private fun ControllerFocusRow(
-    value: String,
-    onChange: (String) -> Unit,
-    first: Boolean,
-    last: Boolean,
-) {
-    val follows = value == ControllerFocus.FREE
-    SwitchRow(
-        title = stringResource(R.string.controller_focus_title),
-        summary = stringResource(R.string.controller_focus_summary),
-        checked = follows,
-        onCheckedChange = { on -> onChange(if (on) ControllerFocus.FREE else ControllerFocus.TOP) },
-        shape = groupShape(first = first, last = last && follows),
-    )
-    if (!follows) {
-        ControlRow(
-            title = stringResource(R.string.controller_screen_title),
-            summary = null,
-            shape = groupShape(first = false, last = last),
-        ) {
-            SegmentedChoice(
-                options =
-                    listOf(
-                        Choice(ControllerFocus.TOP, stringResource(R.string.screen_top)),
-                        Choice(ControllerFocus.BOTTOM, stringResource(R.string.screen_bottom)),
-                    ),
-                selected = value,
-                onSelect = onChange,
-            )
-        }
+private fun ControllerFocusRow(value: String, onChange: (String) -> Unit, shape: Shape) {
+    ControlRow(
+        title = stringResource(R.string.controller_input_title),
+        summary = stringResource(R.string.controller_input_summary),
+        shape = shape,
+    ) {
+        SegmentedChoice(
+            options =
+                listOf(
+                    Choice(ControllerFocus.FREE, stringResource(R.string.controller_follows_focus)),
+                    Choice(ControllerFocus.TOP, stringResource(R.string.controller_top)),
+                    Choice(ControllerFocus.BOTTOM, stringResource(R.string.controller_bottom)),
+                ),
+            selected = value,
+            onSelect = onChange,
+        )
     }
 }

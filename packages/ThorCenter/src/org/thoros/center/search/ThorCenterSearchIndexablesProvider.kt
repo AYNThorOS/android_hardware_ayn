@@ -145,8 +145,15 @@ class ThorCenterSearchIndexablesProvider : SearchIndexablesProvider() {
                 Entry("displays_refresh", R.string.refresh_title, R.string.pane_displays),
                 Entry(
                     "displays_controller_focus",
-                    R.string.controller_focus_title,
+                    R.string.controller_input_title,
                     R.string.pane_displays,
+                ),
+                Entry("displays_keyboard", R.string.keyboard_bottom_title, R.string.pane_displays),
+                Entry(
+                    "displays_force_landscape",
+                    R.string.force_landscape_title,
+                    R.string.pane_displays,
+                    R.string.search_keywords_landscape,
                 ),
                 Entry("controls_layout", R.string.layout_title, R.string.pane_controls),
                 Entry("controls_trigger_mode", R.string.trigger_mode_title, R.string.pane_controls),
@@ -195,6 +202,7 @@ class ThorCenterSearchIndexablesProvider : SearchIndexablesProvider() {
                 "controls_ignore",
             )
         val KEYS_LIGHTING = listOf("lighting_master", "lighting_battery", "lighting_notifications")
-        val KEYS_DUAL_SCREEN = listOf("displays_screens", "displays_controller_focus")
+        val KEYS_DUAL_SCREEN =
+            listOf("displays_screens", "displays_controller_focus", "displays_keyboard")
     }
 }
