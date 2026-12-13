@@ -11,6 +11,7 @@ import android.hardware.display.DisplayManager
 import android.hardware.input.InputManager
 import android.util.Log
 import android.view.Display
+import android.view.InputDevice
 import org.thoros.center.R
 
 enum class Screen {
@@ -80,14 +81,35 @@ object ControllerFocus {
     private const val PREFS = "thor_center"
     private const val KEY = "controller_display"
 
+    private const val CONTROLLER_VENDOR_ID = 0x045e
+    private const val CONTROLLER_PRODUCT_ID = 0x028e
+
     const val FREE = "free"
     const val TOP = "top"
     const val BOTTOM = "bottom"
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    private fun descriptor(context: Context) =
-        context.getString(R.string.config_controller_descriptor)
+    /**
+     * The built-in controller's input descriptor: looked up among the connected devices, so a
+     * driver change can't silently break the association, else the configured one (the device
+     * may not be there yet at boot, while its MCU firmware updates).
+     */
+    private fun descriptor(context: Context): String {
+        val inputManager = context.getSystemService(InputManager::class.java)
+        inputManager?.inputDeviceIds?.forEach { id ->
+            val device = inputManager.getInputDevice(id) ?: return@forEach
+            if (
+                !device.isExternal &&
+                    device.vendorId == CONTROLLER_VENDOR_ID &&
+                    device.productId == CONTROLLER_PRODUCT_ID &&
+                    device.supportsSource(InputDevice.SOURCE_GAMEPAD)
+            ) {
+                return device.descriptor
+            }
+        }
+        return context.getString(R.string.config_controller_descriptor)
+    }
 
     fun get(context: Context): String = prefs(context).getString(KEY, FREE) ?: FREE
 
