@@ -12,6 +12,7 @@ import android.content.ActivityNotFoundException;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
+import android.hardware.display.DisplayManager;
 import android.hardware.input.InputManager;
 import android.os.Handler;
 import android.os.Looper;
@@ -43,8 +44,8 @@ import com.android.internal.util.ScreenshotRequest;
  * message.
  *
  * <ul>
- *   <li>Short press: opens Thor Center on the display the event came from (the focused display
- *       when the event has none).
+ *   <li>Short press: opens the quick panel on the bottom screen (on the event's display when the
+ *       bottom screen is off), or Thor Center on the event's display, see {@link #PRESS}.
  *   <li>Long press and double press: configurable, see {@link #ACTION_NONE} and friends.
  * </ul>
  *
@@ -57,6 +58,7 @@ public class KeyHandler implements DeviceKeyHandler {
     private static final int KEYCODE_AYN = KeyEvent.KEYCODE_F24;
 
     private static final String SCREEN_MODE = "thoros_screen_mode";
+    private static final String PRESS = "thoros_ayn_button_press";
     private static final String LONG_PRESS = "thoros_ayn_button_long_press";
     private static final String DOUBLE_PRESS = "thoros_ayn_button_double_press";
 
@@ -65,6 +67,9 @@ public class KeyHandler implements DeviceKeyHandler {
     private static final int ACTION_SWITCH_SCREENS = 2;
     private static final int ACTION_RECENTS = 3;
 
+    private static final int PRESS_QUICK_PANEL = 0;
+    private static final int PRESS_THOR_CENTER = 1;
+
     private static final int LONG_PRESS_DEFAULT = ACTION_SCREENSHOT;
     private static final int DOUBLE_PRESS_DEFAULT = ACTION_NONE;
 
@@ -72,6 +77,9 @@ public class KeyHandler implements DeviceKeyHandler {
 
     private static final String THOR_CENTER_PACKAGE = "org.thoros.center";
     private static final String THOR_CENTER_ACTIVITY = "org.thoros.center.MainActivity";
+    private static final String QUICK_PANEL_ACTIVITY =
+            "org.thoros.center.quickpanel.QuickPanelActivity";
+    private static final String EXTRA_RETURN_DISPLAY = "org.thoros.center.extra.RETURN_DISPLAY";
 
     private static final int MSG_KEY_DOWN = 1;
     private static final int MSG_KEY_UP = 2;
@@ -91,6 +99,7 @@ public class KeyHandler implements DeviceKeyHandler {
     private KeyguardManager mKeyguardManager;
     private PowerManager mPowerManager;
     private ScreenshotHelper mScreenshotHelper;
+    private DisplayManager mDisplayManager;
 
     public KeyHandler(Context context) {
         mContext = context;
@@ -134,7 +143,7 @@ public class KeyHandler implements DeviceKeyHandler {
                     perform(getAction(LONG_PRESS, LONG_PRESS_DEFAULT));
                     break;
                 case MSG_SINGLE_PRESS:
-                    openThorCenter();
+                    onPress();
                     break;
             }
         }
@@ -163,7 +172,7 @@ public class KeyHandler implements DeviceKeyHandler {
             // Wait to see whether a second press follows.
             mHandler.sendEmptyMessageDelayed(MSG_SINGLE_PRESS, mDoubleTapTimeout);
         } else {
-            openThorCenter();
+            onPress();
         }
     }
 
@@ -222,10 +231,71 @@ public class KeyHandler implements DeviceKeyHandler {
         }
     }
 
-    private void openThorCenter() {
+    private void onPress() {
         if (!canAct()) {
             return;
         }
+        if (getAction(PRESS, PRESS_QUICK_PANEL) == PRESS_THOR_CENTER) {
+            openThorCenter();
+        } else {
+            openQuickPanel();
+        }
+    }
+
+    /**
+     * Opens the quick panel on the bottom screen, so the app on the top one keeps running in
+     * view, or on the event's display when the bottom screen is off. A press while it is open
+     * closes it (singleInstance: the activity gets a new intent).
+     */
+    private void openQuickPanel() {
+        int focusedDisplayId = Display.INVALID_DISPLAY;
+        try {
+            final ActivityTaskManager.RootTaskInfo info =
+                    ActivityTaskManager.getService().getFocusedRootTaskInfo();
+            if (info != null) {
+                focusedDisplayId = info.displayId;
+            }
+        } catch (RemoteException e) {
+            Log.w(TAG, "Can't get the focused display", e);
+        }
+        int displayId = secondaryInternalDisplay();
+        if (displayId == Display.INVALID_DISPLAY) {
+            displayId = targetDisplayId();
+        }
+        final Intent intent = new Intent(Intent.ACTION_MAIN)
+                .setClassName(THOR_CENTER_PACKAGE, QUICK_PANEL_ACTIVITY)
+                .putExtra(EXTRA_RETURN_DISPLAY, focusedDisplayId)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        final ActivityOptions options = ActivityOptions.makeBasic();
+        if (displayId != Display.INVALID_DISPLAY) {
+            options.setLaunchDisplayId(displayId);
+        }
+        try {
+            mContext.startActivityAsUser(intent, options.toBundle(), UserHandle.CURRENT);
+        } catch (ActivityNotFoundException e) {
+            Log.e(TAG, "The quick panel is not installed", e);
+            openThorCenter();
+        }
+    }
+
+    /** The bottom screen: the built-in display that isn't the default one, if it is on. */
+    private int secondaryInternalDisplay() {
+        if (mDisplayManager == null) {
+            mDisplayManager = mContext.getSystemService(DisplayManager.class);
+        }
+        if (mDisplayManager == null) {
+            return Display.INVALID_DISPLAY;
+        }
+        for (Display display : mDisplayManager.getDisplays()) {
+            if (display.getDisplayId() != Display.DEFAULT_DISPLAY
+                    && display.getType() == Display.TYPE_INTERNAL) {
+                return display.getDisplayId();
+            }
+        }
+        return Display.INVALID_DISPLAY;
+    }
+
+    private void openThorCenter() {
         final Intent intent = new Intent(Intent.ACTION_MAIN)
                 .setClassName(THOR_CENTER_PACKAGE, THOR_CENTER_ACTIVITY)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);

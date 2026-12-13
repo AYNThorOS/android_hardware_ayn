@@ -192,10 +192,14 @@
     <string name="rumble_full">Full</string>
     <string name="buttons_title">Buttons</string>
     <string name="ayn_button_title">AYN button</string>
-    <string name="ayn_button_press">Press: open Thor Center</string>
+    <string name="ayn_button_press_panel">Press: quick panel</string>
+    <string name="ayn_button_press_center">Press: Thor Center</string>
     <string name="ayn_button_hold">Hold: <xliff:g id="action">%1$s</xliff:g></string>
     <string name="ayn_button_double">Double press: <xliff:g id="action">%1$s</xliff:g></string>
-    <string name="ayn_button_dialog_press">A short press opens Thor Center on the screen you\'re using. Choose what holding or double pressing the button does.</string>
+    <string name="ayn_button_dialog_press">The quick panel opens on the bottom screen, so the game keeps the top one. Thor Center opens on the screen you\'re using.</string>
+    <string name="ayn_button_press_title">Press</string>
+    <string name="ayn_press_quick_panel">Open the quick panel</string>
+    <string name="ayn_press_thor_center">Open Thor Center</string>
     <string name="ayn_button_hold_title">Hold</string>
     <string name="ayn_button_double_title">Double press</string>
     <string name="ayn_action_none">Nothing</string>
@@ -363,4 +367,36 @@
     <string name="calibration_notification_channel">Controls</string>
     <string name="calibration_notification_title">Calibrate your controls</string>
     <string name="calibration_notification_text">The sticks and triggers of this device aren\'t calibrated yet.</string>
+
+    <!-- Quick panel (AYN button) -->
+    <string name="quick_panel_title">Quick panel</string>
+    <string name="qp_on_top_screen">On the top screen</string>
+    <string name="qp_on_bottom_screen">On the bottom screen</string>
+    <string name="qp_nothing_open">Nothing open on the top screen</string>
+    <string name="qp_move">Move</string>
+    <string name="qp_move_to_bottom">Move to the bottom screen</string>
+    <string name="qp_move_to_top">Move to the top screen</string>
+    <string name="qp_screenshot">Screenshot</string>
+    <string name="qp_screenshot_description">Take a screenshot</string>
+    <string name="qp_thor_center">Thor Center</string>
+    <string name="qp_thor_center_description">Open Thor Center</string>
+    <string name="qp_screens">Screens</string>
+    <string name="qp_screens_both">Both</string>
+    <string name="qp_top_screen">Top screen</string>
+    <string name="qp_bottom_screen">Bottom screen</string>
+    <string name="qp_controller">Controller</string>
+    <string name="qp_keyboard">Keyboard</string>
+    <string name="qp_keyboard_bottom">On bottom screen</string>
+    <string name="qp_keyboard_app">With the app</string>
+    <string name="qp_keyboard_off">Bottom screen is off</string>
+    <string name="qp_landscape">Landscape</string>
+    <string name="qp_landscape_forced">Forced</string>
+    <string name="qp_landscape_app">App decides</string>
+    <string name="qp_profile">Profile</string>
+    <string name="qp_fan">Fan</string>
+    <string name="qp_lights">Stick lights</string>
+    <string name="qp_on">On</string>
+    <string name="qp_off">Off</string>
+    <string name="qp_close_hint">B or the AYN button closes this panel</string>
+    <string name="qp_percent">%1$d%%</string>
 </resources>

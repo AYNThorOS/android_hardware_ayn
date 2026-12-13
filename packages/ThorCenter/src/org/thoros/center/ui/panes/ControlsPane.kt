@@ -217,7 +217,13 @@ fun ControlsPane() {
         val buttonRows = mutableListOf<LinkSpec>()
         val aynParts =
             mutableListOf(
-                res.getString(R.string.ayn_button_press),
+                res.getString(
+                    if (state.aynPress == ThorSettings.AYN_PRESS_THOR_CENTER) {
+                        R.string.ayn_button_press_center
+                    } else {
+                        R.string.ayn_button_press_panel
+                    }
+                ),
                 res.getString(
                     R.string.ayn_button_hold,
                     res.getString(Labels.aynAction(state.aynLongPress)),
@@ -319,6 +325,7 @@ fun ControlsPane() {
     when (dialog) {
         ControlsDialog.AYN_BUTTON ->
             AynButtonDialog(
+                press = state.aynPress,
                 longPress = state.aynLongPress,
                 doublePress = state.aynDoublePress,
                 onChange = vm::setAynAction,
@@ -371,6 +378,7 @@ private fun DiagnosticsDialog(text: String?, onDismiss: () -> Unit) {
 
 @Composable
 private fun AynButtonDialog(
+    press: Int,
     longPress: Int,
     doublePress: Int,
     onChange: (String, Int) -> Unit,
@@ -382,6 +390,18 @@ private fun AynButtonDialog(
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Text(stringResource(R.string.ayn_button_dialog_press))
+                DialogHeading(stringResource(R.string.ayn_button_press_title))
+                Column(modifier = Modifier.selectableGroup()) {
+                    listOf(
+                            ThorSettings.AYN_PRESS_QUICK_PANEL to R.string.ayn_press_quick_panel,
+                            ThorSettings.AYN_PRESS_THOR_CENTER to R.string.ayn_press_thor_center,
+                        )
+                        .forEach { (value, label) ->
+                            RadioOption(stringResource(label), value == press) {
+                                onChange(ThorSettings.AYN_BUTTON_PRESS, value)
+                            }
+                        }
+                }
                 DialogHeading(stringResource(R.string.ayn_button_hold_title))
                 Column(modifier = Modifier.selectableGroup()) {
                     ThorSettings.AYN_ACTIONS.forEach { action ->
