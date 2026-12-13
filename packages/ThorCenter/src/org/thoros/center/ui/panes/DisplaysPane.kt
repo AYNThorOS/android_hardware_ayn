@@ -25,6 +25,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,6 +54,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlin.math.roundToInt
 import org.thoros.center.R
 import org.thoros.center.ThorSettings
+import org.thoros.center.displays.AppScreens
 import org.thoros.center.displays.ControllerFocus
 import org.thoros.center.displays.Screen
 import org.thoros.center.ui.components.Choice
@@ -80,8 +85,21 @@ fun DisplaysPane() {
     val forceLandscape by vm.forceLandscape.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val here = currentScreen()
+    val cr = context.contentResolver
+    val smartFocus by
+        remember { ThorSettings.intFlow(cr, ThorSettings.SMART_FOCUS, 1) }
+            .collectAsStateWithLifecycle(1)
+    val appScreens by
+        remember { AppScreens.flow(cr) }.collectAsStateWithLifecycle(emptyMap())
+    var showAppScreens by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(displayGeneration, screenMode) { vm.refresh() }
+
+    BackHandler(enabled = showAppScreens) { showAppScreens = false }
+    if (showAppScreens) {
+        AppScreensList(appScreens)
+        return
+    }
 
     PaneScaffold {
         PaneHeader(title = stringResource(R.string.pane_displays))
@@ -129,7 +147,7 @@ fun DisplaysPane() {
         val count =
             (if (showRefresh) 1 else 0) +
                 (if (showBottomRefresh) 1 else 0) +
-                (if (state.dual) 2 else 0) +
+                (if (state.dual) 4 else 0) +
                 1 +
                 (if (hasLiveDisplay) 1 else 0)
         var index = 0
@@ -201,6 +219,30 @@ fun DisplaysPane() {
                     onCheckedChange = vm::setKeyboardOnBottom,
                     enabled = bottomOn,
                     shape = ThorShapes.vertical(index++, count),
+                )
+                SwitchRow(
+                    title = stringResource(R.string.smart_focus_title),
+                    summary = stringResource(R.string.smart_focus_summary),
+                    checked = smartFocus != 0,
+                    onCheckedChange = {
+                        ThorSettings.putInt(cr, ThorSettings.SMART_FOCUS, if (it) 1 else 0)
+                    },
+                    shape = ThorShapes.vertical(index++, count),
+                )
+                LinkRow(
+                    title = stringResource(R.string.app_screens_title),
+                    summary =
+                        if (appScreens.isEmpty()) {
+                            stringResource(R.string.app_screens_summary_none)
+                        } else {
+                            context.resources.getQuantityString(
+                                R.plurals.app_screens_summary,
+                                appScreens.size,
+                                appScreens.size,
+                            )
+                        },
+                    shape = ThorShapes.vertical(index++, count),
+                    onClick = { showAppScreens = true },
                 )
             }
             SwitchRow(

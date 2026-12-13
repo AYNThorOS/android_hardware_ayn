@@ -17,6 +17,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -48,6 +49,7 @@ private class LinkSpec(val title: String, val summary: String, val onClick: () -
 
 private enum class ControlsDialog {
     AYN_BUTTON,
+    AYN_SHORTCUTS,
     IGNORE,
     DIAGNOSTICS,
 }
@@ -80,6 +82,9 @@ fun ControlsPane() {
     val context = LocalContext.current
     val res = context.resources
     var dialog by rememberSaveable { mutableStateOf<ControlsDialog?>(null) }
+    val chordsEnabled by
+        remember { ThorSettings.intFlow(context.contentResolver, ThorSettings.AYN_CHORDS_ENABLED, 1) }
+            .collectAsStateWithLifecycle(1)
 
     LifecycleResumeEffect(Unit) {
         vm.refresh()
@@ -240,6 +245,16 @@ fun ControlsPane() {
             LinkSpec(res.getString(R.string.ayn_button_title), joinSummary(res, aynParts)) {
                 dialog = ControlsDialog.AYN_BUTTON
             }
+        buttonRows +=
+            LinkSpec(
+                res.getString(R.string.ayn_shortcuts_title),
+                res.getString(
+                    if (chordsEnabled != 0) R.string.ayn_shortcuts_summary_on
+                    else R.string.ayn_shortcuts_summary_off
+                ),
+            ) {
+                dialog = ControlsDialog.AYN_SHORTCUTS
+            }
         if (gamepad) {
             buttonRows +=
                 LinkSpec(
@@ -331,6 +346,8 @@ fun ControlsPane() {
                 onChange = vm::setAynAction,
                 onDismiss = { dialog = null },
             )
+        ControlsDialog.AYN_SHORTCUTS ->
+            AynShortcutsDialog(layout = state.layout, onDismiss = { dialog = null })
         ControlsDialog.IGNORE ->
             ChoiceDialog(
                 title = stringResource(R.string.ignore_title),

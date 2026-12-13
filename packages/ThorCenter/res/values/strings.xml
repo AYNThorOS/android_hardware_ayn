@@ -399,4 +399,118 @@
     <string name="qp_off">Off</string>
     <string name="qp_close_hint">B or the AYN button closes this panel</string>
     <string name="qp_percent">%1$d%%</string>
+
+    <!-- Games pane (per-game profiles) -->
+    <string name="pane_games">Games</string>
+    <string name="games_active">Active: %1$s</string>
+    <string name="games_active_short">Active</string>
+    <string name="games_add">Add a game</string>
+    <string name="games_empty">No games yet. Add one and choose what changes when it\'s in front.</string>
+    <string name="games_footer">These apply when the game is in front and go back to your usual settings when you leave it.</string>
+    <string name="games_not_installed">Not installed</string>
+    <string name="games_changes_nothing">Changes nothing yet</string>
+    <string name="games_dont_change">Don\'t change</string>
+    <string name="games_performance">Performance profile</string>
+    <string name="games_fan">Fan</string>
+    <string name="games_controller">Controller input</string>
+    <string name="games_screens">Screens</string>
+    <string name="games_screens_both">Both</string>
+    <string name="games_screens_top">Top only</string>
+    <string name="games_screens_bottom">Bottom only</string>
+    <string name="games_bottom_screen">Bottom screen</string>
+    <string name="games_blank_bottom">Blank while playing</string>
+    <string name="games_force_landscape">Force landscape</string>
+    <string name="games_stick_lights">Stick lights</string>
+    <string name="games_on">On</string>
+    <string name="games_off">Off</string>
+    <string name="games_summary_fan">%1$s fan</string>
+    <string name="games_summary_controller">Controller</string>
+    <string name="games_summary_landscape">Landscape</string>
+    <string name="games_summary_lights">Lights</string>
+    <string name="games_bottom_tools">Bottom screen tools</string>
+    <string name="games_mirror">Region mirror</string>
+    <string name="games_mirror_on">Shows part of the top screen</string>
+    <string name="games_mirror_off">Off</string>
+    <string name="games_mirror_remove">Stop mirroring for this game</string>
+    <string name="games_mapping">Touch mapping</string>
+    <string name="games_mapping_off">Off</string>
+    <plurals name="games_mapping_controls">
+        <item quantity="one">%1$d control</item>
+        <item quantity="other">%1$d controls</item>
+    </plurals>
+    <string name="games_tools_footer">Open the game on the top screen first: these show it on the bottom screen while you set them up.</string>
+    <string name="games_remove">Remove</string>
+    <string name="games_remove_title">Remove %1$s?</string>
+    <string name="games_remove_text">Its settings won\'t change when it\'s in front any more.</string>
+
+    <!-- App picker -->
+    <string name="apps_search">Search apps</string>
+    <string name="apps_loading">Loading apps…</string>
+
+    <!-- App screens -->
+    <string name="app_screens_title">App screens</string>
+    <string name="app_screens_summary_none">Apps that always open on one screen</string>
+    <plurals name="app_screens_summary">
+        <item quantity="one">%1$d app always opens on one screen</item>
+        <item quantity="other">%1$d apps always open on one screen</item>
+    </plurals>
+    <string name="app_screens_add">Add an app</string>
+    <string name="app_screens_empty">No apps yet. Add one to always open it on the top or bottom screen.</string>
+    <string name="app_screens_remove">Remove</string>
+    <string name="app_screens_footer">An app that asks for a screen itself still gets it.</string>
+
+    <!-- Smart focus -->
+    <string name="smart_focus_title">Keep the controller on the game</string>
+    <string name="smart_focus_summary">Touching the game\'s own window on the other screen doesn\'t take the controller away from it</string>
+
+    <!-- Region mirror -->
+    <string name="mirror_hint">Drag the box over what you want bigger. Corners resize it.</string>
+    <string name="mirror_every_time">Every time I play this</string>
+    <string name="mirror_show">Show</string>
+    <string name="mirror_edit">Edit region</string>
+    <string name="mirror_close">Close</string>
+    <string name="mirror_region_description">Region, %1$d%% by %2$d%% of the top screen</string>
+    <string name="mirror_viewer_description">Mirror of part of the top screen</string>
+
+    <!-- Touch mapper -->
+    <string name="mapper_hint">Press a button or move a stick to add it, then drag it into place</string>
+    <string name="mapper_full">%1$d of %1$d controls</string>
+    <string name="mapper_try">Try it</string>
+    <string name="mapper_stop">Stop</string>
+    <string name="mapper_trying">Mapping is on: tap Stop to edit again</string>
+    <string name="mapper_delete">Delete</string>
+    <string name="mapper_type_tap">Tap</string>
+    <string name="mapper_type_joystick">Joystick</string>
+    <string name="mapper_type_look">Look</string>
+    <string name="save">Save</string>
+
+    <!-- AYN button shortcuts -->
+    <string name="ayn_shortcuts_title">Button shortcuts</string>
+    <string name="ayn_shortcuts_summary_on">Hold AYN and press a button</string>
+    <string name="ayn_shortcuts_summary_off">Off</string>
+    <string name="ayn_shortcuts_switch">Use button shortcuts</string>
+    <string name="ayn_shortcuts_hint">Hold the AYN button and press one of these. The game doesn\'t get that press.</string>
+    <string name="ayn_shortcuts_button">AYN + %1$s</string>
+    <string name="ayn_shortcuts_reset">Reset to defaults</string>
+    <string name="ayn_action_swap_screens">Swap screens</string>
+    <string name="ayn_action_blank_bottom">Blank the bottom screen</string>
+    <string name="ayn_action_brightness_up">Brightness up</string>
+    <string name="ayn_action_brightness_down">Brightness down</string>
+    <string name="ayn_action_volume_up">Volume up</string>
+    <string name="ayn_action_volume_down">Volume down</string>
+    <string name="ayn_action_next_profile">Next performance profile</string>
+    <string name="ayn_action_previous_profile">Previous performance profile</string>
+    <string name="ayn_action_quick_panel">Quick panel</string>
+    <string name="toast_profile">Performance profile: %1$s</string>
+
+    <!-- Quick panel additions -->
+    <string name="qp_swap">Swap</string>
+    <string name="qp_swap_description">Swap the apps on the two screens</string>
+    <string name="qp_always_top">Always on top screen</string>
+    <string name="qp_always_bottom">Always on bottom screen</string>
+    <string name="qp_game_profile">Game profile</string>
+    <string name="qp_game_profile_add">Add game profile</string>
+    <string name="qp_blanked">Blanked</string>
+    <string name="qp_mirror">Mirror</string>
+    <string name="qp_touch_mapping">Touch mapping</string>
 </resources>

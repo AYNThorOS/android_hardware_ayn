@@ -118,6 +118,9 @@ object ControllerFocus {
         apply(context, value)
     }
 
+    /** Routes the controller to [value] until the next [set] or [restore], without saving it. */
+    fun applyTemporarily(context: Context, value: String) = apply(context, value)
+
     fun restore(context: Context) {
         if (Screens.isDualScreenDevice(context)) {
             apply(context, get(context))

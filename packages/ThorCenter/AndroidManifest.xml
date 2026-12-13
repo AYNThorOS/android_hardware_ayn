@@ -104,6 +104,38 @@
             android:taskAffinity="org.thoros.center.quickpanel"
             android:theme="@style/Theme.ThorCenter.QuickPanel" />
 
+        <!-- Region mirror: part of the top screen, enlarged on the bottom one. -->
+        <activity
+            android:name=".mirror.MirrorActivity"
+            android:configChanges="density|keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="@string/games_mirror"
+            android:launchMode="singleInstance"
+            android:resizeableActivity="true"
+            android:taskAffinity="org.thoros.center.mirror" />
+
+        <!-- Touch mapper editor, on the bottom screen over a mirror of the game. -->
+        <activity
+            android:name=".mapper.MapperActivity"
+            android:configChanges="density|keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="@string/games_mapping"
+            android:launchMode="singleInstance"
+            android:resizeableActivity="true"
+            android:taskAffinity="org.thoros.center.mapper" />
+
+        <!-- Applies a game's profile; sent by GameProfileSwitcher in system_server (same UID). -->
+        <receiver
+            android:name=".profiles.GameProfileReceiver"
+            android:exported="false" />
+
+        <!-- AYN shortcut actions sent by KeyHandler in system_server (same UID). -->
+        <receiver
+            android:name=".ActionReceiver"
+            android:exported="false" />
+
         <activity
             android:name=".joystick.CalibrationActivity"
             android:configChanges="density|keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize"

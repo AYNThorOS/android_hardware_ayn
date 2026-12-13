@@ -1,0 +1,134 @@
+/*
+ * SPDX-FileCopyrightText: The ThorOS Project
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+package org.thoros.center.ui.panes
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.thoros.center.R
+import org.thoros.center.displays.AppScreens
+import org.thoros.center.displays.Screen
+import org.thoros.center.ui.components.Choice
+import org.thoros.center.ui.components.FooterText
+import org.thoros.center.ui.components.MinRowHeight
+import org.thoros.center.ui.components.PaneHeader
+import org.thoros.center.ui.components.PillButton
+import org.thoros.center.ui.components.RowGroup
+import org.thoros.center.ui.components.ThorCard
+import org.thoros.center.ui.components.focusRing
+
+/** Apps that always open on one screen, in the Displays pane. */
+@Composable
+fun AppScreensList(screens: Map<String, Screen>) {
+    val context = LocalContext.current
+    val cr = context.contentResolver
+    val iconPx = (40 * context.resources.displayMetrics.density).toInt()
+    var picking by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<String?>(null) }
+    val entries by
+        produceState<Map<String, AppEntry?>>(emptyMap(), screens.keys) {
+            value =
+                withContext(Dispatchers.IO) {
+                    screens.keys.associateWith { Apps.entry(context, it, iconPx) }
+                }
+        }
+
+    PaneScaffold {
+        PaneHeader(title = stringResource(R.string.app_screens_title))
+        PillButton(stringResource(R.string.app_screens_add), { picking = true })
+        if (screens.isEmpty()) {
+            ThorCard { FooterText(stringResource(R.string.app_screens_empty)) }
+        } else {
+            RowGroup {
+                val keys = screens.keys.toList()
+                keys.forEachIndexed { i, pkg ->
+                    val entry = entries[pkg]
+                    val shape = groupShape(i == 0, i == keys.lastIndex)
+                    Row(
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .focusRing(shape)
+                                .clip(shape)
+                                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                                .clickable(role = Role.Button) { editing = pkg }
+                                .heightIn(min = MinRowHeight)
+                                .padding(horizontal = 20.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        AppIcon(entry?.icon)
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                entry?.label ?: pkg,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                stringResource(screenLabel(screens.getValue(pkg))),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        FooterText(stringResource(R.string.app_screens_footer))
+    }
+
+    if (picking) {
+        AppPickerDialog(
+            title = stringResource(R.string.app_screens_add),
+            exclude = screens.keys,
+            onPick = { app ->
+                AppScreens.set(cr, app.packageName, Screen.TOP)
+                editing = app.packageName
+            },
+            onDismiss = { picking = false },
+        )
+    }
+
+    editing?.let { pkg ->
+        // null = remove.
+        ChoiceDialog(
+            title = entries[pkg]?.label ?: pkg,
+            options =
+                listOf(
+                    Choice<Screen?>(Screen.TOP, stringResource(R.string.qp_top_screen)),
+                    Choice<Screen?>(Screen.BOTTOM, stringResource(R.string.qp_bottom_screen)),
+                    Choice<Screen?>(null, stringResource(R.string.app_screens_remove)),
+                ),
+            selected = screens[pkg],
+            onSelect = { AppScreens.set(cr, pkg, it) },
+            onDismiss = { editing = null },
+        )
+    }
+}
+
+private fun screenLabel(screen: Screen): Int =
+    if (screen == Screen.BOTTOM) R.string.qp_bottom_screen else R.string.qp_top_screen
