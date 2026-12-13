@@ -35,7 +35,7 @@ import org.thoros.center.ui.components.Choice
 import org.thoros.center.ui.components.GroupGap
 import org.thoros.center.ui.components.LinkRow
 import org.thoros.center.ui.components.PillButton
-import org.thoros.center.ui.components.SubPageHeader
+import org.thoros.center.ui.components.SubPage
 import org.thoros.center.ui.components.SwitchRow
 import org.thoros.center.ui.components.ThorShapes
 
@@ -66,7 +66,7 @@ object AynShortcuts {
 private val TwoColumnsMinWidth = 560.dp
 
 /**
- * The shortcuts page of the Controls pane: a switch for all of them, then one row per button
+ * The shortcuts page of the Controls tab: a switch for all of them, then one row per button
  * with its action, which a choice list edits. Two columns where there is room, so L1 sits next
  * to R1 as on the device.
  */
@@ -85,8 +85,11 @@ fun AynShortcutsPage(layout: String?, onBack: () -> Unit) {
     val on = enabled != 0
     val count = AynChords.BUTTONS.size
 
-    PaneScaffold {
-        SubPageHeader(title = stringResource(R.string.ayn_shortcuts_title), onBack = onBack)
+    SubPage(
+        title = stringResource(R.string.ayn_shortcuts_title),
+        onBack = onBack,
+        hints = pageHints(),
+    ) {
         SwitchRow(
             title = stringResource(R.string.ayn_shortcuts_switch),
             summary = stringResource(R.string.ayn_shortcuts_hint),
@@ -137,7 +140,6 @@ fun AynShortcutsPage(layout: String?, onBack: () -> Unit) {
         PillButton(
             text = stringResource(R.string.ayn_shortcuts_reset),
             onClick = { ThorSettings.putString(cr, ThorSettings.AYN_CHORDS, null) },
-            outlined = true,
         )
     }
 

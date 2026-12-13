@@ -6,84 +6,97 @@
 package org.thoros.center.quickpanel
 
 import android.graphics.Bitmap
+import android.text.format.DateFormat
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import java.util.Date
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.thoros.center.R
 import org.thoros.center.ThorSettings
+import org.thoros.center.battery.BatteryStats
 import org.thoros.center.displays.AppScreens
 import org.thoros.center.displays.ControllerFocus
 import org.thoros.center.displays.Screen
 import org.thoros.center.mirror.MirrorActivity
 import org.thoros.center.profiles.GameProfiles
 import org.thoros.center.ui.Labels
+import org.thoros.center.ui.ThorColors
+import org.thoros.center.ui.ThorType
 import org.thoros.center.ui.components.Choice
-import org.thoros.center.ui.components.DpadSlider
-import org.thoros.center.ui.components.MinTouch
+import org.thoros.center.ui.components.Hint
+import org.thoros.center.ui.components.HintBar
+import org.thoros.center.ui.components.HintHost
+import org.thoros.center.ui.components.HintSpec
+import org.thoros.center.ui.components.LocalHintHost
+import org.thoros.center.ui.components.PadButton
+import org.thoros.center.ui.components.PillButton
+import org.thoros.center.ui.components.PublishHints
 import org.thoros.center.ui.components.SegmentedChoice
 import org.thoros.center.ui.components.ThorShapes
+import org.thoros.center.ui.components.ThorSlider
+import org.thoros.center.ui.components.ToggleChip
+import org.thoros.center.ui.components.backHint
 import org.thoros.center.ui.components.focusRing
+import org.thoros.center.ui.components.selectHint
+import org.thoros.center.ui.panes.joinSummary
 import org.thoros.center.vm.CoolingViewModel
 import org.thoros.center.vm.DisplaysViewModel
 import org.thoros.center.vm.LightingViewModel
@@ -123,6 +136,8 @@ private class TileSpec(
     val on: Boolean,
     @DrawableRes val icon: Int,
     val enabled: Boolean = true,
+    /** A bottom screen tool: left out of the top screen sheet while the bottom screen is off. */
+    val needsBottom: Boolean = false,
     val onClick: () -> Unit,
 )
 
@@ -132,53 +147,85 @@ private val FAN_CYCLE = listOf(FanMode.AUTO, FanMode.QUIET, FanMode.BALANCED, Fa
  * The quick panel. [sheet]: drawn as a 620 dp sheet over a scrim (on the top screen, with the
  * bottom one off) instead of filling the screen.
  */
+/** Width of the quick panel sheet on the top screen (design: docked right). */
+private val SheetWidth = 400.dp
+
+/** How much L2 and R2 change the brightness per press. */
+private const val BRIGHTNESS_STEP = 5f
+
+/**
+ * The quick panel. On the bottom screen it fills the screen; with [sheet] (on the top screen,
+ * with the bottom one off) it is a 400 dp sheet docked right over a scrim, so the game shows
+ * beside it. The hint bar takes the place of the navigation bar in both.
+ */
 @Composable
 fun QuickPanel(
     sheet: Boolean,
     here: Screen,
     findApp: () -> PanelApp?,
     actions: PanelActions,
+    hints: HintHost,
     onClose: () -> Unit,
 ) {
-    if (sheet) {
-        Box(
-            modifier =
-                Modifier.fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.5f))
-                    // A tap outside the sheet closes it. Not a clickable: the scrim must not
-                    // take the D-pad focus.
-                    .pointerInput(onClose) { detectTapGestures { onClose() } },
-            contentAlignment = Alignment.Center,
-        ) {
+    CompositionLocalProvider(LocalHintHost provides hints) {
+        if (sheet) {
             Box(
                 modifier =
-                    Modifier.windowInsetsPadding(WindowInsets.safeDrawing)
-                        .padding(12.dp)
-                        .widthIn(max = 620.dp)
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(28.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainerLowest)
-                        // Taps on the sheet don't reach the scrim.
-                        .pointerInput(Unit) { detectTapGestures {} }
+                    Modifier.fillMaxSize()
+                        .background(ThorColors.Scrim)
+                        // A tap outside the sheet closes it. Not a clickable: the scrim must not
+                        // take the D-pad focus.
+                        .pointerInput(onClose) { detectTapGestures { onClose() } }
             ) {
-                PanelContent(here, findApp, actions)
+                Column(
+                    modifier =
+                        Modifier.align(Alignment.CenterEnd)
+                            .width(SheetWidth)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp))
+                            .background(ThorColors.Ground)
+                            // Taps on the sheet don't reach the scrim.
+                            .pointerInput(Unit) { detectTapGestures {} }
+                            .windowInsetsPadding(WindowInsets.safeDrawing)
+                ) {
+                    PanelContent(
+                        sheet = true,
+                        here = here,
+                        findApp = findApp,
+                        actions = actions,
+                        modifier = Modifier.weight(1f),
+                    )
+                    HintBar(hints)
+                }
             }
-        }
-    } else {
-        Box(
-            modifier =
-                Modifier.fillMaxSize()
-                    .background(MaterialTheme.colorScheme.surfaceContainerLowest)
-                    .windowInsetsPadding(WindowInsets.safeDrawing)
-        ) {
-            PanelContent(here, findApp, actions)
+        } else {
+            Column(
+                modifier =
+                    Modifier.fillMaxSize()
+                        .background(ThorColors.Ground)
+                        .windowInsetsPadding(WindowInsets.safeDrawing)
+            ) {
+                PanelContent(
+                    sheet = false,
+                    here = here,
+                    findApp = findApp,
+                    actions = actions,
+                    modifier = Modifier.weight(1f),
+                )
+                HintBar(hints)
+            }
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PanelContent(here: Screen, findApp: () -> PanelApp?, actions: PanelActions) {
+private fun PanelContent(
+    sheet: Boolean,
+    here: Screen,
+    findApp: () -> PanelApp?,
+    actions: PanelActions,
+    modifier: Modifier = Modifier,
+) {
     val displays: DisplaysViewModel = viewModel()
     val performance: PerformanceViewModel = viewModel()
     val cooling: CoolingViewModel = viewModel()
@@ -192,6 +239,7 @@ private fun PanelContent(here: Screen, findApp: () -> PanelApp?, actions: PanelA
     val perf by performance.state.collectAsStateWithLifecycle()
     val fan by cooling.state.collectAsStateWithLifecycle()
     val lights by lighting.state.collectAsStateWithLifecycle()
+    val fanLive by cooling.live.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val cr = context.contentResolver
     val bottomBlank by
@@ -307,6 +355,7 @@ private fun PanelContent(here: Screen, findApp: () -> PanelApp?, actions: PanelA
                     on = mirrorOpen,
                     icon = R.drawable.ic_qp_mirror,
                     enabled = mirrorEnabled,
+                    needsBottom = true,
                 ) {
                     actions.onMirror(topApp)
                 }
@@ -327,6 +376,7 @@ private fun PanelContent(here: Screen, findApp: () -> PanelApp?, actions: PanelA
                     on = mapped && mappingEnabled,
                     icon = R.drawable.ic_qp_touch,
                     enabled = mappingEnabled,
+                    needsBottom = true,
                 ) {
                     topApp?.let(actions.onMapping)
                 }
@@ -343,6 +393,7 @@ private fun PanelContent(here: Screen, findApp: () -> PanelApp?, actions: PanelA
                     value = stringResource(controller),
                     on = state.controllerFocus != ControllerFocus.FREE,
                     icon = R.drawable.ic_nav_controls,
+                    needsBottom = true,
                 ) {
                     displays.setControllerFocus(
                         when (state.controllerFocus) {
@@ -367,6 +418,7 @@ private fun PanelContent(here: Screen, findApp: () -> PanelApp?, actions: PanelA
                     on = keyboardOnBottom && bottomOn,
                     icon = R.drawable.ic_qp_keyboard,
                     enabled = bottomOn,
+                    needsBottom = true,
                 ) {
                     displays.setKeyboardOnBottom(!keyboardOnBottom)
                 }
@@ -401,10 +453,40 @@ private fun PanelContent(here: Screen, findApp: () -> PanelApp?, actions: PanelA
     }
 
     val firstTile = remember { FocusRequester() }
-    val hasTiles = tiles.isNotEmpty()
+    // The screen whose app the panel acts on: the other one, or this one when that is off.
+    val other = if (here == Screen.BOTTOM) Screen.TOP else Screen.BOTTOM
+    val otherOn = if (other == Screen.TOP) topOn else bottomOn && !blanked
+    val appScreen = if (otherOn) other else here
+    val canSwap = state.dual && bottomOn && !blanked
+    val current = app
+    val inGames = current != null && profiles.containsKey(current.packageName)
+
+    // The top screen sheet: the bottom screen tools can't be used with that screen off, so they
+    // are left out and a note says so. The game's settings take a tile there.
+    val hideBottomTools = sheet && (bottomOff || blanked) && state.dual
+    val shownTiles = buildList {
+        addAll(if (hideBottomTools) tiles.filterNot { it.needsBottom } else tiles)
+        if (sheet && current != null) {
+            add(
+                TileSpec(
+                    label = current.label,
+                    value =
+                        stringResource(
+                            if (inGames) R.string.qp_game_profile else R.string.qp_game_profile_add
+                        ),
+                    on = false,
+                    icon = R.drawable.ic_nav_games,
+                ) {
+                    actions.onGameProfile(current)
+                }
+            )
+        }
+    }
+    val hasTiles = shownTiles.isNotEmpty()
+
     // Buttons can't take focus in touch mode: the first D-pad press leaves it and focuses the
-    // first button (Screenshot), so the panel moves the focus to the first tile at that moment. A
-    // request before the window has focus is dropped, so that is waited for too.
+    // first button, so the panel moves the focus to the first tile at that moment. A request
+    // before the window has focus is dropped, so that is waited for too.
     val windowFocused = LocalWindowInfo.current.isWindowFocused
     val inputMode = LocalInputModeManager.current.inputMode
     var focusedOnce by remember { mutableStateOf(false) }
@@ -415,19 +497,78 @@ private fun PanelContent(here: Screen, findApp: () -> PanelApp?, actions: PanelA
         }
     }
 
-    // The screen whose app the panel acts on: the other one, or this one when that is off.
-    val other = if (here == Screen.BOTTOM) Screen.TOP else Screen.BOTTOM
-    val otherOn = if (other == Screen.TOP) topOn else bottomOn && !blanked
-    val appScreen = if (otherOn) other else here
-    val canSwap = state.dual && bottomOn && !blanked
+    // L2 and R2 change the brightness: of both screens when linked, else of the screen the app
+    // the panel acts on is on (the game's).
+    val brightnessScreen: Screen? =
+        when {
+            topOn && bottomOn && state.linked -> Screen.TOP
+            appScreen == Screen.TOP && topOn -> Screen.TOP
+            appScreen == Screen.BOTTOM && bottomOn -> Screen.BOTTOM
+            topOn -> Screen.TOP
+            bottomOn -> Screen.BOTTOM
+            else -> null
+        }
+    val brightnessHint =
+        brightnessScreen?.let { target ->
+            Hint(
+                listOf(PadButton.L2, PadButton.R2),
+                stringResource(R.string.hint_brightness),
+                repeat = true,
+            ) { button ->
+                val now = if (target == Screen.TOP) state.topBrightness else state.bottomBrightness
+                val step = if (button == PadButton.L2) -BRIGHTNESS_STEP else BRIGHTNESS_STEP
+                displays.setBrightness(target, (now + step).coerceIn(0f, 100f))
+            }
+        }
+    val screenshot =
+        Hint(listOf(PadButton.X), stringResource(R.string.qp_screenshot)) {
+            actions.onScreenshot(app)
+        }
+    val thorCenter =
+        Hint(listOf(PadButton.Y), stringResource(R.string.qp_thor_center)) {
+            actions.onOpenThorCenter()
+        }
+    val close = backHint(stringResource(R.string.hint_close))
+    val select = selectHint(stringResource(R.string.hint_select))
+    PublishHints(
+        HintSpec(
+            // The sheet is too narrow for the Brightness hint; L2 and R2 still work there.
+            left = if (!sheet) listOfNotNull(brightnessHint) else emptyList(),
+            right = listOf(screenshot, thorCenter, close, select),
+            keys = if (sheet) listOfNotNull(brightnessHint) else emptyList(),
+        )
+    )
 
     Column(
         modifier =
-            Modifier.fillMaxWidth()
+            modifier
+                .fillMaxWidth()
+                // Laid out to fit the bottom screen; scrolls only if a font scale needs it.
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(start = 12.dp, end = 12.dp, top = if (sheet) 12.dp else 4.dp, bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        val subtitle =
+            if (sheet) {
+                // The game hides the status bar: the sheet says the time, battery and heat.
+                val battery by
+                    produceState<Int?>(null) {
+                        value = withContext(Dispatchers.IO) { BatteryStats(context).read().level }
+                    }
+                val parts = buildList {
+                    add(DateFormat.getTimeFormat(context).format(Date()))
+                    battery?.let { add(stringResource(R.string.percent, it)) }
+                    fanLive?.let { add(stringResource(R.string.temperature_c, it.temperatureMilliC / 1000)) }
+                }
+                joinSummary(context.resources, parts)
+            } else {
+                app?.let {
+                    stringResource(
+                        if (it.screen == Screen.BOTTOM) R.string.qp_on_bottom_screen
+                        else R.string.qp_on_top_screen
+                    )
+                }
+            }
         AppHeader(
             app = app,
             emptyText =
@@ -435,22 +576,28 @@ private fun PanelContent(here: Screen, findApp: () -> PanelApp?, actions: PanelA
                     if (appScreen == Screen.BOTTOM) R.string.qp_nothing_open_bottom
                     else R.string.qp_nothing_open
                 ),
-            onScreenshot = { actions.onScreenshot(app) },
-            onOpenThorCenter = actions.onOpenThorCenter,
+            subtitle = subtitle,
+            temperature = if (sheet) null else fanLive?.let { it.temperatureMilliC / 1000 },
+            fanDuty = if (sheet) null else fanLive?.duty,
         )
 
-        // What can be done with that app. Wraps onto a second line when it doesn't fit.
-        val current = app
-        if (current != null || canSwap) {
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
+        // What can be done with that app, in one row (scrolls sideways if a translation is long).
+        val canMove = current != null && current.canMove
+        val canPin = current != null && state.dual
+        val gameChip = current != null && !sheet
+        if (canMove || canSwap || canPin || gameChip) {
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (current != null && current.canMove) {
-                    ActionButton(
-                        text = stringResource(R.string.qp_move),
-                        description =
+                    PillButton(
+                        text =
+                            stringResource(
+                                if (here == Screen.BOTTOM) R.string.qp_move_bottom
+                                else R.string.qp_move_top
+                            ),
+                        contentDescription =
                             stringResource(
                                 if (here == Screen.BOTTOM) R.string.qp_move_to_bottom
                                 else R.string.qp_move_to_top
@@ -458,54 +605,53 @@ private fun PanelContent(here: Screen, findApp: () -> PanelApp?, actions: PanelA
                         icon = R.drawable.ic_qp_move,
                         // The arrow points to the screen the app moves to: this one.
                         iconRotation = if (here == Screen.BOTTOM) 0f else 180f,
-                        container = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        small = true,
                         onClick = { actions.onMove(current) },
                     )
                 }
                 if (canSwap) {
-                    ActionButton(
+                    PillButton(
                         text = stringResource(R.string.qp_swap),
-                        description = stringResource(R.string.qp_swap_description),
+                        contentDescription = stringResource(R.string.qp_swap_description),
                         icon = R.drawable.ic_qp_swap,
-                        container = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        small = true,
                         onClick = actions.onSwap,
                     )
                 }
-                if (current != null) {
-                    if (state.dual) {
-                        val pinned = appScreens[current.packageName] == current.screen
-                        ToggleChip(
-                            text =
-                                stringResource(
-                                    if (current.screen == Screen.BOTTOM) R.string.qp_always_bottom
-                                    else R.string.qp_always_top
-                                ),
-                            icon = R.drawable.ic_qp_pin,
-                            selected = pinned,
-                            onClick = {
-                                AppScreens.set(
-                                    cr,
-                                    current.packageName,
-                                    if (pinned) null else current.screen,
-                                )
-                            },
-                        )
-                    }
+                if (current != null && state.dual) {
+                    val pinned = appScreens[current.packageName] == current.screen
+                    ToggleChip(
+                        text =
+                            stringResource(
+                                if (current.screen == Screen.BOTTOM) R.string.qp_always_bottom
+                                else R.string.qp_always_top
+                            ),
+                        icon = R.drawable.ic_qp_pin,
+                        selected = pinned,
+                        onClick = {
+                            AppScreens.set(
+                                cr,
+                                current.packageName,
+                                if (pinned) null else current.screen,
+                            )
+                        },
+                    )
+                }
+                if (current != null && !sheet) {
                     // Opens the app's page in Games, adding the app there first if needed.
-                    val inGames = profiles.containsKey(current.packageName)
-                    ActionButton(
+                    PillButton(
                         text =
                             stringResource(
                                 if (inGames) R.string.qp_game_profile
                                 else R.string.qp_game_profile_add
                             ),
-                        description =
+                        contentDescription =
                             stringResource(
                                 if (inGames) R.string.qp_game_profile_description
                                 else R.string.qp_game_profile_add_description
                             ),
                         icon = R.drawable.ic_nav_games,
-                        container = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        small = true,
                         onClick = { actions.onGameProfile(current) },
                     )
                 }
@@ -513,62 +659,71 @@ private fun PanelContent(here: Screen, findApp: () -> PanelApp?, actions: PanelA
         }
 
         if (state.dual) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                RowLabel(stringResource(R.string.qp_screens))
-                SegmentedChoice(
-                    options =
-                        listOf(
-                            Choice(
-                                ThorSettings.SCREEN_MODE_BOTH,
-                                stringResource(R.string.qp_screens_both),
-                            ),
-                            Choice(
-                                ThorSettings.SCREEN_MODE_TOP_ONLY,
-                                stringResource(R.string.screens_top_only),
-                            ),
-                            Choice(
-                                ThorSettings.SCREEN_MODE_BOTTOM_ONLY,
-                                stringResource(R.string.screens_bottom_only),
-                            ),
+            SegmentedChoice(
+                options =
+                    listOf(
+                        Choice(
+                            ThorSettings.SCREEN_MODE_BOTH,
+                            stringResource(R.string.qp_screens_both),
                         ),
-                    selected = screenMode,
-                    onSelect = displays::setScreenMode,
-                    fill = true,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-
-        if (topOn && bottomOn && state.linked) {
-            // Linked screens follow each other: one slider is enough.
-            BrightnessRow(
-                label = stringResource(R.string.qp_brightness),
-                value = state.topBrightness,
-                onValueChange = { displays.setBrightness(Screen.TOP, it) },
+                        Choice(
+                            ThorSettings.SCREEN_MODE_TOP_ONLY,
+                            stringResource(R.string.screens_top_only),
+                        ),
+                        Choice(
+                            ThorSettings.SCREEN_MODE_BOTTOM_ONLY,
+                            stringResource(R.string.screens_bottom_only),
+                        ),
+                    ),
+                selected = screenMode,
+                onSelect = displays::setScreenMode,
+                fill = true,
+                modifier = Modifier.fillMaxWidth(),
             )
-        } else {
-            if (topOn) {
-                BrightnessRow(
-                    label = stringResource(R.string.qp_top_screen),
-                    value = state.topBrightness,
-                    onValueChange = { displays.setBrightness(Screen.TOP, it) },
+        }
+
+        val linked = topOn && bottomOn && state.linked
+        if (linked || topOn != bottomOn) {
+            // Linked screens follow each other: one slider is enough.
+            val screen = if (topOn) Screen.TOP else Screen.BOTTOM
+            BrightnessSlider(
+                label = stringResource(R.string.qp_brightness),
+                value = if (screen == Screen.TOP) state.topBrightness else state.bottomBrightness,
+                onValueChange = { displays.setBrightness(screen, it) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        } else if (topOn && bottomOn) {
+            val top = stringResource(R.string.qp_top)
+            val bottom = stringResource(R.string.qp_bottom)
+            if (sheet) {
+                BrightnessSlider(top, state.topBrightness, { displays.setBrightness(Screen.TOP, it) })
+                BrightnessSlider(
+                    bottom,
+                    state.bottomBrightness,
+                    { displays.setBrightness(Screen.BOTTOM, it) },
                 )
-            }
-            if (bottomOn) {
-                BrightnessRow(
-                    label = stringResource(R.string.qp_bottom_screen),
-                    value = state.bottomBrightness,
-                    onValueChange = { displays.setBrightness(Screen.BOTTOM, it) },
-                )
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    BrightnessSlider(
+                        top,
+                        state.topBrightness,
+                        { displays.setBrightness(Screen.TOP, it) },
+                        Modifier.weight(1f),
+                    )
+                    BrightnessSlider(
+                        bottom,
+                        state.bottomBrightness,
+                        { displays.setBrightness(Screen.BOTTOM, it) },
+                        Modifier.weight(1f),
+                    )
+                }
             }
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            tiles.chunked(TILES_PER_ROW).forEachIndexed { row, chunk ->
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        val columns = if (sheet) 2 else 3
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            shownTiles.chunked(columns).forEachIndexed { row, chunk ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     chunk.forEachIndexed { column, tile ->
                         Tile(
                             tile,
@@ -582,240 +737,196 @@ private fun PanelContent(here: Screen, findApp: () -> PanelApp?, actions: PanelA
                                 ),
                         )
                     }
-                    repeat(TILES_PER_ROW - chunk.size) { Spacer(Modifier.weight(1f)) }
+                    repeat(columns - chunk.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }
 
-        Text(
-            text = stringResource(R.string.qp_close_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
-
-private const val TILES_PER_ROW = 3
-
-/** A chip that is on or off, such as "Always on top screen". */
-@Composable
-private fun ToggleChip(text: String, @DrawableRes icon: Int, selected: Boolean, onClick: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    val container = if (selected) scheme.primary else scheme.surfaceContainerHigh
-    val content = if (selected) scheme.onPrimary else scheme.onSurface
-    Row(
-        modifier =
-            Modifier.focusRing(ThorShapes.Pill)
-                .clip(ThorShapes.Pill)
-                .background(container)
-                .toggleable(value = selected, role = Role.Switch, onValueChange = { onClick() })
-                .heightIn(min = MinTouch)
-                .padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Icon(
-            painter = painterResource(if (selected) R.drawable.ic_check else icon),
-            contentDescription = null,
-            tint = content,
-            modifier = Modifier.size(18.dp),
-        )
-        Text(text = text, style = MaterialTheme.typography.labelLarge, color = content, maxLines = 1)
+        if (hideBottomTools) {
+            Text(
+                text = stringResource(R.string.qp_needs_bottom),
+                style = ThorType.Body,
+                color = ThorColors.InkMuted,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+        }
     }
 }
 
 @Composable
-private fun RowLabel(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.width(96.dp),
+private fun BrightnessSlider(
+    label: String,
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ThorSlider(
+        label = label,
+        value = value,
+        onValueChange = onValueChange,
+        valueText = stringResource(R.string.percent, value.toInt()),
+        valueRange = 0f..100f,
+        keyStep = BRIGHTNESS_STEP,
+        compact = true,
+        modifier = modifier,
     )
 }
 
-@Composable
-private fun BrightnessRow(label: String, value: Float, onValueChange: (Float) -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        RowLabel(label)
-        Box(modifier = Modifier.weight(1f)) {
-            DpadSlider(value = value, onValueChange = onValueChange, label = label)
-        }
-        Text(
-            text = stringResource(R.string.qp_percent, value.toInt()),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.End,
-            modifier = Modifier.width(40.dp),
-        )
-    }
-}
-
-/** The app the panel acts on, with the two actions that don't depend on it. */
+/**
+ * The app the panel acts on: its icon, its name and [subtitle], and on the bottom screen the
+ * [temperature] and the fan's [fanDuty] at the end.
+ */
 @Composable
 private fun AppHeader(
     app: PanelApp?,
     emptyText: String,
-    onScreenshot: () -> Unit,
-    onOpenThorCenter: () -> Unit,
+    subtitle: String?,
+    temperature: Int?,
+    fanDuty: Int?,
 ) {
     Row(
-        modifier =
-            Modifier.fillMaxWidth()
-                .clip(ThorShapes.Pill)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .heightIn(min = 56.dp)
-                .padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        val icon = app?.icon
-        if (icon != null) {
-            val image = remember(icon) { icon.asImageBitmap() }
-            Image(
-                bitmap = image,
-                contentDescription = null,
-                modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)),
-            )
-        }
-        Column(
-            modifier =
-                Modifier.weight(1f)
-                    .padding(start = if (icon != null) 0.dp else 10.dp)
-                    .semantics(mergeDescendants = true) {}
-        ) {
+        if (app != null) AppBadge(app)
+        Column(modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
             Text(
                 text = app?.label ?: emptyText,
-                style = MaterialTheme.typography.titleSmall,
+                style = ThorType.Row,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = ThorColors.Ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (app != null) {
+            if (subtitle != null) {
                 Text(
-                    text =
-                        stringResource(
-                            if (app.screen == Screen.BOTTOM) R.string.qp_on_bottom_screen
-                            else R.string.qp_on_top_screen
-                        ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = subtitle,
+                    style = ThorType.Label,
+                    color = ThorColors.InkMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
         }
-        ActionButton(
-            text = stringResource(R.string.qp_screenshot),
-            description = stringResource(R.string.qp_screenshot_description),
-            icon = R.drawable.ic_qp_screenshot,
-            onClick = onScreenshot,
-        )
-        ActionButton(
-            text = stringResource(R.string.qp_thor_center),
-            description = stringResource(R.string.qp_thor_center_description),
-            icon = R.drawable.ic_thor_center,
-            onClick = onOpenThorCenter,
-        )
+        if (temperature != null) {
+            HeaderStat(R.drawable.ic_temperature, stringResource(R.string.temperature_c, temperature))
+        }
+        if (fanDuty != null) {
+            HeaderStat(R.drawable.ic_nav_cooling, stringResource(R.string.percent, fanDuty))
+        }
     }
 }
 
-/** A pill button with an icon. [description] is what a screen reader says instead of [text]. */
 @Composable
-private fun ActionButton(
-    text: String,
-    description: String,
-    @DrawableRes icon: Int,
-    onClick: () -> Unit,
-    container: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
-    iconRotation: Float = 0f,
-) {
+private fun HeaderStat(@DrawableRes icon: Int, text: String) {
     Row(
-        modifier =
-            Modifier.focusRing(ThorShapes.Pill)
-                .clip(ThorShapes.Pill)
-                .background(container)
-                .clickable(role = Role.Button, onClick = onClick)
-                .semantics { contentDescription = description }
-                .heightIn(min = MinTouch)
-                .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Icon(
             painter = painterResource(icon),
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(18.dp).rotate(iconRotation),
+            tint = ThorColors.InkMuted,
+            modifier = Modifier.size(16.dp),
         )
         Text(
             text = text,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurface,
+            style = ThorType.BodyNumber.copy(fontSize = 14.sp),
+            color = ThorColors.Ink,
             maxLines = 1,
-            modifier = Modifier.clearAndSetSemantics {},
         )
     }
 }
 
+/** The app's icon, or its initials on teal when it has none. */
+@Composable
+private fun AppBadge(app: PanelApp) {
+    val icon: Bitmap? = app.icon
+    if (icon != null) {
+        val image = remember(icon) { icon.asImageBitmap() }
+        Image(
+            bitmap = image,
+            contentDescription = null,
+            modifier = Modifier.size(40.dp).clip(ThorShapes.Small),
+        )
+    } else {
+        Box(
+            modifier = Modifier.size(40.dp).clip(ThorShapes.Small).background(ThorColors.TealDim),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = initials(app.label),
+                style = ThorType.BodyNumber,
+                fontWeight = FontWeight.Bold,
+                color = ThorColors.Ink,
+            )
+        }
+    }
+}
+
+private fun initials(label: String): String =
+    label.split(' ').filter { it.isNotEmpty() }.take(2).joinToString("") { it.take(1) }.uppercase()
+
+/** A quick tile (design `QuickTile`): 60 dp, its name over its value, teal when on. */
 @Composable
 private fun Tile(tile: TileSpec, modifier: Modifier = Modifier) {
-    val scheme = MaterialTheme.colorScheme
-    val container = if (tile.on) scheme.primary else scheme.surfaceContainerHigh
-    val content = if (tile.on) scheme.onPrimary else scheme.onSurface
-    val secondary = if (tile.on) scheme.onPrimary.copy(alpha = 0.8f) else scheme.onSurfaceVariant
-    val iconBox = if (tile.on) Color.White.copy(alpha = 0.3f) else scheme.surfaceContainerHighest
-    // A tile that can't be used is dimmed, except its value: that says why (a disabled tile is
-    // never lit, so the value keeps its contrast).
-    val dim = if (tile.enabled) 1f else 0.38f
+    val container =
+        when {
+            !tile.enabled -> ThorColors.Surface
+            tile.on -> ThorColors.Teal
+            else -> ThorColors.SurfaceRaised
+        }
+    val label =
+        when {
+            !tile.enabled -> ThorColors.InkDisabled
+            tile.on -> ThorColors.OnTeal
+            else -> ThorColors.InkMuted
+        }
+    // A tile that can't be used keeps its value readable: that says why.
+    val value =
+        when {
+            !tile.enabled -> ThorColors.InkMuted
+            tile.on -> ThorColors.OnTeal
+            else -> ThorColors.Ink
+        }
     Row(
         modifier =
             modifier
-                .focusRing(ThorShapes.Pill)
-                .clip(ThorShapes.Pill)
-                .background(container.copy(alpha = dim))
+                .focusRing(ThorShapes.Tile)
+                .clip(ThorShapes.Tile)
+                .background(container)
                 .clickable(enabled = tile.enabled, role = Role.Button, onClick = tile.onClick)
                 .semantics { stateDescription = tile.value }
-                .heightIn(min = 56.dp)
-                .padding(horizontal = 8.dp),
+                .height(60.dp)
+                .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Box(
-            modifier =
-                Modifier.size(40.dp).alpha(dim).clip(ThorShapes.Pill).background(iconBox),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painter = painterResource(tile.icon),
-                contentDescription = null,
-                tint = content,
-                modifier = Modifier.size(22.dp),
-            )
-        }
+        Icon(
+            painter = painterResource(tile.icon),
+            contentDescription = null,
+            tint = if (tile.enabled) value else ThorColors.InkDisabled,
+            modifier = Modifier.size(22.dp).alpha(if (tile.enabled) 1f else 0.8f),
+        )
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = tile.label,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = content,
+                style = ThorType.Label,
+                color = label,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.alpha(dim),
             )
             // Already announced as the tile's state.
             Text(
                 text = tile.value,
-                style = MaterialTheme.typography.bodySmall,
-                color = secondary,
+                style =
+                    if (tile.enabled) {
+                        ThorType.Button
+                    } else {
+                        ThorType.Body.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    },
+                color = value,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.clearAndSetSemantics {},

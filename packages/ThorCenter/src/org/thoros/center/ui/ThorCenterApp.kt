@@ -5,129 +5,120 @@
 
 package org.thoros.center.ui
 
-import androidx.activity.compose.BackHandler
-import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.alpha
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.thoros.center.R
-import org.thoros.center.ui.components.ThorShapes
-import org.thoros.center.ui.components.TintedIcon
-import org.thoros.center.ui.components.focusRing
-import org.thoros.center.ui.panes.AdvancedPane
-import org.thoros.center.ui.panes.BatteryPane
-import org.thoros.center.ui.panes.ControlsPane
-import org.thoros.center.ui.panes.CoolingPane
-import org.thoros.center.ui.panes.DisplaysPane
-import org.thoros.center.ui.panes.GamesPane
-import org.thoros.center.ui.panes.LightingPane
-import org.thoros.center.ui.panes.OverviewPane
-import org.thoros.center.ui.panes.PerformancePane
+import org.thoros.center.ui.components.Hint
+import org.thoros.center.ui.components.HintBar
+import org.thoros.center.ui.components.HintHost
+import org.thoros.center.ui.components.HintSpec
+import org.thoros.center.ui.components.LocalHintHost
+import org.thoros.center.ui.components.LocalSubPageHost
+import org.thoros.center.ui.components.PadButton
+import org.thoros.center.ui.components.PublishHints
+import org.thoros.center.ui.components.SectionState
+import org.thoros.center.ui.components.SubPageHost
+import org.thoros.center.ui.components.TabBar
+import org.thoros.center.ui.components.Toast
+import org.thoros.center.ui.components.backHint
+import org.thoros.center.ui.components.isKeyboard
+import org.thoros.center.ui.components.selectHint
+import org.thoros.center.ui.panes.ControlsTab
+import org.thoros.center.ui.panes.GamesTab
+import org.thoros.center.ui.panes.HomeTab
+import org.thoros.center.ui.panes.PowerTab
+import org.thoros.center.ui.panes.ScreensTab
 
-enum class Pane(
-    val key: String,
-    @StringRes val title: Int,
-    @DrawableRes val icon: Int,
-    val tint: Color,
-) {
-    OVERVIEW(
-        "overview",
-        R.string.pane_overview,
-        R.drawable.ic_nav_overview,
-        Color(0xFF82D3D7),
-    ),
-    GAMES(
-        "games",
-        R.string.pane_games,
-        R.drawable.ic_nav_games,
-        Color(0xFFB6D7F4),
-    ),
-    PERFORMANCE(
-        "performance",
-        R.string.pane_performance,
-        R.drawable.ic_nav_performance,
-        Color(0xFFF6BE6B),
-    ),
-    COOLING(
-        "cooling",
-        R.string.pane_cooling,
-        R.drawable.ic_nav_cooling,
-        Color(0xFF9CCBFB),
-    ),
-    DISPLAYS(
-        "displays",
-        R.string.pane_displays,
-        R.drawable.ic_nav_displays,
-        Color(0xFFC8B6F4),
-    ),
-    CONTROLS(
-        "controls",
-        R.string.pane_controls,
-        R.drawable.ic_nav_controls,
-        Color(0xFF9DD49C),
-    ),
-    LIGHTING(
-        "lighting",
-        R.string.pane_lighting,
-        R.drawable.ic_nav_lighting,
-        Color(0xFFF4B3CF),
-    ),
-    BATTERY(
-        "battery",
-        R.string.pane_battery,
-        R.drawable.ic_nav_battery,
-        Color(0xFFB5D89A),
-    ),
-    ADVANCED(
-        "advanced",
-        R.string.pane_advanced,
-        R.drawable.ic_nav_advanced,
-        Color(0xFFFFB4AB),
-    );
+/** The five tabs of Thor Center, in order. */
+enum class Tab(val key: String, @StringRes val title: Int) {
+    HOME("home", R.string.tab_home),
+    GAMES("games", R.string.tab_games),
+    POWER("power", R.string.tab_power),
+    SCREENS("screens", R.string.tab_screens),
+    CONTROLS("controls", R.string.tab_controls);
 
     companion object {
-        /** The pane for a Settings search key such as "cooling_fan_mode". */
+        fun fromKey(key: String?): Tab? = entries.firstOrNull { it.key == key }
+    }
+}
+
+/** The sections of the tabs, for L2 / R2 and for deep links. */
+object Section {
+    const val STATUS = "status"
+    const val PROFILE = "profile"
+    const val CURRENT = "current"
+    const val FAN = "fan"
+    const val BATTERY = "battery"
+    const val ADVANCED = "advanced"
+    const val SCREENS = "screens"
+    const val BRIGHTNESS = "brightness"
+    const val REFRESH = "refresh"
+    const val TWO_SCREENS = "two_screens"
+    const val ORIENTATION = "orientation"
+    const val CONTROLLER = "controller"
+    const val BUTTONS = "buttons"
+    const val STICKS = "sticks"
+    const val LIGHTING = "lighting"
+    const val ABOUT = "about"
+}
+
+/** Where to go: a tab, and a section of it to show (null: the top). */
+data class Destination(val tab: Tab, val section: String? = null)
+
+/**
+ * The panes of earlier versions of Thor Center. Their keys stay valid in EXTRA_PANE and as the
+ * prefix of Settings search keys; each now leads to the tab and section that hold it.
+ */
+enum class Pane(val key: String, val destination: Destination) {
+    OVERVIEW("overview", Destination(Tab.HOME)),
+    GAMES("games", Destination(Tab.GAMES)),
+    PERFORMANCE("performance", Destination(Tab.POWER, Section.PROFILE)),
+    COOLING("cooling", Destination(Tab.POWER, Section.FAN)),
+    DISPLAYS("displays", Destination(Tab.SCREENS)),
+    CONTROLS("controls", Destination(Tab.CONTROLS)),
+    LIGHTING("lighting", Destination(Tab.CONTROLS, Section.LIGHTING)),
+    BATTERY("battery", Destination(Tab.POWER, Section.BATTERY)),
+    ADVANCED("advanced", Destination(Tab.POWER, Section.ADVANCED));
+
+    companion object {
+        /** The pane for a pane key or a Settings search key such as "cooling_fan_mode". */
         fun fromKey(key: String?): Pane? {
             if (key.isNullOrEmpty()) return null
             return entries.firstOrNull { key == it.key || key.startsWith(it.key + "_") }
@@ -135,210 +126,205 @@ enum class Pane(
     }
 }
 
-/** Width from which the full navigation list replaces the rail (Material "expanded" width). */
-private val WideLayoutMinWidth = 840.dp
+/** Settings search keys that lead to a more precise section than their pane's. */
+private val SearchSections =
+    mapOf(
+        "displays_screens" to Section.SCREENS,
+        "displays_brightness" to Section.BRIGHTNESS,
+        "displays_refresh" to Section.REFRESH,
+        "displays_controller_focus" to Section.TWO_SCREENS,
+        "displays_keyboard" to Section.TWO_SCREENS,
+        "displays_force_landscape" to Section.ORIENTATION,
+        "controls_layout" to Section.CONTROLLER,
+        "controls_trigger_mode" to Section.CONTROLLER,
+        "controls_threshold" to Section.CONTROLLER,
+        "controls_polling_rate" to Section.CONTROLLER,
+        "controls_rumble" to Section.CONTROLLER,
+        "controls_ayn_button" to Section.BUTTONS,
+        "controls_m1" to Section.BUTTONS,
+        "controls_m2" to Section.BUTTONS,
+        "controls_remap" to Section.BUTTONS,
+        "controls_calibrate" to Section.STICKS,
+        "controls_ignore" to Section.STICKS,
+    )
 
-@Composable
-fun ThorCenterApp(pane: Pane, onPaneSelected: (Pane) -> Unit) {
-    val snackbarHostState = remember { SnackbarHostState() }
-    val context = LocalContext.current
-    LaunchedEffect(Unit) {
-        UiMessages.messages.collect { snackbarHostState.showSnackbar(context.getString(it)) }
-    }
-    BackHandler(enabled = pane != Pane.OVERVIEW) { onPaneSelected(Pane.OVERVIEW) }
-
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainer) {
-        BoxWithConstraints(
-            modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)
-        ) {
-            val wide = maxWidth >= WideLayoutMinWidth
-            Row(modifier = Modifier.fillMaxSize()) {
-                if (wide) {
-                    NavList(pane, onPaneSelected, Modifier.width(288.dp).fillMaxHeight())
-                } else {
-                    NavRail(pane, onPaneSelected, Modifier.width(96.dp).fillMaxHeight())
-                }
-                Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                    when (pane) {
-                        Pane.OVERVIEW -> OverviewPane(compact = !wide, onNavigate = onPaneSelected)
-                        Pane.GAMES -> GamesPane()
-                        Pane.PERFORMANCE -> PerformancePane()
-                        Pane.COOLING -> CoolingPane()
-                        Pane.DISPLAYS -> DisplaysPane()
-                        Pane.CONTROLS -> ControlsPane()
-                        Pane.LIGHTING -> LightingPane()
-                        Pane.BATTERY -> BatteryPane(compact = !wide)
-                        Pane.ADVANCED -> AdvancedPane()
-                    }
-                }
-            }
-            SnackbarHost(
-                hostState = snackbarHostState,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
-            )
+object Destinations {
+    /** A pane key, a Settings search key or a tab key; null if it names none of them. */
+    fun fromKey(key: String?): Destination? {
+        if (key.isNullOrEmpty()) return null
+        val pane = Pane.fromKey(key)
+        if (pane != null) {
+            val section = SearchSections[key] ?: pane.destination.section
+            return Destination(pane.destination.tab, section)
         }
+        return Tab.fromKey(key)?.let { Destination(it) }
     }
 }
 
-/** The top screen's navigation: icon tiles with full labels (design "Nav"). */
+/** The current tab and a pending deep link into one of its sections. Owned by the activity. */
+class ThorNavigation(initial: Tab = Tab.HOME) {
+    var tab by mutableStateOf(initial)
+
+    /** A section to show once its tab is laid out. */
+    var pendingSection by mutableStateOf<String?>(null)
+
+    fun open(destination: Destination) {
+        tab = destination.tab
+        pendingSection = destination.section
+    }
+}
+
+/**
+ * Thor Center: the tab bar (L1 / R1), the content column of the current tab (620 dp at most, so a
+ * page looks the same on both screens), and the hint bar in place of the navigation bar.
+ */
 @Composable
-private fun NavList(selected: Pane, onSelect: (Pane) -> Unit, modifier: Modifier) {
-    val sectionsLabel = stringResource(R.string.nav_sections)
-    Column(
-        modifier =
-            modifier
-                .verticalScroll(rememberScrollState())
-                .padding(start = 14.dp, end = 14.dp, top = 18.dp, bottom = 14.dp)
-                .semantics { contentDescription = sectionsLabel }
-                .selectableGroup(),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Row(
-            modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_thor_center),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(32.dp),
-            )
-            Column(modifier = Modifier.padding(start = 12.dp)) {
-                Text(
-                    text = stringResource(R.string.app_name),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text = stringResource(R.string.nav_subtitle),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+fun ThorCenterApp(navigation: ThorNavigation, hints: HintHost) {
+    val subPages = remember { SubPageHost() }
+    val sections = remember { Tab.entries.associateWith { SectionState() } }
+    val contentFocus = remember { FocusRequester() }
+    val input = LocalInputModeManager.current
+    val context = LocalContext.current
+    var toast by remember { mutableStateOf<String?>(null) }
+    val tab = navigation.tab
+
+    LaunchedEffect(Unit) {
+        UiMessages.messages.collect {
+            toast = context.getString(it)
+            delay(ToastMillis)
+            toast = null
         }
-        Pane.entries.forEach { pane ->
-            val isSelected = pane == selected
-            val shape = ThorShapes.Pill
-            Row(
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .focusRing(shape)
-                        .clip(shape)
-                        .background(
-                            if (isSelected) {
-                                MaterialTheme.colorScheme.secondaryContainer
-                            } else {
-                                Color.Transparent
+    }
+
+    // A new tab starts with focus on its first control when the controller is in use.
+    LaunchedEffect(tab) {
+        withFrameNanos {}
+        if (input.isKeyboard() && subPages.open == 0) contentFocus.requestFocus()
+    }
+
+    // A deep link to a section: wait for the tab to be laid out, then show it.
+    val pending = navigation.pendingSection
+    LaunchedEffect(tab, pending) {
+        if (pending == null) return@LaunchedEffect
+        withFrameNanos {}
+        withFrameNanos {}
+        sections.getValue(tab).goTo(pending, input.isKeyboard())
+        navigation.pendingSection = null
+    }
+
+    CompositionLocalProvider(LocalHintHost provides hints, LocalSubPageHost provides subPages) {
+        // L1 and R1 change the tab from anywhere but a sub-page (which may use them itself).
+        val tabLabel = stringResource(R.string.hint_tab)
+        PublishHints(
+            HintSpec(
+                keys =
+                    if (subPages.open == 0) {
+                        listOf(
+                            Hint(listOf(PadButton.L1, PadButton.R1), tabLabel) { button ->
+                                val step = if (button == PadButton.L1) -1 else 1
+                                val all = Tab.entries
+                                navigation.open(
+                                    Destination(
+                                        all[(all.indexOf(navigation.tab) + step + all.size) % all.size]
+                                    )
+                                )
                             }
                         )
-                        .selectable(
-                            selected = isSelected,
-                            role = Role.Tab,
-                            onClick = { onSelect(pane) },
-                        )
-                        .heightIn(min = 52.dp)
-                        .padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TintedIcon(icon = pane.icon, tint = pane.tint, size = 34.dp)
-                Text(
-                    text = stringResource(pane.title),
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                    color =
-                        if (isSelected) {
-                            MaterialTheme.colorScheme.onSecondaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        },
-                    modifier = Modifier.padding(start = 16.dp),
+                    } else {
+                        emptyList()
+                    }
+            )
+        )
+        Column(
+            modifier =
+                Modifier.fillMaxSize()
+                    .background(ThorColors.Ground)
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+        ) {
+            if (subPages.open == 0) {
+                TabBar(
+                    tabs = Tab.entries,
+                    selected = tab,
+                    label = { stringResource(it.title) },
+                    onSelect = { navigation.open(Destination(it)) },
                 )
             }
-        }
-    }
-}
-
-/** The bottom screen's navigation rail (design "NavRail"). */
-@Composable
-private fun NavRail(selected: Pane, onSelect: (Pane) -> Unit, modifier: Modifier) {
-    val sectionsLabel = stringResource(R.string.nav_sections)
-    Column(
-        modifier =
-            modifier
-                .verticalScroll(rememberScrollState())
-                .padding(top = 12.dp, bottom = 8.dp)
-                .semantics { contentDescription = sectionsLabel }
-                .selectableGroup(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_thor_center),
-            contentDescription = stringResource(R.string.app_name),
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(bottom = 8.dp).size(28.dp),
-        )
-        Pane.entries.forEach { pane ->
-            val isSelected = pane == selected
-            val shape = ThorShapes.Card
-            val title = stringResource(pane.title)
-            Column(
-                modifier =
-                    Modifier.width(88.dp)
-                        .focusRing(shape)
-                        .clip(shape)
-                        .selectable(
-                            selected = isSelected,
-                            role = Role.Tab,
-                            onClick = { onSelect(pane) },
-                        )
-                        .semantics { contentDescription = title }
-                        .heightIn(min = 60.dp)
-                        .padding(vertical = 4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
+            Box(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentAlignment = Alignment.TopCenter,
             ) {
                 Box(
                     modifier =
-                        Modifier.size(width = 56.dp, height = 32.dp)
-                            .clip(ThorShapes.Pill)
-                            .background(
-                                if (isSelected) {
-                                    MaterialTheme.colorScheme.secondaryContainer
-                                } else {
-                                    Color.Transparent
-                                }
-                            ),
-                    contentAlignment = Alignment.Center,
+                        Modifier.widthIn(max = ContentMaxWidth)
+                            .fillMaxWidth()
+                            .fillMaxHeight()
+                            .focusRequester(contentFocus)
+                            .focusGroup()
                 ) {
-                    Icon(
-                        painter = painterResource(pane.icon),
-                        contentDescription = null,
-                        tint =
-                            if (isSelected) {
-                                MaterialTheme.colorScheme.onSecondaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                        modifier = Modifier.size(24.dp),
+                    val state = sections.getValue(tab)
+                    when (tab) {
+                        Tab.HOME -> HomeTab(state, onNavigate = navigation::open)
+                        Tab.GAMES -> GamesTab(state)
+                        Tab.POWER -> PowerTab(state)
+                        Tab.SCREENS -> ScreensTab(state)
+                        Tab.CONTROLS -> ControlsTab(state)
+                    }
+                }
+                // A plain fade: AnimatedVisibility here would resolve to the Column's version.
+                var lastToast by remember { mutableStateOf("") }
+                if (toast != null) lastToast = toast.orEmpty()
+                val toastAlpha by
+                    animateFloatAsState(if (toast != null) 1f else 0f, tween(160), label = "toast")
+                if (toastAlpha > 0f) {
+                    Toast(
+                        message = lastToast,
+                        modifier =
+                            Modifier.align(Alignment.BottomCenter)
+                                .padding(16.dp)
+                                .alpha(toastAlpha)
+                                .semantics { liveRegion = LiveRegionMode.Polite },
                     )
                 }
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                    color =
-                        if (isSelected) {
-                            MaterialTheme.colorScheme.onSurface
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 2.dp).clearAndSetSemantics {},
-                )
             }
+            HintBar(hints)
         }
     }
+}
+
+/** Width of the content column on the top screen: the bottom screen's width. */
+private val ContentMaxWidth = 620.dp
+
+private const val ToastMillis = 2500L
+
+/**
+ * Publishes the hints of a tab: L2 / R2 move between its sections when it has several
+ * ([sectioned]), B goes back (leaving Thor Center), A selects.
+ */
+@Composable
+fun TabHints(sections: SectionState, sectioned: Boolean = true, extraRight: List<Hint> = emptyList()) {
+    val scope = rememberCoroutineScope()
+    val input = LocalInputModeManager.current
+    val sectionLabel = stringResource(R.string.hint_section)
+    val back = backHint(stringResource(R.string.hint_back))
+    val select = selectHint(stringResource(R.string.hint_select))
+    PublishHints(
+        HintSpec(
+            left =
+                if (sectioned) {
+                    listOf(
+                        Hint(listOf(PadButton.L2, PadButton.R2), sectionLabel) { button ->
+                            scope.launch {
+                                sections.jump(
+                                    if (button == PadButton.L2) -1 else 1,
+                                    input.isKeyboard(),
+                                )
+                            }
+                        }
+                    )
+                } else {
+                    emptyList()
+                },
+            right = extraRight + listOf(back, select),
+        )
+    )
 }

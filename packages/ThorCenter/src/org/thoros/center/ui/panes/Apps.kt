@@ -13,10 +13,11 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -24,12 +25,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,7 +45,12 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.thoros.center.R
-import org.thoros.center.ui.components.MinTouch
+import org.thoros.center.ui.ThorColors
+import org.thoros.center.ui.ThorType
+import org.thoros.center.ui.components.DialogText
+import org.thoros.center.ui.components.MinRowHeight
+import org.thoros.center.ui.components.PillButton
+import org.thoros.center.ui.components.ThorDialog
 import org.thoros.center.ui.components.ThorShapes
 import org.thoros.center.ui.components.focusRing
 
@@ -154,13 +156,17 @@ fun rememberApps(): List<AppEntry>? {
     return apps
 }
 
-/** An app's icon (40 dp) and name. */
+/** An app's icon (design `AppIcon`: 40 dp, 8 dp corners). */
 @Composable
 fun AppIcon(icon: ImageBitmap?, modifier: Modifier = Modifier) {
     if (icon != null) {
-        Image(icon, contentDescription = null, modifier = modifier.size(40.dp))
+        Image(
+            icon,
+            contentDescription = null,
+            modifier = modifier.size(40.dp).clip(ThorShapes.Small),
+        )
     } else {
-        Box(modifier.size(40.dp).clip(CircleShape))
+        Box(modifier.size(40.dp).clip(ThorShapes.Small).background(ThorColors.SurfaceRaised))
     }
 }
 
@@ -174,70 +180,56 @@ fun AppPickerDialog(
 ) {
     val apps = rememberApps()
     var query by remember { mutableStateOf("") }
-    AlertDialog(
+    ThorDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.apps_search)) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                if (apps == null) {
-                    Text(
-                        stringResource(R.string.apps_loading),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                } else {
-                    val shown =
-                        apps.filter {
-                            it.packageName !in exclude &&
-                                (query.isBlank() || it.label.contains(query.trim(), true))
-                        }
-                    if (shown.isEmpty()) {
-                        Text(
-                            stringResource(R.string.apps_none),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
-                        )
-                    }
-                    LazyColumn(Modifier.heightIn(max = 360.dp)) {
-                        items(shown, key = { it.packageName }) { app ->
-                            Row(
-                                modifier =
-                                    Modifier.fillMaxWidth()
-                                        .focusRing(ThorShapes.Pill)
-                                        .clip(ThorShapes.Pill)
-                                        .clickable(role = Role.Button) {
-                                            onPick(app)
-                                            onDismiss()
-                                        }
-                                        .heightIn(min = MinTouch)
-                                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                            ) {
-                                AppIcon(app.icon)
-                                Text(
-                                    app.label,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                )
-                            }
-                        }
+        title = title,
+        scrollable = false,
+        buttons = {
+            PillButton(text = stringResource(R.string.dialog_cancel), onClick = onDismiss)
+        },
+    ) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            singleLine = true,
+            label = { Text(stringResource(R.string.apps_search)) },
+            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+        )
+        if (apps == null) {
+            DialogText(stringResource(R.string.apps_loading))
+        } else {
+            val shown =
+                apps.filter {
+                    it.packageName !in exclude &&
+                        (query.isBlank() || it.label.contains(query.trim(), true))
+                }
+            if (shown.isEmpty()) {
+                DialogText(stringResource(R.string.apps_none))
+            }
+            LazyColumn(
+                modifier = Modifier.heightIn(max = 320.dp),
+                contentPadding = PaddingValues(vertical = 6.dp),
+            ) {
+                items(shown, key = { it.packageName }) { app ->
+                    Row(
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .focusRing(ThorShapes.Tile)
+                                .clip(ThorShapes.Tile)
+                                .clickable(role = Role.Button) {
+                                    onPick(app)
+                                    onDismiss()
+                                }
+                                .heightIn(min = MinRowHeight)
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        AppIcon(app.icon)
+                        Text(app.label, style = ThorType.Row, color = ThorColors.Ink)
                     }
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.focusRing(ThorShapes.Pill)) {
-                Text(stringResource(R.string.dialog_cancel))
-            }
-        },
-    )
+        }
+    }
 }

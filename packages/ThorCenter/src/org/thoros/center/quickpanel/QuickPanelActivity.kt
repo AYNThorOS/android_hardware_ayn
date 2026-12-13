@@ -20,6 +20,7 @@ import android.os.RemoteException
 import android.util.Log
 import android.view.Display
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
@@ -38,17 +39,23 @@ import org.thoros.center.ui.Pane
 import org.thoros.center.displays.Screen
 import org.thoros.center.displays.Screens
 import org.thoros.center.ui.ThorTheme
+import org.thoros.center.ui.components.HintHost
+import org.thoros.center.ui.components.PadInput
+import org.thoros.center.ui.components.SystemBars
 
 /**
  * The quick panel: a few settings and actions for the app on the other screen, opened by a short
  * press of the AYN button (KeyHandler). It opens on the bottom screen, so the game keeps the top
  * one; with the bottom screen off it is a sheet over the app on the top screen.
  *
- * It closes with Back, B, another AYN press (a new intent), or after an action. When it closes,
+ * It closes with Back, B, another AYN press (a new intent), or after an action. L2 and R2 change
+ * the brightness, X takes a screenshot and Y opens Thor Center, as its hint bar says. When it closes,
  * the display that had focus before gets it back, so the controller returns to the game.
  */
 class QuickPanelActivity : ComponentActivity() {
     private val handler = Handler(Looper.getMainLooper())
+    private val hints = HintHost()
+    private val pad = PadInput { button, repeat -> hints.dispatch(button, repeat) }
 
     /** The display that was focused when the AYN button was pressed. */
     private var returnDisplayId = Display.INVALID_DISPLAY
@@ -106,10 +113,18 @@ class QuickPanelActivity : ComponentActivity() {
                             onMapping = ::mapping,
                             onScreenOff = { close() },
                         ),
+                    hints = hints,
                     onClose = { close() },
                 )
             }
         }
+        SystemBars.hideNavigation(window)
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        // The hint bar stands in for the navigation bar.
+        if (hasFocus) SystemBars.hideNavigation(window)
     }
 
     override fun onDestroy() {
@@ -129,7 +144,13 @@ class QuickPanelActivity : ComponentActivity() {
             if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) close()
             return true
         }
-        return super.dispatchKeyEvent(event)
+        // L2 / R2 brightness, X screenshot, Y Thor Center (the hint bar's).
+        return pad.onKey(event) || super.dispatchKeyEvent(event)
+    }
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        pad.onMotion(event)
+        return super.dispatchGenericMotionEvent(event)
     }
 
     /**

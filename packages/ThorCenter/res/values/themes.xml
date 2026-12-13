@@ -10,6 +10,8 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+        <!-- The OLED ground of the design, so no light frame shows before the first draw. -->
+        <item name="android:windowBackground">@android:color/black</item>
     </style>
 
     <!-- The quick panel: translucent, so it can be a sheet over the app on the top screen. -->
