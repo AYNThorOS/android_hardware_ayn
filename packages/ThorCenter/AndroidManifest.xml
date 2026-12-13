@@ -88,6 +88,22 @@
                 android:value="-256" />
         </activity>
 
+        <!--
+            Opened by the AYN button (KeyHandler, in system_server), on the bottom screen when it
+            is on. One instance: another AYN press while it is open delivers a new intent and
+            closes it.
+        -->
+        <activity
+            android:name=".quickpanel.QuickPanelActivity"
+            android:configChanges="density|keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="@string/quick_panel_title"
+            android:launchMode="singleInstance"
+            android:resizeableActivity="true"
+            android:taskAffinity="org.thoros.center.quickpanel"
+            android:theme="@style/Theme.ThorCenter.QuickPanel" />
+
         <activity
             android:name=".joystick.CalibrationActivity"
             android:configChanges="density|keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize"

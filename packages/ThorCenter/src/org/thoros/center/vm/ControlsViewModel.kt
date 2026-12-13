@@ -36,6 +36,7 @@ class ControlsViewModel(application: Application) : AndroidViewModel(application
         val firmware: String? = null,
         /** Diagnostics text, loaded on demand by [loadDiagnostics]. */
         val diagnostics: String? = null,
+        val aynPress: Int = ThorSettings.AYN_PRESS_QUICK_PANEL,
         val aynLongPress: Int = ThorSettings.AYN_LONG_PRESS_DEFAULT,
         val aynDoublePress: Int = ThorSettings.AYN_DOUBLE_PRESS_DEFAULT,
     )
@@ -50,20 +51,27 @@ class ControlsViewModel(application: Application) : AndroidViewModel(application
 
     fun refresh() {
         viewModelScope.launch {
-            val (long, double) =
+            val (press, long, double) =
                 withContext(Dispatchers.IO) {
-                    ThorSettings.getInt(
-                        cr,
-                        ThorSettings.AYN_BUTTON_LONG_PRESS,
-                        ThorSettings.AYN_LONG_PRESS_DEFAULT,
-                    ) to
+                    Triple(
+                        ThorSettings.getInt(
+                            cr,
+                            ThorSettings.AYN_BUTTON_PRESS,
+                            ThorSettings.AYN_PRESS_QUICK_PANEL,
+                        ),
+                        ThorSettings.getInt(
+                            cr,
+                            ThorSettings.AYN_BUTTON_LONG_PRESS,
+                            ThorSettings.AYN_LONG_PRESS_DEFAULT,
+                        ),
                         ThorSettings.getInt(
                             cr,
                             ThorSettings.AYN_BUTTON_DOUBLE_PRESS,
                             ThorSettings.AYN_DOUBLE_PRESS_DEFAULT,
-                        )
+                        ),
+                    )
                 }
-            _state.update { it.copy(aynLongPress = long, aynDoublePress = double) }
+            _state.update { it.copy(aynPress = press, aynLongPress = long, aynDoublePress = double) }
 
             if (!Handheld.gamepad.isDeclared()) {
                 _state.update { it.copy(available = false) }
@@ -164,8 +172,11 @@ class ControlsViewModel(application: Application) : AndroidViewModel(application
 
     fun setAynAction(key: String, action: Int) {
         _state.update {
-            if (key == ThorSettings.AYN_BUTTON_LONG_PRESS) it.copy(aynLongPress = action)
-            else it.copy(aynDoublePress = action)
+            when (key) {
+                ThorSettings.AYN_BUTTON_PRESS -> it.copy(aynPress = action)
+                ThorSettings.AYN_BUTTON_LONG_PRESS -> it.copy(aynLongPress = action)
+                else -> it.copy(aynDoublePress = action)
+            }
         }
         viewModelScope.launch(Dispatchers.IO) { ThorSettings.putInt(cr, key, action) }
     }

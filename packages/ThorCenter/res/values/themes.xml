@@ -12,6 +12,14 @@
         <item name="android:windowLayoutInDisplayCutoutMode">always</item>
     </style>
 
+    <!-- The quick panel: translucent, so it can be a sheet over the app on the top screen. -->
+    <style name="Theme.ThorCenter.QuickPanel">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation.Translucent</item>
+        <item name="android:backgroundDimEnabled">false</item>
+    </style>
+
     <!--
         The setup wizard step: the same theme as Lineage SetupWizard (Theme.Setup), so the page
         looks like the wizard's own. The wizard's theme extra still wins (ThemeHelper.applyTheme).
