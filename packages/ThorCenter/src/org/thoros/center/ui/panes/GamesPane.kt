@@ -6,6 +6,7 @@
 package org.thoros.center.ui.panes
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,8 +17,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -55,7 +59,9 @@ import org.thoros.center.ui.components.PaneHeader
 import org.thoros.center.ui.components.PillButton
 import org.thoros.center.ui.components.RowGroup
 import org.thoros.center.ui.components.SectionTitle
+import org.thoros.center.ui.components.SubPageHeader
 import org.thoros.center.ui.components.ThorCard
+import org.thoros.center.ui.components.ThorShapes
 import org.thoros.center.ui.components.focusRing
 
 /** The game whose profile editor is open in the Games pane, if any. Set by MainActivity too. */
@@ -72,16 +78,18 @@ fun GamesPane() {
         remember { GameProfiles.flow(cr) }.collectAsStateWithLifecycle(GameProfiles.load(cr))
     val editing = GamesSelection.editing
     BackHandler(enabled = editing != null) { GamesSelection.editing = null }
+    // Kept while a game's page is shown, so Back returns to the same place in the list.
+    val listScroll = rememberScrollState()
 
     if (editing != null) {
         ProfileEditor(editing, profiles[editing] ?: GameProfile())
     } else {
-        GameList(profiles)
+        GameList(profiles, listScroll)
     }
 }
 
 @Composable
-private fun GameList(profiles: Map<String, GameProfile>) {
+private fun GameList(profiles: Map<String, GameProfile>, scrollState: ScrollState) {
     val context = LocalContext.current
     val cr = context.contentResolver
     var picking by remember { mutableStateOf(false) }
@@ -96,7 +104,7 @@ private fun GameList(profiles: Map<String, GameProfile>) {
     val active = remember(profiles) { GameProfileApplier.activeGame(context) }
     val activeLabel = entries.firstOrNull { it?.packageName == active }?.label
 
-    PaneScaffold {
+    PaneScaffold(scrollState = scrollState) {
         PaneHeader(
             title = stringResource(R.string.pane_games),
             trailing = activeLabel?.let { stringResource(R.string.games_active, it) },
@@ -188,6 +196,12 @@ private fun GameRow(
                     .background(MaterialTheme.colorScheme.primary)
             )
         }
+        Icon(
+            painter = painterResource(R.drawable.ic_chevron),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(24.dp),
+        )
     }
 }
 
@@ -303,25 +317,12 @@ private fun ProfileEditor(pkg: String, profile: GameProfile) {
         )
 
     PaneScaffold {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            AppIcon(entry?.icon)
-            Text(
-                entry?.label ?: pkg,
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(
-                onClick = { confirmRemove = true },
-                modifier = Modifier.focusRing(org.thoros.center.ui.components.ThorShapes.Pill),
-            ) {
-                Text(stringResource(R.string.games_remove))
-            }
-        }
+        SubPageHeader(
+            title = entry?.label ?: pkg,
+            onBack = { GamesSelection.editing = null },
+            leading = { AppIcon(entry?.icon) },
+        )
+        FooterText(stringResource(R.string.games_footer))
         RowGroup {
             settings.forEachIndexed { i, setting ->
                 val summary =
@@ -331,6 +332,8 @@ private fun ProfileEditor(pkg: String, profile: GameProfile) {
                     summary = summary,
                     shape = groupShape(i == 0, i == settings.lastIndex),
                     onClick = { open = setting },
+                    // The settings this game changes stand out from the ones it leaves alone.
+                    summaryHighlighted = setting.value != null,
                 )
             }
         }
@@ -345,6 +348,7 @@ private fun ProfileEditor(pkg: String, profile: GameProfile) {
                     ),
                 shape = groupShape(true, profile.mirror == null),
                 onClick = { MirrorActivity.pick(context, pkg, profile.mirror) },
+                summaryHighlighted = profile.mirror != null,
             )
             if (profile.mirror != null) {
                 LinkRow(
@@ -365,10 +369,16 @@ private fun ProfileEditor(pkg: String, profile: GameProfile) {
                     ),
                 shape = groupShape(false, true),
                 onClick = { MapperActivity.open(context, pkg) },
+                summaryHighlighted = profile.mapping.isNotEmpty(),
             )
         }
         FooterText(stringResource(R.string.games_tools_footer))
-        FooterText(stringResource(R.string.games_footer))
+        // Last, away from the settings: it can't be undone.
+        PillButton(
+            text = stringResource(R.string.games_remove_action),
+            onClick = { confirmRemove = true },
+            outlined = true,
+        )
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -393,13 +403,17 @@ private fun ProfileEditor(pkg: String, profile: GameProfile) {
                         confirmRemove = false
                         GamesSelection.editing = null
                         GameProfiles.put(cr, pkg, null)
-                    }
+                    },
+                    modifier = Modifier.focusRing(ThorShapes.Pill),
                 ) {
                     Text(stringResource(R.string.games_remove))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { confirmRemove = false }) {
+                TextButton(
+                    onClick = { confirmRemove = false },
+                    modifier = Modifier.focusRing(ThorShapes.Pill),
+                ) {
                     Text(stringResource(R.string.dialog_cancel))
                 }
             },

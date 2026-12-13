@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
@@ -65,6 +66,7 @@ import org.thoros.center.ui.components.LinkRow
 import org.thoros.center.ui.components.MinTouch
 import org.thoros.center.ui.components.PaneHeader
 import org.thoros.center.ui.components.RowGroup
+import org.thoros.center.ui.components.SectionTitle
 import org.thoros.center.ui.components.SegmentedChoice
 import org.thoros.center.ui.components.SwitchRow
 import org.thoros.center.ui.components.ThorCard
@@ -92,16 +94,18 @@ fun DisplaysPane() {
     val appScreens by
         remember { AppScreens.flow(cr) }.collectAsStateWithLifecycle(emptyMap())
     var showAppScreens by rememberSaveable { mutableStateOf(false) }
+    // Kept while the app list is shown, so Back returns to the same place.
+    val scroll = rememberScrollState()
 
     LaunchedEffect(displayGeneration, screenMode) { vm.refresh() }
 
     BackHandler(enabled = showAppScreens) { showAppScreens = false }
     if (showAppScreens) {
-        AppScreensList(appScreens)
+        AppScreensList(appScreens, onBack = { showAppScreens = false })
         return
     }
 
-    PaneScaffold {
+    PaneScaffold(scrollState = scroll) {
         PaneHeader(title = stringResource(R.string.pane_displays))
         if (!state.loaded) return@PaneScaffold
 
@@ -144,14 +148,11 @@ fun DisplaysPane() {
         val hasLiveDisplay = remember { isResolvable(context, liveDisplay) }
         val showRefresh = state.maxRefresh > DisplaysViewModel.STANDARD_REFRESH
         val showBottomRefresh = bottomOn && state.bottomRates.size > 1
-        val count =
-            (if (showRefresh) 1 else 0) +
-                (if (showBottomRefresh) 1 else 0) +
-                (if (state.dual) 4 else 0) +
-                1 +
-                (if (hasLiveDisplay) 1 else 0)
+        // Three groups instead of one long list: refresh rates, what only matters with two
+        // screens, and the rest.
+        val refreshCount = (if (showRefresh) 1 else 0) + (if (showBottomRefresh) 1 else 0)
         var index = 0
-        RowGroup {
+        if (refreshCount > 0) RowGroup {
             if (showRefresh) {
                 ControlRow(
                     title = stringResource(R.string.refresh_title),
@@ -165,7 +166,7 @@ fun DisplaysPane() {
                         } else {
                             null
                         },
-                    shape = ThorShapes.vertical(index++, count),
+                    shape = ThorShapes.vertical(index++, refreshCount),
                 ) {
                     SegmentedChoice(
                         options =
@@ -199,14 +200,17 @@ fun DisplaysPane() {
                     setByTop = showRefresh && state.refresh != RefreshMode.ADAPTIVE,
                     topRefresh = state.refresh,
                     onSelect = vm::setBottomRefresh,
-                    shape = ThorShapes.vertical(index++, count),
+                    shape = ThorShapes.vertical(index++, refreshCount),
                 )
             }
-            if (state.dual) {
+        }
+        if (state.dual) {
+            RowGroup {
+                SectionTitle(stringResource(R.string.displays_two_screens))
                 ControllerFocusRow(
                     value = state.controllerFocus,
                     onChange = vm::setControllerFocus,
-                    shape = ThorShapes.vertical(index++, count),
+                    shape = ThorShapes.vertical(0, 4),
                 )
                 SwitchRow(
                     title = stringResource(R.string.keyboard_bottom_title),
@@ -218,7 +222,7 @@ fun DisplaysPane() {
                     checked = keyboardOnBottom && bottomOn,
                     onCheckedChange = vm::setKeyboardOnBottom,
                     enabled = bottomOn,
-                    shape = ThorShapes.vertical(index++, count),
+                    shape = ThorShapes.vertical(1, 4),
                 )
                 SwitchRow(
                     title = stringResource(R.string.smart_focus_title),
@@ -227,7 +231,7 @@ fun DisplaysPane() {
                     onCheckedChange = {
                         ThorSettings.putInt(cr, ThorSettings.SMART_FOCUS, if (it) 1 else 0)
                     },
-                    shape = ThorShapes.vertical(index++, count),
+                    shape = ThorShapes.vertical(2, 4),
                 )
                 LinkRow(
                     title = stringResource(R.string.app_screens_title),
@@ -241,22 +245,25 @@ fun DisplaysPane() {
                                 appScreens.size,
                             )
                         },
-                    shape = ThorShapes.vertical(index++, count),
+                    shape = ThorShapes.vertical(3, 4),
                     onClick = { showAppScreens = true },
                 )
             }
+        }
+        val moreCount = if (hasLiveDisplay) 2 else 1
+        RowGroup {
             SwitchRow(
                 title = stringResource(R.string.force_landscape_title),
                 summary = stringResource(R.string.force_landscape_summary),
                 checked = forceLandscape,
                 onCheckedChange = vm::setForceLandscape,
-                shape = ThorShapes.vertical(index++, count),
+                shape = ThorShapes.vertical(0, moreCount),
             )
             if (hasLiveDisplay) {
                 LinkRow(
                     title = stringResource(R.string.livedisplay_title),
                     summary = stringResource(R.string.livedisplay_summary),
-                    shape = ThorShapes.vertical(index++, count),
+                    shape = ThorShapes.vertical(1, moreCount),
                     onClick = { startIfAvailable(context, liveDisplay) },
                     external = true,
                 )

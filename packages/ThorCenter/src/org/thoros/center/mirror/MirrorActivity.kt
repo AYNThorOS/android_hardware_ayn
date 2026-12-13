@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -81,6 +82,12 @@ class MirrorActivity : ComponentActivity() {
     private var game: String? = null
     private var saveForGame by mutableStateOf(false)
 
+    /** The controller was used in the picker: its hint then explains the buttons. */
+    private var padUsed by mutableStateOf(false)
+
+    /** A went down in the picker (and not in whatever opened it). */
+    private var confirmDown = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -101,6 +108,7 @@ class MirrorActivity : ComponentActivity() {
                             game = game,
                             saveForGame = saveForGame,
                             onSaveForGame = { saveForGame = it },
+                            padUsed = padUsed,
                             onCancel = ::finish,
                             onShow = ::show,
                         )
@@ -182,6 +190,16 @@ class MirrorActivity : ComponentActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (picking && event.keyCode == KeyEvent.KEYCODE_BUTTON_A) {
+            // The D-pad moves the box, so it can't reach the Show button: A shows the region.
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                if (event.repeatCount == 0) confirmDown = true
+            } else if (event.action == KeyEvent.ACTION_UP && confirmDown) {
+                confirmDown = false
+                if (!event.isCanceled) show()
+            }
+            return true
+        }
         if (event.action == KeyEvent.ACTION_DOWN && picking) {
             val step = 0.02f
             when (event.keyCode) {
@@ -201,11 +219,13 @@ class MirrorActivity : ComponentActivity() {
     }
 
     private fun moveBy(dx: Float, dy: Float): Boolean {
+        padUsed = true
         region = clampRegion(RectF(region).apply { offset(dx, dy) }, keepSize = true)
         return true
     }
 
     private fun growBy(d: Float): Boolean {
+        padUsed = true
         region = clampRegion(RectF(region).apply { inset(-d, -d) }, keepSize = false)
         return true
     }
@@ -277,6 +297,7 @@ private fun Picker(
     game: String?,
     saveForGame: Boolean,
     onSaveForGame: (Boolean) -> Unit,
+    padUsed: Boolean,
     onCancel: () -> Unit,
     onShow: () -> Unit,
 ) {
@@ -337,9 +358,9 @@ private fun Picker(
                     Offset(v.left, v.top),
                     Size(v.width(), v.height()),
                     CornerRadius(4.dp.toPx()),
-                    style = Stroke(2.dp.toPx()),
+                    style = Stroke(3.dp.toPx()),
                 )
-                val handle = 8.dp.toPx()
+                val handle = 10.dp.toPx()
                 listOf(
                         Offset(v.left, v.top),
                         Offset(v.right, v.top),
@@ -349,40 +370,45 @@ private fun Picker(
                     .forEach { drawCircle(primary, handle, it) }
             }
         }
-        Row(
+        // The hint on its own line, so it stays on one line and the buttons keep their place.
+        Column(
             Modifier.fillMaxWidth()
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .padding(horizontal = 24.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(horizontal = 24.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                stringResource(R.string.mirror_hint),
+                stringResource(if (padUsed) R.string.mirror_hint_pad else R.string.mirror_hint),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
             )
-            if (game != null) {
-                FilterChip(
-                    selected = saveForGame,
-                    onClick = { onSaveForGame(!saveForGame) },
-                    label = { Text(stringResource(R.string.mirror_every_time)) },
-                    leadingIcon =
-                        if (saveForGame) {
-                            {
-                                Icon(
-                                    painterResource(R.drawable.ic_check),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                        } else {
-                            null
-                        },
-                )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (game != null) {
+                    FilterChip(
+                        selected = saveForGame,
+                        onClick = { onSaveForGame(!saveForGame) },
+                        label = { Text(stringResource(R.string.mirror_every_time)) },
+                        leadingIcon =
+                            if (saveForGame) {
+                                {
+                                    Icon(
+                                        painterResource(R.drawable.ic_check),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            } else {
+                                null
+                            },
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                PillButton(stringResource(R.string.dialog_cancel), onCancel, outlined = true)
+                PillButton(stringResource(R.string.mirror_show), onShow)
             }
-            PillButton(stringResource(R.string.dialog_cancel), onCancel, outlined = true)
-            PillButton(stringResource(R.string.mirror_show), onShow)
         }
     }
 }
@@ -409,10 +435,11 @@ private fun cornerAt(p: Offset, v: RectF, slop: Float): Int {
 
 @Composable
 private fun Viewer(topDisplayId: Int, region: RectF, onEdit: () -> Unit, onClose: () -> Unit) {
-    var barVisible by remember { mutableStateOf(false) }
+    // Shown for a moment when the mirror opens, so it is clear how to change or close it.
+    var barVisible by remember { mutableStateOf(true) }
     LaunchedEffect(barVisible) {
         if (barVisible) {
-            delay(3000)
+            delay(4000)
             barVisible = false
         }
     }

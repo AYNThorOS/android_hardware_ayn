@@ -242,8 +242,9 @@ object GamepadInputs {
             R3 -> "R3"
             L2 -> "L2"
             R2 -> "R2"
-            LEFT_STICK -> "L"
-            RIGHT_STICK -> "R"
+            // Not "L" and "R": those read as shoulder buttons.
+            LEFT_STICK -> "LS"
+            RIGHT_STICK -> "RS"
             else -> "?"
         }
 }

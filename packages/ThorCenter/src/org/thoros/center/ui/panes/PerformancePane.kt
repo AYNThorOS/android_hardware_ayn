@@ -38,7 +38,7 @@ fun PerformancePane() {
         when (state.available) {
             null -> {}
             false -> UnavailableCard(stringResource(R.string.performance_unavailable))
-            true ->
+            true -> {
                 ThorCard(title = stringResource(R.string.performance_default_profile)) {
                     SegmentedChoice(
                         options =
@@ -50,6 +50,8 @@ fun PerformancePane() {
                     )
                     state.profile?.let { FooterText(stringResource(Labels.profileHint(it))) }
                 }
+                FooterText(stringResource(R.string.performance_games_hint))
+            }
         }
     }
 }

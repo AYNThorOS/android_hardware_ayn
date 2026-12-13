@@ -11,6 +11,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Resources
 import android.util.Log
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -50,13 +51,20 @@ import org.thoros.center.ui.components.SectionGap
 import org.thoros.center.ui.components.ThorShapes
 import org.thoros.center.ui.components.focusRing
 
-/** The scrolling column every pane uses. */
+/**
+ * The scrolling column every pane uses. A pane that swaps itself for a page (a list, an editor)
+ * passes its own [scrollState], remembered outside the swap, so that coming back from the page
+ * lands where the user left.
+ */
 @Composable
-fun PaneScaffold(content: @Composable ColumnScope.() -> Unit) {
+fun PaneScaffold(
+    scrollState: ScrollState = rememberScrollState(),
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Column(
         modifier =
             Modifier.fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(start = 8.dp, end = 24.dp, top = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(SectionGap),
         content = content,

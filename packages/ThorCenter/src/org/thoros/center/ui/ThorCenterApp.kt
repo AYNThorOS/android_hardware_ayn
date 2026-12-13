@@ -68,13 +68,11 @@ import org.thoros.center.ui.panes.PerformancePane
 enum class Pane(
     val key: String,
     @StringRes val title: Int,
-    @StringRes val railLabel: Int,
     @DrawableRes val icon: Int,
     val tint: Color,
 ) {
     OVERVIEW(
         "overview",
-        R.string.pane_overview,
         R.string.pane_overview,
         R.drawable.ic_nav_overview,
         Color(0xFF82D3D7),
@@ -82,20 +80,17 @@ enum class Pane(
     GAMES(
         "games",
         R.string.pane_games,
-        R.string.pane_games,
         R.drawable.ic_nav_games,
         Color(0xFFB6D7F4),
     ),
     PERFORMANCE(
         "performance",
         R.string.pane_performance,
-        R.string.pane_performance_short,
         R.drawable.ic_nav_performance,
         Color(0xFFF6BE6B),
     ),
     COOLING(
         "cooling",
-        R.string.pane_cooling,
         R.string.pane_cooling,
         R.drawable.ic_nav_cooling,
         Color(0xFF9CCBFB),
@@ -103,13 +98,11 @@ enum class Pane(
     DISPLAYS(
         "displays",
         R.string.pane_displays,
-        R.string.pane_displays,
         R.drawable.ic_nav_displays,
         Color(0xFFC8B6F4),
     ),
     CONTROLS(
         "controls",
-        R.string.pane_controls,
         R.string.pane_controls,
         R.drawable.ic_nav_controls,
         Color(0xFF9DD49C),
@@ -117,20 +110,17 @@ enum class Pane(
     LIGHTING(
         "lighting",
         R.string.pane_lighting,
-        R.string.pane_lighting,
         R.drawable.ic_nav_lighting,
         Color(0xFFF4B3CF),
     ),
     BATTERY(
         "battery",
         R.string.pane_battery,
-        R.string.pane_battery,
         R.drawable.ic_nav_battery,
         Color(0xFFB5D89A),
     ),
     ADVANCED(
         "advanced",
-        R.string.pane_advanced,
         R.string.pane_advanced,
         R.drawable.ic_nav_advanced,
         Color(0xFFFFB4AB),
@@ -335,7 +325,7 @@ private fun NavRail(selected: Pane, onSelect: (Pane) -> Unit, modifier: Modifier
                     )
                 }
                 Text(
-                    text = stringResource(pane.railLabel),
+                    text = title,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                     color =

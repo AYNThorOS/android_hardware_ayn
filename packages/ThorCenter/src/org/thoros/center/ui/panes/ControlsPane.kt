@@ -6,6 +6,7 @@
 package org.thoros.center.ui.panes
 
 import android.content.Intent
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
@@ -49,7 +50,6 @@ private class LinkSpec(val title: String, val summary: String, val onClick: () -
 
 private enum class ControlsDialog {
     AYN_BUTTON,
-    AYN_SHORTCUTS,
     IGNORE,
     DIAGNOSTICS,
 }
@@ -86,12 +86,22 @@ fun ControlsPane() {
         remember { ThorSettings.intFlow(context.contentResolver, ThorSettings.AYN_CHORDS_ENABLED, 1) }
             .collectAsStateWithLifecycle(1)
 
+    var showShortcuts by rememberSaveable { mutableStateOf(false) }
+    // Kept while the shortcuts page is shown, so Back returns to the same place.
+    val scroll = rememberScrollState()
+
     LifecycleResumeEffect(Unit) {
         vm.refresh()
         onPauseOrDispose {}
     }
 
-    PaneScaffold {
+    BackHandler(enabled = showShortcuts) { showShortcuts = false }
+    if (showShortcuts) {
+        AynShortcutsPage(layout = state.layout, onBack = { showShortcuts = false })
+        return
+    }
+
+    PaneScaffold(scrollState = scroll) {
         PaneHeader(title = stringResource(R.string.pane_controls))
         val gamepad = state.available == true
 
@@ -253,7 +263,7 @@ fun ControlsPane() {
                     else R.string.ayn_shortcuts_summary_off
                 ),
             ) {
-                dialog = ControlsDialog.AYN_SHORTCUTS
+                showShortcuts = true
             }
         if (gamepad) {
             buttonRows +=
@@ -346,8 +356,6 @@ fun ControlsPane() {
                 onChange = vm::setAynAction,
                 onDismiss = { dialog = null },
             )
-        ControlsDialog.AYN_SHORTCUTS ->
-            AynShortcutsDialog(layout = state.layout, onDismiss = { dialog = null })
         ControlsDialog.IGNORE ->
             ChoiceDialog(
                 title = stringResource(R.string.ignore_title),
