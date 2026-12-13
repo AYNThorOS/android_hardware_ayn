@@ -31,7 +31,7 @@ import com.google.android.setupdesign.template.IconMixin
 import com.google.android.setupdesign.transition.TransitionHelper
 import kotlinx.coroutines.launch
 import org.thoros.center.R
-import org.thoros.center.ui.ThorTheme
+import org.thoros.center.ui.ThorSetupTheme
 
 /**
  * The setup wizard's device step (org.lineageos.settings.device.SUW_SETTINGS): calibrates the
@@ -86,7 +86,7 @@ class SetupCalibrationActivity : AppCompatActivity() {
 
         visuals = findViewById(R.id.calibration_visuals)
         visuals.setContent {
-            ThorTheme {
+            ThorSetupTheme {
                 val state by viewModel.uiState.collectAsStateWithLifecycle()
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     when (state.phase) {

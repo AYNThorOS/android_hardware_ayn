@@ -34,12 +34,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -56,7 +51,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -68,8 +62,17 @@ import org.thoros.center.R
 import org.thoros.center.displays.Screen
 import org.thoros.center.displays.Screens
 import org.thoros.center.profiles.GameProfiles
+import org.thoros.center.ui.ThorColors
 import org.thoros.center.ui.ThorTheme
+import org.thoros.center.ui.ThorType
+import org.thoros.center.ui.components.ButtonKind
+import org.thoros.center.ui.components.Hint
+import org.thoros.center.ui.components.HintBar
+import org.thoros.center.ui.components.HintSpec
+import org.thoros.center.ui.components.PadButton
 import org.thoros.center.ui.components.PillButton
+import org.thoros.center.ui.components.SystemBars
+import org.thoros.center.ui.components.ToggleChip
 
 /**
  * Region mirror, on the bottom screen: a part of the top screen (a minimap, a text box) shown
@@ -81,9 +84,6 @@ class MirrorActivity : ComponentActivity() {
     private var picking by mutableStateOf(true)
     private var game: String? = null
     private var saveForGame by mutableStateOf(false)
-
-    /** The controller was used in the picker: its hint then explains the buttons. */
-    private var padUsed by mutableStateOf(false)
 
     /** A went down in the picker (and not in whatever opened it). */
     private var confirmDown = false
@@ -97,9 +97,7 @@ class MirrorActivity : ComponentActivity() {
         val topDisplayId = Screens.displayFor(this, Screen.TOP)?.displayId ?: 0
         setContent {
             ThorTheme {
-                Box(
-                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerLowest)
-                ) {
+                Box(Modifier.fillMaxSize().background(ThorColors.Ground)) {
                     if (picking) {
                         Picker(
                             topDisplayId = topDisplayId,
@@ -108,7 +106,7 @@ class MirrorActivity : ComponentActivity() {
                             game = game,
                             saveForGame = saveForGame,
                             onSaveForGame = { saveForGame = it },
-                            padUsed = padUsed,
+                            onResize = { growBy(if (it == PadButton.L1) -PAD_STEP else PAD_STEP) },
                             onCancel = ::finish,
                             onShow = ::show,
                         )
@@ -126,6 +124,13 @@ class MirrorActivity : ComponentActivity() {
                 }
             }
         }
+        SystemBars.hideNavigation(window)
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        // The picker's hint bar stands in for the navigation bar.
+        if (hasFocus) SystemBars.hideNavigation(window)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -201,7 +206,7 @@ class MirrorActivity : ComponentActivity() {
             return true
         }
         if (event.action == KeyEvent.ACTION_DOWN && picking) {
-            val step = 0.02f
+            val step = PAD_STEP
             when (event.keyCode) {
                 KeyEvent.KEYCODE_DPAD_LEFT -> return moveBy(-step, 0f)
                 KeyEvent.KEYCODE_DPAD_RIGHT -> return moveBy(step, 0f)
@@ -219,13 +224,11 @@ class MirrorActivity : ComponentActivity() {
     }
 
     private fun moveBy(dx: Float, dy: Float): Boolean {
-        padUsed = true
         region = clampRegion(RectF(region).apply { offset(dx, dy) }, keepSize = true)
         return true
     }
 
     private fun growBy(d: Float): Boolean {
-        padUsed = true
         region = clampRegion(RectF(region).apply { inset(-d, -d) }, keepSize = false)
         return true
     }
@@ -237,6 +240,9 @@ class MirrorActivity : ComponentActivity() {
 
         private val DEFAULT_REGION = RectF(0.35f, 0.3f, 0.65f, 0.7f)
         private const val MIN_SIZE = 0.05f
+
+        /** How far a D-pad, L1 or R1 press moves or resizes the region. */
+        private const val PAD_STEP = 0.02f
 
         private var current: WeakReference<MirrorActivity>? = null
 
@@ -288,7 +294,6 @@ class MirrorActivity : ComponentActivity() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Picker(
     topDisplayId: Int,
@@ -297,7 +302,7 @@ private fun Picker(
     game: String?,
     saveForGame: Boolean,
     onSaveForGame: (Boolean) -> Unit,
-    padUsed: Boolean,
+    onResize: (PadButton) -> Unit,
     onCancel: () -> Unit,
     onShow: () -> Unit,
 ) {
@@ -306,7 +311,7 @@ private fun Picker(
     val currentRegion by rememberUpdatedState(region)
     val currentContent by rememberUpdatedState(content)
     val currentOnRegion by rememberUpdatedState(onRegion)
-    val primary = MaterialTheme.colorScheme.primary
+    val primary = ThorColors.Teal
     val description = stringResource(R.string.mirror_region_description,
         (region.width() * 100).toInt(), (region.height() * 100).toInt())
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -370,46 +375,58 @@ private fun Picker(
                     .forEach { drawCircle(primary, handle, it) }
             }
         }
-        // The hint on its own line, so it stays on one line and the buttons keep their place.
+        // How to pick by touch, the buttons, then what the controller does (the hint bar).
         Column(
             Modifier.fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .padding(horizontal = 24.dp, vertical = 10.dp),
+                .background(ThorColors.Surface)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                stringResource(if (padUsed) R.string.mirror_hint_pad else R.string.mirror_hint),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                stringResource(R.string.mirror_hint),
+                style = ThorType.Body,
+                color = ThorColors.InkMuted,
             )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (game != null) {
-                    FilterChip(
+                    ToggleChip(
+                        text = stringResource(R.string.mirror_every_time),
                         selected = saveForGame,
                         onClick = { onSaveForGame(!saveForGame) },
-                        label = { Text(stringResource(R.string.mirror_every_time)) },
-                        leadingIcon =
-                            if (saveForGame) {
-                                {
-                                    Icon(
-                                        painterResource(R.drawable.ic_check),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                }
-                            } else {
-                                null
-                            },
                     )
                 }
                 Spacer(Modifier.weight(1f))
-                PillButton(stringResource(R.string.dialog_cancel), onCancel, outlined = true)
-                PillButton(stringResource(R.string.mirror_show), onShow)
+                PillButton(stringResource(R.string.dialog_cancel), onCancel)
+                PillButton(stringResource(R.string.mirror_show), onShow, kind = ButtonKind.Primary)
             }
         }
+        // The activity takes the keys itself (the D-pad moves the region): these only show them
+        // and act on a tap.
+        HintBar(
+            HintSpec(
+                left =
+                    listOf(
+                        Hint(listOf(PadButton.DPAD), stringResource(R.string.hint_move), onPress = null),
+                        Hint(
+                            listOf(PadButton.L1, PadButton.R1),
+                            stringResource(R.string.hint_resize),
+                            onPress = onResize,
+                        ),
+                    ),
+                right =
+                    listOf(
+                        Hint(listOf(PadButton.B), stringResource(R.string.dialog_cancel)) {
+                            onCancel()
+                        },
+                        Hint(listOf(PadButton.A), stringResource(R.string.mirror_show)) {
+                            onShow()
+                        },
+                    ),
+            )
+        )
     }
 }
 
@@ -458,15 +475,12 @@ private fun Viewer(topDisplayId: Int, region: RectF, onEdit: () -> Unit, onClose
                 Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(24.dp),
         ) {
             Row(
-                Modifier.background(
-                        MaterialTheme.colorScheme.surfaceContainerHigh,
-                        RoundedCornerShape(28.dp),
-                    )
+                Modifier.background(ThorColors.SurfaceRaised, RoundedCornerShape(32.dp))
                     .padding(8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                PillButton(stringResource(R.string.mirror_edit), onEdit, outlined = true)
-                PillButton(stringResource(R.string.mirror_close), onClose)
+                PillButton(stringResource(R.string.mirror_edit), onEdit)
+                PillButton(stringResource(R.string.mirror_close), onClose, kind = ButtonKind.Primary)
             }
         }
     }

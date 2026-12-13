@@ -6,15 +6,9 @@
 package org.thoros.center.ui.panes
 
 import android.content.Intent
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -33,25 +28,42 @@ import org.thoros.center.R
 import org.thoros.center.ThorSettings
 import org.thoros.center.joystick.CalibrationActivity
 import org.thoros.center.ui.Labels
+import org.thoros.center.ui.Section
+import org.thoros.center.ui.TabHints
+import org.thoros.center.ui.ThorColors
+import org.thoros.center.ui.ThorType
 import org.thoros.center.ui.components.Choice
 import org.thoros.center.ui.components.ControlRow
+import org.thoros.center.ui.components.FooterText
 import org.thoros.center.ui.components.InfoRow
+import org.thoros.center.ui.components.LabeledGroup
 import org.thoros.center.ui.components.LinkRow
-import org.thoros.center.ui.components.PaneHeader
-import org.thoros.center.ui.components.RowGroup
-import org.thoros.center.ui.components.SectionTitle
+import org.thoros.center.ui.components.PaneScaffold
+import org.thoros.center.ui.components.PillButton
+import org.thoros.center.ui.components.RestoreFocus
+import org.thoros.center.ui.components.SectionState
 import org.thoros.center.ui.components.SegmentedChoice
-import org.thoros.center.ui.components.ThorCard
+import org.thoros.center.ui.components.SubPage
+import org.thoros.center.ui.components.ThorDialog
 import org.thoros.center.ui.components.ThorShapes
-import org.thoros.center.ui.components.focusRing
+import org.thoros.center.ui.components.opener
+import org.thoros.center.ui.components.paneSection
+import org.thoros.center.ui.components.rememberOpener
 import org.thoros.center.vm.ControlsViewModel
 
-private class LinkSpec(val title: String, val summary: String, val onClick: () -> Unit)
+/** A row of the Buttons group; [page] is the sub-page it opens (null: another app). */
+private class LinkSpec(
+    val page: ControlsPage?,
+    val title: String,
+    val summary: String,
+    val onClick: () -> Unit,
+)
 
-private enum class ControlsDialog {
+/** The sub-pages and dialogs of the Controls tab. */
+private enum class ControlsPage {
     AYN_BUTTON,
+    SHORTCUTS,
     IGNORE,
-    DIAGNOSTICS,
 }
 
 private val IGNORE_LABELS =
@@ -75,34 +87,67 @@ private val THRESHOLD_LABELS =
 private val RUMBLE_LABELS =
     listOf(R.string.rumble_off, R.string.rumble_light, R.string.rumble_medium, R.string.rumble_full)
 
+/**
+ * Controls: the controller, the buttons (AYN button, button shortcuts, remapping), the sticks,
+ * and the stick lights, as sections.
+ */
 @Composable
-fun ControlsPane() {
+fun ControlsTab(sections: SectionState) {
     val vm: ControlsViewModel = viewModel()
     val state by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val res = context.resources
-    var dialog by rememberSaveable { mutableStateOf<ControlsDialog?>(null) }
+    var page by rememberSaveable { mutableStateOf<ControlsPage?>(null) }
+    var diagnostics by rememberSaveable { mutableStateOf(false) }
     val chordsEnabled by
         remember { ThorSettings.intFlow(context.contentResolver, ThorSettings.AYN_CHORDS_ENABLED, 1) }
             .collectAsStateWithLifecycle(1)
-
-    var showShortcuts by rememberSaveable { mutableStateOf(false) }
-    // Kept while the shortcuts page is shown, so Back returns to the same place.
-    val scroll = rememberScrollState()
+    val opener = rememberOpener()
 
     LifecycleResumeEffect(Unit) {
         vm.refresh()
         onPauseOrDispose {}
     }
 
-    BackHandler(enabled = showShortcuts) { showShortcuts = false }
-    if (showShortcuts) {
-        AynShortcutsPage(layout = state.layout, onBack = { showShortcuts = false })
-        return
+    fun openPage(target: ControlsPage) {
+        opener.opened(target)
+        page = target
     }
 
-    PaneScaffold(scrollState = scroll) {
-        PaneHeader(title = stringResource(R.string.pane_controls))
+    when (page) {
+        ControlsPage.AYN_BUTTON -> {
+            AynButtonPage(
+                press = state.aynPress,
+                longPress = state.aynLongPress,
+                doublePress = state.aynDoublePress,
+                onChange = vm::setAynAction,
+                onBack = { page = null },
+            )
+            return
+        }
+        ControlsPage.SHORTCUTS -> {
+            AynShortcutsPage(layout = state.layout, onBack = { page = null })
+            return
+        }
+        ControlsPage.IGNORE -> {
+            ChoicePage(
+                title = stringResource(R.string.ignore_title),
+                options =
+                    ControlsViewModel.IGNORE_MASKS.mapIndexed { i, mask ->
+                        Choice(mask, stringResource(IGNORE_LABELS[i]))
+                    },
+                selected = state.ignoreMask,
+                onSelect = vm::setIgnoreMask,
+                onBack = { page = null },
+            )
+            return
+        }
+        null -> {}
+    }
+
+    TabHints(sections)
+    RestoreFocus(opener)
+    PaneScaffold(sections.scroll) {
         val gamepad = state.available == true
 
         val segments =
@@ -113,9 +158,23 @@ fun ControlsPane() {
                     state.reportIntervalUs != null ||
                     state.rumble != null)
         if (segments) {
-            ThorCard(title = stringResource(R.string.gamepad_title)) {
+            val rowCount =
+                listOfNotNull(
+                        state.layout,
+                        state.triggerMode,
+                        state.threshold,
+                        state.reportIntervalUs,
+                        state.rumble,
+                    )
+                    .size
+            LabeledGroup(
+                label = stringResource(R.string.gamepad_title),
+                modifier = Modifier.paneSection(sections, Section.CONTROLLER),
+            ) {
+                var row = 0
                 state.layout?.let { layout ->
                     ControlRow(
+                        shape = ThorShapes.vertical(row++, rowCount),
                         title = stringResource(R.string.layout_title),
                         summary =
                             stringResource(
@@ -145,6 +204,7 @@ fun ControlsPane() {
                 }
                 state.triggerMode?.let { mode ->
                     ControlRow(
+                        shape = ThorShapes.vertical(row++, rowCount),
                         title = stringResource(R.string.trigger_mode_title),
                         summary = stringResource(R.string.trigger_mode_summary),
                     ) {
@@ -171,6 +231,7 @@ fun ControlsPane() {
                 }
                 state.threshold?.let { threshold ->
                     ControlRow(
+                        shape = ThorShapes.vertical(row++, rowCount),
                         title = stringResource(R.string.threshold_title),
                         summary = stringResource(R.string.threshold_summary),
                         enabled = state.triggerMode != ControlsViewModel.TRIGGER_ANALOG,
@@ -192,6 +253,7 @@ fun ControlsPane() {
                 }
                 state.reportIntervalUs?.let { interval ->
                     ControlRow(
+                        shape = ThorShapes.vertical(row++, rowCount),
                         title = stringResource(R.string.polling_rate_title),
                         summary = stringResource(R.string.polling_rate_summary),
                     ) {
@@ -210,6 +272,7 @@ fun ControlsPane() {
                 }
                 state.rumble?.let { rumble ->
                     ControlRow(
+                        shape = ThorShapes.vertical(row++, rowCount),
                         title = stringResource(R.string.rumble_title),
                         summary = stringResource(R.string.rumble_summary),
                     ) {
@@ -252,22 +315,28 @@ fun ControlsPane() {
                 )
         }
         buttonRows +=
-            LinkSpec(res.getString(R.string.ayn_button_title), joinSummary(res, aynParts)) {
-                dialog = ControlsDialog.AYN_BUTTON
+            LinkSpec(
+                ControlsPage.AYN_BUTTON,
+                res.getString(R.string.ayn_button_title),
+                joinSummary(res, aynParts),
+            ) {
+                openPage(ControlsPage.AYN_BUTTON)
             }
         buttonRows +=
             LinkSpec(
+                ControlsPage.SHORTCUTS,
                 res.getString(R.string.ayn_shortcuts_title),
                 res.getString(
                     if (chordsEnabled != 0) R.string.ayn_shortcuts_summary_on
                     else R.string.ayn_shortcuts_summary_off
                 ),
             ) {
-                showShortcuts = true
+                openPage(ControlsPage.SHORTCUTS)
             }
         if (gamepad) {
             buttonRows +=
                 LinkSpec(
+                    null,
                     res.getString(R.string.remap_title),
                     res.getString(R.string.remap_summary),
                 ) {
@@ -278,14 +347,18 @@ fun ControlsPane() {
                     )
                 }
         }
-        RowGroup {
-            SectionTitle(stringResource(R.string.buttons_title))
+        LabeledGroup(
+            label = stringResource(R.string.buttons_title),
+            modifier = Modifier.paneSection(sections, Section.BUTTONS),
+        ) {
             buttonRows.forEachIndexed { i, row ->
                 LinkRow(
                     title = row.title,
                     summary = row.summary,
                     shape = ThorShapes.vertical(i, buttonRows.size),
                     onClick = row.onClick,
+                    external = row.page == null,
+                    modifier = row.page?.let { Modifier.opener(opener, it) } ?: Modifier,
                 )
             }
         }
@@ -293,9 +366,11 @@ fun ControlsPane() {
         if (gamepad) {
             val ignoreIndex = ControlsViewModel.IGNORE_MASKS.indexOf(state.ignoreMask)
             val hasIgnore = state.ignoreMask != null
-            val count = if (hasIgnore) 2 else 1
-            RowGroup {
-                SectionTitle(stringResource(R.string.sticks_title))
+            val count = (if (hasIgnore) 2 else 1) + (if (state.firmware != null) 1 else 0) + 1
+            LabeledGroup(
+                label = stringResource(R.string.sticks_title),
+                modifier = Modifier.paneSection(sections, Section.STICKS),
+            ) {
                 LinkRow(
                     title = stringResource(R.string.calibrate_title),
                     summary =
@@ -321,137 +396,119 @@ fun ControlsPane() {
                                 ),
                             ),
                         shape = ThorShapes.vertical(1, count),
-                        onClick = { dialog = ControlsDialog.IGNORE },
+                        onClick = { openPage(ControlsPage.IGNORE) },
+                        modifier = Modifier.opener(opener, ControlsPage.IGNORE),
                     )
                 }
-            }
-            RowGroup {
                 state.firmware?.let {
                     InfoRow(
                         title = stringResource(R.string.firmware_title),
-                        summary = it,
-                        shape = ThorShapes.vertical(0, 2),
+                        summary = null,
+                        value = it,
+                        shape = ThorShapes.vertical(count - 2, count),
                     )
                 }
                 LinkRow(
                     title = stringResource(R.string.diagnostics_title),
                     summary = stringResource(R.string.diagnostics_summary),
-                    shape =
-                        if (state.firmware != null) ThorShapes.vertical(1, 2) else ThorShapes.Card,
+                    shape = ThorShapes.vertical(count - 1, count),
                     onClick = {
                         vm.loadDiagnostics()
-                        dialog = ControlsDialog.DIAGNOSTICS
+                        diagnostics = true
                     },
                 )
             }
         }
+
+        LightingSection(Modifier.paneSection(sections, Section.LIGHTING))
     }
 
-    when (dialog) {
-        ControlsDialog.AYN_BUTTON ->
-            AynButtonDialog(
-                press = state.aynPress,
-                longPress = state.aynLongPress,
-                doublePress = state.aynDoublePress,
-                onChange = vm::setAynAction,
-                onDismiss = { dialog = null },
-            )
-        ControlsDialog.IGNORE ->
-            ChoiceDialog(
-                title = stringResource(R.string.ignore_title),
-                options =
-                    ControlsViewModel.IGNORE_MASKS.mapIndexed { i, mask ->
-                        Choice(mask, stringResource(IGNORE_LABELS[i]))
-                    },
-                selected = state.ignoreMask,
-                onSelect = vm::setIgnoreMask,
-                onDismiss = { dialog = null },
-            )
-        ControlsDialog.DIAGNOSTICS ->
-            DiagnosticsDialog(
-                text = state.diagnostics,
-                onDismiss = {
-                    dialog = null
-                    vm.clearDiagnostics()
-                },
-            )
-        null -> {}
+    if (diagnostics) {
+        DiagnosticsDialog(
+            text = state.diagnostics,
+            onDismiss = {
+                diagnostics = false
+                vm.clearDiagnostics()
+            },
+        )
     }
 }
 
 @Composable
 private fun DiagnosticsDialog(text: String?, onDismiss: () -> Unit) {
-    AlertDialog(
+    ThorDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.diagnostics_title)) },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                Text(
-                    text = text.orEmpty(),
-                    fontFamily = FontFamily.Monospace,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.focusRing(ThorShapes.Pill)) {
-                Text(stringResource(R.string.dialog_done))
-            }
-        },
-    )
+        title = stringResource(R.string.diagnostics_title),
+        buttons = { PillButton(text = stringResource(R.string.dialog_done), onClick = onDismiss) },
+    ) {
+        Text(
+            text = text.orEmpty(),
+            fontFamily = FontFamily.Monospace,
+            style = ThorType.Label.copy(fontFamily = FontFamily.Monospace),
+            color = ThorColors.Ink,
+            modifier = Modifier.padding(horizontal = 4.dp),
+        )
+    }
 }
 
+/** What the AYN button does: more choices than a dialog holds, so a page. */
 @Composable
-private fun AynButtonDialog(
+private fun AynButtonPage(
     press: Int,
     longPress: Int,
     doublePress: Int,
     onChange: (String, Int) -> Unit,
-    onDismiss: () -> Unit,
+    onBack: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.ayn_button_title)) },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.ayn_button_dialog_press))
-                DialogHeading(stringResource(R.string.ayn_button_press_title))
-                Column(modifier = Modifier.selectableGroup()) {
-                    listOf(
-                            ThorSettings.AYN_PRESS_QUICK_PANEL to R.string.ayn_press_quick_panel,
-                            ThorSettings.AYN_PRESS_THOR_CENTER to R.string.ayn_press_thor_center,
-                        )
-                        .forEach { (value, label) ->
-                            RadioOption(stringResource(label), value == press) {
-                                onChange(ThorSettings.AYN_BUTTON_PRESS, value)
-                            }
-                        }
-                }
-                DialogHeading(stringResource(R.string.ayn_button_hold_title))
-                Column(modifier = Modifier.selectableGroup()) {
-                    ThorSettings.AYN_ACTIONS.forEach { action ->
-                        RadioOption(stringResource(Labels.aynAction(action)), action == longPress) {
-                            onChange(ThorSettings.AYN_BUTTON_LONG_PRESS, action)
-                        }
-                    }
-                }
-                DialogHeading(stringResource(R.string.ayn_button_double_title))
-                Column(modifier = Modifier.selectableGroup()) {
-                    ThorSettings.AYN_ACTIONS.forEach { action ->
-                        RadioOption(
-                            stringResource(Labels.aynAction(action)),
-                            action == doublePress,
-                        ) {
-                            onChange(ThorSettings.AYN_BUTTON_DOUBLE_PRESS, action)
-                        }
-                    }
-                }
+    SubPage(
+        title = stringResource(R.string.ayn_button_title),
+        onBack = onBack,
+        hints = pageHints(),
+    ) {
+        FooterText(stringResource(R.string.ayn_button_dialog_press))
+        val presses =
+            listOf(
+                ThorSettings.AYN_PRESS_QUICK_PANEL to R.string.ayn_press_quick_panel,
+                ThorSettings.AYN_PRESS_THOR_CENTER to R.string.ayn_press_thor_center,
+            )
+        LabeledGroup(
+            label = stringResource(R.string.ayn_button_press_title),
+            modifier = Modifier.selectableGroup(),
+        ) {
+            presses.forEachIndexed { i, (value, label) ->
+                SelectRow(
+                    title = stringResource(label),
+                    selected = value == press,
+                    onClick = { onChange(ThorSettings.AYN_BUTTON_PRESS, value) },
+                    shape = ThorShapes.vertical(i, presses.size),
+                )
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.focusRing(ThorShapes.Pill)) {
-                Text(stringResource(R.string.dialog_done))
+        }
+        LabeledGroup(
+            label = stringResource(R.string.ayn_button_hold_title),
+            modifier = Modifier.selectableGroup(),
+        ) {
+            ThorSettings.AYN_ACTIONS.forEachIndexed { i, action ->
+                SelectRow(
+                    title = stringResource(Labels.aynAction(action)),
+                    selected = action == longPress,
+                    onClick = { onChange(ThorSettings.AYN_BUTTON_LONG_PRESS, action) },
+                    shape = ThorShapes.vertical(i, ThorSettings.AYN_ACTIONS.size),
+                )
             }
-        },
-    )
+        }
+        LabeledGroup(
+            label = stringResource(R.string.ayn_button_double_title),
+            modifier = Modifier.selectableGroup(),
+        ) {
+            ThorSettings.AYN_ACTIONS.forEachIndexed { i, action ->
+                SelectRow(
+                    title = stringResource(Labels.aynAction(action)),
+                    selected = action == doublePress,
+                    onClick = { onChange(ThorSettings.AYN_BUTTON_DOUBLE_PRESS, action) },
+                    shape = ThorShapes.vertical(i, ThorSettings.AYN_ACTIONS.size),
+                )
+            }
+        }
+    }
 }

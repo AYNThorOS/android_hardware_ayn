@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: The ThorOS Project
+    SPDX-License-Identifier: Apache-2.0
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="?android:attr/colorControlNormal">
+    <!-- A thermometer: a stem with a bulb. -->
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M12,2C10.34,2 9,3.34 9,5v8.54C7.78,14.46 7,15.91 7,17.5 7,20.26 9.24,22.5 12,22.5s5,-2.24 5,-5c0,-1.59 -0.78,-3.04 -2,-3.96V5C15,3.34 13.66,2 12,2zM12,4c0.55,0 1,0.45 1,1v9.6l0.5,0.29C14.42,15.42 15,16.42 15,17.5c0,1.65 -1.35,3 -3,3s-3,-1.35 -3,-3c0,-1.08 0.58,-2.08 1.5,-2.61L11,14.6V5C11,4.45 11.45,4 12,4zM11,9v6.17C9.84,15.58 9.29,16.89 9.7,18.05 10.11,19.21 11.35,19.86 12.53,19.53 13.71,19.2 14.42,18 14.13,16.8 13.93,15.99 13.32,15.35 12.53,15.12L13,15V9z" />
+</vector>

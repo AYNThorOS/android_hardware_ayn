@@ -29,8 +29,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -58,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import kotlin.math.hypot
 import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -71,10 +70,19 @@ import org.thoros.center.profiles.GameProfileReceiver
 import org.thoros.center.profiles.GameProfiles
 import org.thoros.center.profiles.GamepadInputs
 import org.thoros.center.profiles.MappedControl
+import org.thoros.center.ui.ThorColors
 import org.thoros.center.ui.ThorTheme
+import org.thoros.center.ui.ThorType
+import org.thoros.center.ui.components.ButtonKind
 import org.thoros.center.ui.components.Choice
+import org.thoros.center.ui.components.Hint
+import org.thoros.center.ui.components.HintBar
+import org.thoros.center.ui.components.HintSpec
+import org.thoros.center.ui.components.PadButton
 import org.thoros.center.ui.components.PillButton
 import org.thoros.center.ui.components.SegmentedChoice
+import org.thoros.center.ui.components.SystemBars
+import org.thoros.center.ui.components.ThorSlider
 import vendor.ayn.hardware.handheld.TouchControl
 
 /**
@@ -124,6 +132,13 @@ class MapperActivity : ComponentActivity() {
                 )
             }
         }
+        SystemBars.hideNavigation(window)
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        // The editor's hint bar stands in for the navigation bar.
+        if (hasFocus) SystemBars.hideNavigation(window)
     }
 
     override fun onDestroy() {
@@ -285,9 +300,9 @@ private fun Editor(
     val currentControls by rememberUpdatedState(controls)
     val currentOnSelect by rememberUpdatedState(onSelect)
     val currentOnMove by rememberUpdatedState(onMove)
-    val primary = MaterialTheme.colorScheme.primary
-    val container = MaterialTheme.colorScheme.primaryContainer
-    val onSurface = MaterialTheme.colorScheme.onSurface
+    val primary = ThorColors.Teal
+    val container = ThorColors.TealDim
+    val onSurface = ThorColors.Ink
     val minHit = with(LocalDensity.current) { 36.dp.toPx() }
     val joystickLabel = stringResource(R.string.mapper_type_joystick)
     val lookLabel = stringResource(R.string.mapper_type_look)
@@ -313,7 +328,7 @@ private fun Editor(
 
     Column(
         Modifier.fillMaxSize()
-            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+            .background(ThorColors.Ground)
             .safeDrawingPadding()
     ) {
         Box(Modifier.fillMaxWidth().weight(1f)) {
@@ -412,17 +427,17 @@ private fun Editor(
         val full = controls.size >= MappedControl.MAX_CONTROLS
         Row(
             Modifier.fillMaxWidth()
-                .background(if (trying) container else MaterialTheme.colorScheme.surfaceContainer)
+                .background(if (trying) container else ThorColors.Surface)
                 .heightIn(min = 64.dp)
-                .padding(horizontal = 24.dp, vertical = 6.dp),
+                .padding(horizontal = 16.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (trying) {
                 Text(
                     stringResource(R.string.mapper_trying),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    style = ThorType.Body,
+                    color = ThorColors.Ink,
                     modifier = Modifier.weight(1f),
                 )
             } else if (sel == null) {
@@ -432,15 +447,15 @@ private fun Editor(
                     } else {
                         stringResource(R.string.mapper_hint)
                     },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = ThorType.Body,
+                    color = ThorColors.InkMuted,
                     modifier = Modifier.weight(1f),
                 )
             } else {
                 Text(
                     inputName(sel.input),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    style = ThorType.Row,
+                    color = ThorColors.Ink,
                 )
                 if (GamepadInputs.isStick(sel.input)) {
                     SegmentedChoice(
@@ -452,51 +467,74 @@ private fun Editor(
                         selected = sel.type,
                         onSelect = { onType(selected, it) },
                     )
-                    Text(
-                        sizeLabel,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Slider(
+                    ThorSlider(
+                        label = sizeLabel,
                         value = sel.radius,
                         onValueChange = { onRadius(selected, it) },
+                        valueText = (sel.radius * 100).roundToInt().toString(),
                         valueRange = 0.04f..0.3f,
-                        modifier = Modifier.weight(1f).semantics { contentDescription = sizeLabel },
+                        compact = true,
+                        modifier = Modifier.weight(1f),
                     )
                 } else {
                     Text(
                         stringResource(R.string.mapper_tap_hint),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = ThorType.Body,
+                        color = ThorColors.InkMuted,
                         modifier = Modifier.weight(1f),
                     )
                 }
-                PillButton(stringResource(R.string.mapper_delete), { onDelete(selected) },
-                    outlined = true)
+                PillButton(
+                    stringResource(R.string.mapper_delete),
+                    { onDelete(selected) },
+                    kind = ButtonKind.Danger,
+                )
             }
         }
         Row(
             Modifier.fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .padding(horizontal = 24.dp, vertical = 8.dp),
+                .background(ThorColors.Surface)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
                 stringResource(R.string.mapper_count, controls.size, MappedControl.MAX_CONTROLS),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = ThorType.Body,
+                color = ThorColors.InkMuted,
                 modifier = Modifier.weight(1f),
             )
-            PillButton(stringResource(R.string.dialog_cancel), onCancel, outlined = true)
-            // Filled while the trial runs: Stop is then the way back to editing.
+            PillButton(stringResource(R.string.dialog_cancel), onCancel)
+            // Teal while the trial runs: Stop is then the way back to editing.
             PillButton(
                 stringResource(if (trying) R.string.mapper_stop else R.string.mapper_try),
                 onTry,
-                outlined = !trying,
+                kind = if (trying) ButtonKind.Primary else ButtonKind.Default,
             )
-            PillButton(stringResource(R.string.save), onSave)
+            PillButton(stringResource(R.string.save), onSave, kind = ButtonKind.Primary)
         }
+        // The editor takes every controller button as an input to map (see dispatchKeyEvent):
+        // the bar only says so. Empty while trying, when the buttons go to the game.
+        HintBar(
+            HintSpec(
+                left =
+                    if (!trying && sel != null) {
+                        listOf(
+                            Hint(listOf(PadButton.DPAD), stringResource(R.string.hint_move), onPress = null)
+                        )
+                    } else {
+                        emptyList()
+                    },
+                right =
+                    if (!trying && !full) {
+                        listOf(
+                            Hint(listOf(PadButton.ANY), stringResource(R.string.hint_add), onPress = null)
+                        )
+                    } else {
+                        emptyList()
+                    },
+            )
+        )
     }
 }
 

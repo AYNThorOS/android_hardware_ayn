@@ -19,11 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -53,16 +49,21 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlin.math.roundToInt
 import org.thoros.center.R
 import org.thoros.center.ui.Labels
+import org.thoros.center.ui.ThorColors
+import org.thoros.center.ui.ThorType
+import org.thoros.center.ui.components.ButtonKind
 import org.thoros.center.ui.components.Choice
 import org.thoros.center.ui.components.ControlRow
-import org.thoros.center.ui.components.DpadSlider
+import org.thoros.center.ui.components.LabeledGroup
 import org.thoros.center.ui.components.MinTouch
-import org.thoros.center.ui.components.PaneHeader
-import org.thoros.center.ui.components.RowGroup
+import org.thoros.center.ui.components.PillButton
+import org.thoros.center.ui.components.SectionLabel
 import org.thoros.center.ui.components.SegmentedChoice
 import org.thoros.center.ui.components.SwitchRow
 import org.thoros.center.ui.components.ThorCard
+import org.thoros.center.ui.components.ThorDialog
 import org.thoros.center.ui.components.ThorShapes
+import org.thoros.center.ui.components.ThorSlider
 import org.thoros.center.ui.components.UnavailableCard
 import org.thoros.center.ui.components.focusRing
 import org.thoros.center.vm.Light
@@ -72,11 +73,11 @@ import vendor.ayn.hardware.handheld.LightZone
 
 private const val MIN_LIGHT_BRIGHTNESS = 5
 
+/** Stick lights: a section of the Controls tab. */
 @Composable
-fun LightingPane() {
+fun LightingSection(modifier: Modifier = Modifier) {
     val vm: LightingViewModel = viewModel()
     val state by vm.state.collectAsStateWithLifecycle()
-    val res = LocalContext.current.resources
     var customColorOpen by rememberSaveable { mutableStateOf(false) }
 
     LifecycleResumeEffect(Unit) {
@@ -84,135 +85,10 @@ fun LightingPane() {
         onPauseOrDispose {}
     }
 
-    PaneScaffold {
-        PaneHeader(title = stringResource(R.string.pane_lighting))
-        when (state.available) {
-            null -> return@PaneScaffold
-            false -> {
-                UnavailableCard(stringResource(R.string.lighting_unavailable))
-                return@PaneScaffold
-            }
-            true -> {}
-        }
-
-        SwitchRow(
-            title = stringResource(R.string.lights_master),
-            summary = null,
-            checked = state.enabled,
-            onCheckedChange = vm::setEnabled,
-            shape = ThorShapes.Card,
-            containerColor =
-                if (state.enabled) {
-                    MaterialTheme.colorScheme.primaryContainer
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerHighest
-                },
-        )
-        if (!state.enabled) return@PaneScaffold
-
-        val first = state.first ?: return@PaneScaffold
-        ThorCard(title = stringResource(R.string.lights_look)) {
-            LightsPreview(state.zones, state.lights, first)
-
-            ControlRow(title = stringResource(R.string.lights_effect), summary = null) {
-                SegmentedChoice(
-                    options =
-                        LightingViewModel.EFFECTS.map {
-                            Choice(it, stringResource(Labels.effect(it)))
-                        },
-                    selected = first.effect,
-                    onSelect = vm::setEffect,
-                )
-            }
-
-            val usesColor = LightingViewModel.usesColor(first.effect)
-            val zonesSupported =
-                state.zones.containsAll(listOf(LightZone.LEFT_STICK, LightZone.RIGHT_STICK))
-            if (usesColor && zonesSupported) {
-                ControlRow(title = stringResource(R.string.lights_colour_applies), summary = null) {
-                    SegmentedChoice(
-                        options =
-                            listOf(
-                                Choice(false, stringResource(R.string.lights_both_sticks)),
-                                Choice(true, stringResource(R.string.lights_each_stick)),
-                            ),
-                        selected = state.perStick,
-                        onSelect = vm::setPerStick,
-                    )
-                }
-                if (state.perStick) {
-                    ControlRow(title = stringResource(R.string.lights_editing), summary = null) {
-                        SegmentedChoice(
-                            options =
-                                listOf(
-                                    Choice(
-                                        LightZone.LEFT_STICK,
-                                        stringResource(R.string.lights_left_stick),
-                                    ),
-                                    Choice(
-                                        LightZone.RIGHT_STICK,
-                                        stringResource(R.string.lights_right_stick),
-                                    ),
-                                ),
-                            selected = state.editing,
-                            onSelect = vm::setEditing,
-                        )
-                    }
-                }
-            }
-
-            if (usesColor) {
-                val colourTitle =
-                    when {
-                        !state.perStick -> stringResource(R.string.lights_colour)
-                        state.editing == LightZone.RIGHT_STICK ->
-                            stringResource(R.string.lights_colour_right)
-                        else -> stringResource(R.string.lights_colour_left)
-                    }
-                ControlRow(title = colourTitle, summary = null) {
-                    Swatches(
-                        label = colourTitle,
-                        selected = state.editedColor,
-                        onSelect = vm::setColor,
-                        onCustom = { customColorOpen = true },
-                    )
-                }
-            }
-
-            val brightnessLabel = stringResource(R.string.lights_brightness, first.brightness)
-            Column {
-                Text(
-                    text = brightnessLabel,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
-                DpadSlider(
-                    value = first.brightness.toFloat(),
-                    onValueChange = { vm.setBrightness(it.roundToInt()) },
-                    label = brightnessLabel,
-                    valueRange = MIN_LIGHT_BRIGHTNESS.toFloat()..100f,
-                    keyStep = 5f,
-                )
-            }
-        }
-
-        RowGroup {
-            SwitchRow(
-                title = stringResource(R.string.lights_battery_title),
-                summary = stringResource(R.string.lights_battery_summary),
-                checked = state.batteryIndicator,
-                onCheckedChange = vm::setBatteryIndicator,
-                shape = ThorShapes.vertical(0, 2),
-            )
-            SwitchRow(
-                title = stringResource(R.string.lights_notifications_title),
-                summary = stringResource(R.string.lights_notifications_summary),
-                checked = state.notificationIndicator,
-                onCheckedChange = vm::setNotificationIndicator,
-                shape = ThorShapes.vertical(1, 2),
-            )
-        }
+    if (state.available == null) return
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionLabel(stringResource(R.string.quick_stick_lights), Modifier)
+        LightingContent(vm, state, onCustomColor = { customColorOpen = true })
     }
 
     if (customColorOpen) {
@@ -223,6 +99,122 @@ fun LightingPane() {
                 customColorOpen = false
             },
             onDismiss = { customColorOpen = false },
+        )
+    }
+}
+
+@Composable
+private fun LightingContent(
+    vm: LightingViewModel,
+    state: LightingViewModel.State,
+    onCustomColor: () -> Unit,
+) {
+    if (state.available == false) {
+        UnavailableCard(stringResource(R.string.lighting_unavailable))
+        return
+    }
+
+    SwitchRow(
+        title = stringResource(R.string.lights_master),
+        summary = null,
+        checked = state.enabled,
+        onCheckedChange = vm::setEnabled,
+        shape = ThorShapes.Card,
+    )
+    if (!state.enabled) return
+
+    val first = state.first ?: return
+    ThorCard(title = stringResource(R.string.lights_look)) {
+        LightsPreview(state.zones, state.lights, first)
+
+        ControlRow(title = stringResource(R.string.lights_effect), summary = null) {
+            SegmentedChoice(
+                options =
+                    LightingViewModel.EFFECTS.map { Choice(it, stringResource(Labels.effect(it))) },
+                selected = first.effect,
+                onSelect = vm::setEffect,
+            )
+        }
+
+        val usesColor = LightingViewModel.usesColor(first.effect)
+        val zonesSupported =
+            state.zones.containsAll(listOf(LightZone.LEFT_STICK, LightZone.RIGHT_STICK))
+        if (usesColor && zonesSupported) {
+            ControlRow(title = stringResource(R.string.lights_colour_applies), summary = null) {
+                SegmentedChoice(
+                    options =
+                        listOf(
+                            Choice(false, stringResource(R.string.lights_both_sticks)),
+                            Choice(true, stringResource(R.string.lights_each_stick)),
+                        ),
+                    selected = state.perStick,
+                    onSelect = vm::setPerStick,
+                )
+            }
+            if (state.perStick) {
+                ControlRow(title = stringResource(R.string.lights_editing), summary = null) {
+                    SegmentedChoice(
+                        options =
+                            listOf(
+                                Choice(
+                                    LightZone.LEFT_STICK,
+                                    stringResource(R.string.lights_left_stick),
+                                ),
+                                Choice(
+                                    LightZone.RIGHT_STICK,
+                                    stringResource(R.string.lights_right_stick),
+                                ),
+                            ),
+                        selected = state.editing,
+                        onSelect = vm::setEditing,
+                    )
+                }
+            }
+        }
+
+        if (usesColor) {
+            val colourTitle =
+                when {
+                    !state.perStick -> stringResource(R.string.lights_colour)
+                    state.editing == LightZone.RIGHT_STICK ->
+                        stringResource(R.string.lights_colour_right)
+                    else -> stringResource(R.string.lights_colour_left)
+                }
+            ControlRow(title = colourTitle, summary = null) {
+                Swatches(
+                    label = colourTitle,
+                    selected = state.editedColor,
+                    onSelect = vm::setColor,
+                    onCustom = onCustomColor,
+                )
+            }
+        }
+
+        ThorSlider(
+            label = stringResource(R.string.brightness_title),
+            value = first.brightness.toFloat(),
+            onValueChange = { vm.setBrightness(it.roundToInt()) },
+            valueText = stringResource(R.string.percent, first.brightness),
+            valueRange = MIN_LIGHT_BRIGHTNESS.toFloat()..100f,
+            keyStep = 5f,
+            compact = true,
+        )
+    }
+
+    LabeledGroup(label = null) {
+        SwitchRow(
+            title = stringResource(R.string.lights_battery_title),
+            summary = stringResource(R.string.lights_battery_summary),
+            checked = state.batteryIndicator,
+            onCheckedChange = vm::setBatteryIndicator,
+            shape = ThorShapes.vertical(0, 2),
+        )
+        SwitchRow(
+            title = stringResource(R.string.lights_notifications_title),
+            summary = stringResource(R.string.lights_notifications_summary),
+            checked = state.notificationIndicator,
+            onCheckedChange = vm::setNotificationIndicator,
+            shape = ThorShapes.vertical(1, 2),
         )
     }
 }
@@ -281,16 +273,15 @@ private fun Swatch(
     showEdit: Boolean = false,
 ) {
     val shape = ThorShapes.Pill
-    val colors = MaterialTheme.colorScheme
     Box(
         modifier =
-            Modifier.size(MinTouch)
-                .focusRing(shape)
+            Modifier.focusRing(shape)
+                .size(MinTouch)
                 .clip(shape)
                 .background(fill)
                 .border(
                     width = if (selected) 4.dp else 2.dp,
-                    color = if (selected) colors.onSurface else colors.outlineVariant,
+                    color = if (selected) ThorColors.Ink else ThorColors.Line,
                     shape = shape,
                 )
                 .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
@@ -312,15 +303,12 @@ private fun Swatch(
 @Composable
 private fun LightsPreview(zones: List<Int>, lights: Map<Int, Light>, first: Light) {
     val measurer = rememberTextMeasurer()
-    val labelStyle =
-        MaterialTheme.typography.labelMedium.copy(
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+    val labelStyle = ThorType.Label.copy(color = ThorColors.InkMuted)
     val leftLabel = stringResource(R.string.lights_left_stick)
     val rightLabel = stringResource(R.string.lights_right_stick)
-    val ring = MaterialTheme.colorScheme.surfaceContainerHigh
-    val ringOutline = MaterialTheme.colorScheme.outlineVariant
-    val hole = MaterialTheme.colorScheme.surfaceContainerLowest
+    val ring = ThorColors.SurfaceRaised
+    val ringOutline = ThorColors.Line
+    val hole = ThorColors.Ground
     val left = lights[LightZone.LEFT_STICK] ?: first
     val right = lights[LightZone.RIGHT_STICK] ?: if (zones.size > 1) first else left
     val description = stringResource(R.string.lights_preview_description)
@@ -373,48 +361,41 @@ private fun CustomColorDialog(initial: Int, onConfirm: (Int) -> Unit, onDismiss:
     var blue by remember { mutableFloatStateOf((initial and 0xFF).toFloat()) }
     val color = (red.roundToInt() shl 16) or (green.roundToInt() shl 8) or blue.roundToInt()
 
-    AlertDialog(
+    ThorDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.color_custom_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(
-                    modifier =
-                        Modifier.fillMaxWidth()
-                            .height(48.dp)
-                            .clip(ThorShapes.Pill)
-                            .background(rgb(color))
-                )
-                listOf(
-                        Triple(R.string.color_red_channel, red) { v: Float -> red = v },
-                        Triple(R.string.color_green_channel, green) { v: Float -> green = v },
-                        Triple(R.string.color_blue_channel, blue) { v: Float -> blue = v },
-                    )
-                    .forEach { (label, value, set) ->
-                        val text = stringResource(label, value.roundToInt())
-                        Text(text, style = MaterialTheme.typography.bodyLarge)
-                        DpadSlider(
-                            value = value,
-                            onValueChange = set,
-                            label = text,
-                            valueRange = 0f..255f,
-                            keyStep = 5f,
-                        )
-                    }
-            }
-        },
-        confirmButton = {
-            TextButton(
+        title = stringResource(R.string.color_custom_title),
+        buttons = {
+            PillButton(text = stringResource(R.string.dialog_cancel), onClick = onDismiss)
+            PillButton(
+                text = stringResource(R.string.dialog_apply),
                 onClick = { onConfirm(color) },
-                modifier = Modifier.focusRing(ThorShapes.Pill),
-            ) {
-                Text(stringResource(R.string.dialog_apply))
-            }
+                kind = ButtonKind.Primary,
+            )
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.focusRing(ThorShapes.Pill)) {
-                Text(stringResource(R.string.dialog_cancel))
+    ) {
+        Box(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .padding(bottom = 6.dp)
+                    .height(48.dp)
+                    .clip(ThorShapes.Pill)
+                    .background(rgb(color))
+        )
+        listOf(
+                Triple(R.string.color_red, red) { v: Float -> red = v },
+                Triple(R.string.color_green, green) { v: Float -> green = v },
+                Triple(R.string.color_blue, blue) { v: Float -> blue = v },
+            )
+            .forEach { (label, value, set) ->
+                ThorSlider(
+                    label = stringResource(label),
+                    value = value,
+                    onValueChange = set,
+                    valueText = value.roundToInt().toString(),
+                    valueRange = 0f..255f,
+                    keyStep = 5f,
+                    compact = true,
+                )
             }
-        },
-    )
+    }
 }
