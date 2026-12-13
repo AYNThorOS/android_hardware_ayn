@@ -17,4 +17,5 @@ on post-fs-data
 service vendor.handheld-hal /vendor/bin/hw/vendor.ayn.hardware.handheld-service
     class hal
     user system
-    group system
+    # input: the thor-gamepad-mapper evdev node; uhid: /dev/uinput (touch mapper)
+    group system input uhid

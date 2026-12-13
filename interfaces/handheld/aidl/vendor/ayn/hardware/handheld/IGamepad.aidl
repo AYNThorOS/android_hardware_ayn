@@ -5,6 +5,8 @@
 
 package vendor.ayn.hardware.handheld;
 
+import vendor.ayn.hardware.handheld.TouchMapping;
+
 /**
  * The built-in controller: the thor-gamepad kernel driver and the ThorOS MCU
  * firmware (github.com/AYNThorOS/thor-gamepad-mcu); see handheld/GAMEPAD.md.
@@ -78,4 +80,16 @@ interface IGamepad {
     /** Diagnostics text: firmware and MCU details, and link and MCU counters. */
     String getFirmwareInfo();
     String getStats();
+
+    /**
+     * Plays gamepad inputs as touches on the touchscreen "thor-touch-mapper", replacing the
+     * current mapping. A width of 0 or no controls stops mapping. The inputs used by the
+     * controls are hidden from the gamepad while mapping; the gamepad stays connected. Not
+     * persisted: a restart of the service stops mapping.
+     *
+     * Fails with EX_ILLEGAL_ARGUMENT for a bad input index or type (JOYSTICK and LOOK need a
+     * stick, input 18 or 19, and a radius > 0), an input used twice, or more than 10 controls;
+     * EX_UNSUPPORTED_OPERATION without the driver; EX_ILLEGAL_STATE if mapping can't start.
+     */
+    void setTouchMapping(in TouchMapping mapping);
 }

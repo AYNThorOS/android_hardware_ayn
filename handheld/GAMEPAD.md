@@ -29,6 +29,15 @@ existing game mappings still apply.
 | `ABS_Z/RZ` (0..32767) | triggers. In `digital` mode they read 0 or 32767. |
 | `BTN_TL2/TR2` | digital triggers, in `digital` and `both` modes |
 
+A second input device, `"thor-gamepad-mapper"` (phys `thor-gamepad/input1`,
+`BUS_VIRTUAL`, vendor and product 0), carries the same events while `map_mask`
+is not 0: every input, whether in the mask or not, always with the `xbox` face
+button codes (A `BTN_EAST`, B `BTN_SOUTH`, X `BTN_WEST`, Y `BTN_NORTH`), so its
+reader needn't know the layout. When `map_mask` changes, the last report is
+sent again on both devices with the new mask, so nothing stays pressed; when
+it goes to 0 the mapper device reads released and centred. Android ignores
+it (`excluded-input-devices.xml`); the HAL's touch mapper reads it.
+
 Changes from the old driver:
 
 - Value ranges are ±32767 instead of ±1350-style ranges.
@@ -57,6 +66,7 @@ error is `-EINVAL`.
 | `trigger_threshold` | rw | `press release` | Digital trigger thresholds in output units (1..32767, release < press), both triggers. Default `16384 12288`. |
 | `layout` | rw | `xbox` \| `nintendo` | Default from the DT `ayn,layout` (Thor: `nintendo`). |
 | `disable_mask` | rw | hex | Bits 0..15 buttons UP DOWN LEFT RIGHT X Y A B L1 R1 SELECT START L3 R3 HOME BACK; bit 16 LT, 17 RT, 18 left stick, 19 right stick. Same bit layout as the old `ignore_mask`. Disabled inputs read released or centred. |
+| `map_mask` | rw | hex | Touch mapper, same bits as `disable_mask`; default 0. The inputs in it read released, centred or 0 on the gamepad and are reported on the `"thor-gamepad-mapper"` input device instead. A driver setting, not an MCU one; not restored by the HAL. |
 | `stats` | r | `key: value` lines | Link counters (bytes, frames, CRC errors, sequence gaps, timeouts, recoveries, flashes), then the MCU's last HEALTH record: uptime, I2C errors and sensor reinits per side, sensor state, stick/report/ADC rates per second, stack free. |
 | `config/report_mode` | rw | 0 \| 1 | 0 on change (default), 1 fixed rate |
 | `config/report_interval_us` | rw | 250..1000000 | Polling period or minimum spacing, default 2000 (500 Hz). Rounded down to 250 µs. |
@@ -89,7 +99,7 @@ equivalent and are not emulated.
 ### ueventd (`hardware/ayn/init/ueventd.ayn.rc`)
 
 `calibration`, `trigger_mode`, `trigger_threshold`, `layout`, `disable_mask`,
-`raw_range` and `config/*` are 0660 system:system. ueventd globs attribute
+`map_mask`, `raw_range` and `config/*` are 0660 system:system. ueventd globs attribute
 names, and `config/*` resolves inside the device's directory. The
 `moorechip-joystick` lines are gone: ThorOS only targets the Thor.
 
@@ -122,6 +132,7 @@ regenerated. The stock driver's calls (M buttons, the 0..255 threshold, the
 | `isCalibrated` | whether a calibration of this MCU is applied (before the restore: whether one is saved) |
 | `getParameterNames`, `get/setParameter` | `config/*` |
 | `getFirmwareInfo`, `getStats` | `firmware_info`, `stats` |
+| `setTouchMapping` (V2) | `map_mask`, then `TouchMapper.cpp` reads `thor-gamepad-mapper` and drives the uinput touchscreen `"thor-touch-mapper"` (`hardware/ayn/configs/idc/thor-touch-mapper.idc` binds it to the top display). Not persisted; the restore writes `map_mask` 0. |
 
 Errors:
 

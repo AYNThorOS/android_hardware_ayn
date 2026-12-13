@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "Storage.h"
+#include "TouchMapper.h"
 
 namespace aidl::vendor::ayn::hardware::handheld {
 
@@ -52,6 +53,7 @@ class Gamepad : public BnGamepad {
     ndk::ScopedAStatus setParameter(const std::string& name, int32_t value) override;
     ndk::ScopedAStatus getFirmwareInfo(std::string* _aidl_return) override;
     ndk::ScopedAStatus getStats(std::string* _aidl_return) override;
+    ndk::ScopedAStatus setTouchMapping(const TouchMapping& mapping) override;
 
   private:
     void Restore();
@@ -67,6 +69,8 @@ class Gamepad : public BnGamepad {
 
     std::shared_ptr<Storage> storage_;
     std::shared_ptr<Storage> calibration_;
+    // Not under mutex_: it has its own lock, and the restore may hold mutex_ for long.
+    TouchMapper touch_;
     std::mutex mutex_;
     // Set by Restore(): whether a calibration measured on this MCU is applied.
     bool restored_ = false;

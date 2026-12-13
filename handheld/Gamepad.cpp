@@ -40,6 +40,7 @@ constexpr char kNodeStats[] = "stats";
 constexpr char kNodeRaw[] = "raw";
 constexpr char kNodeRawRange[] = "raw_range";
 constexpr char kNodeCalibration[] = "calibration";
+constexpr char kNodeMapMask[] = "map_mask";
 
 constexpr char kKeyLayout[] = "gamepad.layout";
 constexpr char kKeyTriggerMode[] = "gamepad.triggers";
@@ -116,7 +117,9 @@ ndk::ScopedAStatus WriteError(int err, const std::string& node, const std::strin
 }  // namespace
 
 Gamepad::Gamepad(std::shared_ptr<Storage> storage, std::shared_ptr<Storage> calibration)
-    : storage_(std::move(storage)), calibration_(std::move(calibration)) {}
+    : storage_(std::move(storage)),
+      calibration_(std::move(calibration)),
+      touch_(NodePath(kNodeMapMask)) {}
 
 void Gamepad::StartRestore() {
     std::thread([self = ref<Gamepad>()] { self->Restore(); }).detach();
@@ -131,6 +134,9 @@ void Gamepad::Restore() {
         }
         std::this_thread::sleep_for(kProbePoll);
     }
+
+    // Touch mapping isn't persisted: give back the inputs a previous instance hid.
+    touch_.ResetMask();
 
     std::optional<std::string> uid;
     const auto uidDeadline = std::chrono::steady_clock::now() + kUidWait;
@@ -418,6 +424,10 @@ ndk::ScopedAStatus Gamepad::getFirmwareInfo(std::string* _aidl_return) {
 ndk::ScopedAStatus Gamepad::getStats(std::string* _aidl_return) {
     std::lock_guard<std::mutex> lock(mutex_);
     return ReadLocked(kNodeStats, _aidl_return);
+}
+
+ndk::ScopedAStatus Gamepad::setTouchMapping(const TouchMapping& mapping) {
+    return touch_.Set(mapping);
 }
 
 }  // namespace aidl::vendor::ayn::hardware::handheld

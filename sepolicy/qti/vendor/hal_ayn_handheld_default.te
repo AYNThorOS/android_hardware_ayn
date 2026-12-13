@@ -36,6 +36,12 @@ rw_dir_file(hal_ayn_handheld_default, vendor_sysfs_ayn_leds)
 # Gamepad
 rw_dir_file(hal_ayn_handheld_default, vendor_sysfs_joystick)
 
+# Touch mapper: reads the thor-gamepad-mapper evdev node (found by name among
+# /dev/input/event*) and plays it on a uinput touchscreen.
+allow hal_ayn_handheld_default input_device:dir r_dir_perms;
+allow hal_ayn_handheld_default input_device:chr_file r_file_perms;
+allow hal_ayn_handheld_default uhid_device:chr_file rw_file_perms;
+
 # CPU clocks and load
 r_dir_file(hal_ayn_handheld_default, sysfs_devices_system_cpu)
 allow hal_ayn_handheld_default sysfs_devices_system_cpu:file w_file_perms;
