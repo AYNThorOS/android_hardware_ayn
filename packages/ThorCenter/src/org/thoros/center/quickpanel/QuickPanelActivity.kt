@@ -28,6 +28,13 @@ import androidx.activity.enableEdgeToEdge
 import com.android.internal.util.ScreenshotHelper
 import com.android.internal.util.ScreenshotRequest
 import org.thoros.center.MainActivity
+import org.thoros.center.TaskSwap
+import org.thoros.center.ThorSettings
+import org.thoros.center.mapper.MapperActivity
+import org.thoros.center.mirror.MirrorActivity
+import org.thoros.center.profiles.GameProfile
+import org.thoros.center.profiles.GameProfiles
+import org.thoros.center.ui.Pane
 import org.thoros.center.displays.Screen
 import org.thoros.center.displays.Screens
 import org.thoros.center.ui.ThorTheme
@@ -87,10 +94,18 @@ class QuickPanelActivity : ComponentActivity() {
                     sheet = here == Screen.TOP,
                     here = here,
                     findApp = ::findApp,
-                    onMove = ::moveApp,
-                    onScreenshot = ::screenshot,
-                    onOpenThorCenter = ::openThorCenter,
-                    onScreenOff = { close() },
+                    actions =
+                        PanelActions(
+                            onMove = ::moveApp,
+                            onSwap = ::swap,
+                            onScreenshot = ::screenshot,
+                            onOpenThorCenter = { openThorCenter() },
+                            onGameProfile = ::openGameProfile,
+                            onBlankBottom = ::blankBottom,
+                            onMirror = ::mirror,
+                            onMapping = ::mapping,
+                            onScreenOff = { close() },
+                        ),
                     onClose = { close() },
                 )
             }
@@ -144,7 +159,8 @@ class QuickPanelActivity : ComponentActivity() {
     private fun findApp(): PanelApp? {
         val here = Screens.screenOf(this, display)
         val other = if (here == Screen.TOP) Screen.BOTTOM else Screen.TOP
-        val otherDisplay = Screens.displayFor(this, other)
+        // A blanked screen (thoros_bottom_blank) is off: its app isn't the one in front.
+        val otherDisplay = Screens.displayFor(this, other)?.takeIf { it.state != Display.STATE_OFF }
         val display = otherDisplay ?: display ?: return null
         val tasks =
             try {
@@ -173,6 +189,7 @@ class QuickPanelActivity : ComponentActivity() {
             }
         return PanelApp(
             taskId = task.taskId,
+            packageName = component.packageName,
             displayId = display.displayId,
             label = label,
             icon = icon,
@@ -225,15 +242,62 @@ class QuickPanelActivity : ComponentActivity() {
         )
     }
 
-    private fun openThorCenter() {
+    private fun openThorCenter(game: String? = null) {
         val options = ActivityOptions.makeBasic()
         display?.let { options.setLaunchDisplayId(it.displayId) }
         closing = true
         finish()
-        startActivity(
-            Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            options.toBundle(),
-        )
+        val intent = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        game?.let {
+            intent.putExtra(MainActivity.EXTRA_PANE, Pane.GAMES.key)
+            intent.putExtra(MainActivity.EXTRA_GAME, it)
+        }
+        startActivity(intent, options.toBundle())
+    }
+
+    /** Opens Thor Center on [app]'s game profile, making one if it has none. */
+    private fun openGameProfile(app: PanelApp) {
+        if (GameProfiles.get(contentResolver, app.packageName) == null) {
+            GameProfiles.put(contentResolver, app.packageName, GameProfile())
+        }
+        openThorCenter(app.packageName)
+    }
+
+    /** Swaps the apps of the two screens, then closes: the game keeps the controller. */
+    private fun swap() {
+        closing = true
+        handler.removeCallbacks(refocus)
+        finish()
+        TaskSwap.swap(applicationContext)
+    }
+
+    /** Blanks the bottom screen (or lights it again), then closes. */
+    private fun blankBottom(blank: Boolean) {
+        ThorSettings.putInt(contentResolver, ThorSettings.BOTTOM_BLANK, if (blank) 1 else 0)
+        close()
+    }
+
+    /** Closes the mirror if it is open, else opens the region picker for [app]'s game. */
+    private fun mirror(app: PanelApp?) {
+        if (MirrorActivity.isOpen) {
+            MirrorActivity.close(this)
+            close()
+            return
+        }
+        val pkg = app?.packageName
+        val saved = pkg?.let { GameProfiles.get(contentResolver, it)?.mirror }
+        closing = true
+        handler.removeCallbacks(refocus)
+        finish()
+        MirrorActivity.pick(applicationContext, pkg, saved)
+    }
+
+    /** Opens the touch mapper editor for [app]'s game. */
+    private fun mapping(app: PanelApp) {
+        closing = true
+        handler.removeCallbacks(refocus)
+        finish()
+        MapperActivity.open(applicationContext, app.packageName)
     }
 
     companion object {

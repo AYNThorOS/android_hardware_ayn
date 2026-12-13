@@ -60,6 +60,7 @@ import org.thoros.center.ui.panes.BatteryPane
 import org.thoros.center.ui.panes.ControlsPane
 import org.thoros.center.ui.panes.CoolingPane
 import org.thoros.center.ui.panes.DisplaysPane
+import org.thoros.center.ui.panes.GamesPane
 import org.thoros.center.ui.panes.LightingPane
 import org.thoros.center.ui.panes.OverviewPane
 import org.thoros.center.ui.panes.PerformancePane
@@ -77,6 +78,13 @@ enum class Pane(
         R.string.pane_overview,
         R.drawable.ic_nav_overview,
         Color(0xFF82D3D7),
+    ),
+    GAMES(
+        "games",
+        R.string.pane_games,
+        R.string.pane_games,
+        R.drawable.ic_nav_games,
+        Color(0xFFB6D7F4),
     ),
     PERFORMANCE(
         "performance",
@@ -163,6 +171,7 @@ fun ThorCenterApp(pane: Pane, onPaneSelected: (Pane) -> Unit) {
                 Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
                     when (pane) {
                         Pane.OVERVIEW -> OverviewPane(compact = !wide, onNavigate = onPaneSelected)
+                        Pane.GAMES -> GamesPane()
                         Pane.PERFORMANCE -> PerformancePane()
                         Pane.COOLING -> CoolingPane()
                         Pane.DISPLAYS -> DisplaysPane()

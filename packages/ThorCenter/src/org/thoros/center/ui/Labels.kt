@@ -87,6 +87,15 @@ object Labels {
             ThorSettings.AYN_ACTION_SCREENSHOT -> R.string.ayn_action_screenshot
             ThorSettings.AYN_ACTION_SWITCH_SCREENS -> R.string.ayn_action_switch_screens
             ThorSettings.AYN_ACTION_RECENTS -> R.string.ayn_action_recents
+            ThorSettings.AYN_ACTION_SWAP_SCREENS -> R.string.ayn_action_swap_screens
+            ThorSettings.AYN_ACTION_BLANK_BOTTOM -> R.string.ayn_action_blank_bottom
+            ThorSettings.AYN_ACTION_BRIGHTNESS_UP -> R.string.ayn_action_brightness_up
+            ThorSettings.AYN_ACTION_BRIGHTNESS_DOWN -> R.string.ayn_action_brightness_down
+            ThorSettings.AYN_ACTION_VOLUME_UP -> R.string.ayn_action_volume_up
+            ThorSettings.AYN_ACTION_VOLUME_DOWN -> R.string.ayn_action_volume_down
+            ThorSettings.AYN_ACTION_NEXT_PROFILE -> R.string.ayn_action_next_profile
+            ThorSettings.AYN_ACTION_PREVIOUS_PROFILE -> R.string.ayn_action_previous_profile
+            ThorSettings.AYN_ACTION_QUICK_PANEL -> R.string.ayn_action_quick_panel
             else -> R.string.ayn_action_none
         }
 

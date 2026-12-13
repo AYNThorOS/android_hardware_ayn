@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -46,6 +47,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.graphics.Color
@@ -67,8 +69,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.thoros.center.R
 import org.thoros.center.ThorSettings
+import org.thoros.center.displays.AppScreens
 import org.thoros.center.displays.ControllerFocus
 import org.thoros.center.displays.Screen
+import org.thoros.center.mirror.MirrorActivity
+import org.thoros.center.profiles.GameProfiles
 import org.thoros.center.ui.Labels
 import org.thoros.center.ui.components.Choice
 import org.thoros.center.ui.components.DpadSlider
@@ -84,6 +89,7 @@ import vendor.ayn.hardware.handheld.FanMode
 /** The app the panel acts on. */
 class PanelApp(
     val taskId: Int,
+    val packageName: String,
     val displayId: Int,
     val label: String,
     val icon: Bitmap?,
@@ -91,6 +97,19 @@ class PanelApp(
     val screen: Screen,
     /** Whether there is another screen to move it to. */
     val canMove: Boolean,
+)
+
+/** The panel's actions, all done by QuickPanelActivity. */
+class PanelActions(
+    val onMove: (PanelApp) -> Unit,
+    val onSwap: () -> Unit,
+    val onScreenshot: (PanelApp?) -> Unit,
+    val onOpenThorCenter: () -> Unit,
+    val onGameProfile: (PanelApp) -> Unit,
+    val onBlankBottom: (Boolean) -> Unit,
+    val onMirror: (PanelApp?) -> Unit,
+    val onMapping: (PanelApp) -> Unit,
+    val onScreenOff: () -> Unit,
 )
 
 private class TileSpec(
@@ -113,10 +132,7 @@ fun QuickPanel(
     sheet: Boolean,
     here: Screen,
     findApp: () -> PanelApp?,
-    onMove: (PanelApp) -> Unit,
-    onScreenshot: (PanelApp?) -> Unit,
-    onOpenThorCenter: () -> Unit,
-    onScreenOff: () -> Unit,
+    actions: PanelActions,
     onClose: () -> Unit,
 ) {
     if (sheet) {
@@ -142,7 +158,7 @@ fun QuickPanel(
                         // Taps on the sheet don't reach the scrim.
                         .pointerInput(Unit) { detectTapGestures {} }
             ) {
-                PanelContent(here, findApp, onMove, onScreenshot, onOpenThorCenter, onScreenOff)
+                PanelContent(here, findApp, actions)
             }
         }
     } else {
@@ -152,20 +168,13 @@ fun QuickPanel(
                     .background(MaterialTheme.colorScheme.surfaceContainerLowest)
                     .windowInsetsPadding(WindowInsets.safeDrawing)
         ) {
-            PanelContent(here, findApp, onMove, onScreenshot, onOpenThorCenter, onScreenOff)
+            PanelContent(here, findApp, actions)
         }
     }
 }
 
 @Composable
-private fun PanelContent(
-    here: Screen,
-    findApp: () -> PanelApp?,
-    onMove: (PanelApp) -> Unit,
-    onScreenshot: (PanelApp?) -> Unit,
-    onOpenThorCenter: () -> Unit,
-    onScreenOff: () -> Unit,
-) {
+private fun PanelContent(here: Screen, findApp: () -> PanelApp?, actions: PanelActions) {
     val displays: DisplaysViewModel = viewModel()
     val performance: PerformanceViewModel = viewModel()
     val cooling: CoolingViewModel = viewModel()
@@ -179,6 +188,15 @@ private fun PanelContent(
     val perf by performance.state.collectAsStateWithLifecycle()
     val fan by cooling.state.collectAsStateWithLifecycle()
     val lights by lighting.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val cr = context.contentResolver
+    val bottomBlank by
+        remember { ThorSettings.intFlow(cr, ThorSettings.BOTTOM_BLANK, 0) }
+            .collectAsStateWithLifecycle(0)
+    val appScreens by
+        remember { AppScreens.flow(cr) }.collectAsStateWithLifecycle(emptyMap())
+    val profiles by
+        remember { GameProfiles.flow(cr) }.collectAsStateWithLifecycle(emptyMap())
 
     var app by remember { mutableStateOf<PanelApp?>(null) }
     LaunchedEffect(generation) {
@@ -195,7 +213,7 @@ private fun PanelContent(
                 ThorSettings.SCREEN_MODE_BOTTOM_ONLY -> Screen.TOP
                 else -> null
             }
-        if (off == here && state.dual) onScreenOff()
+        if (off == here && state.dual) actions.onScreenOff()
     }
 
     val topOn = state.topDisplayId != null && screenMode != ThorSettings.SCREEN_MODE_BOTTOM_ONLY
@@ -303,6 +321,54 @@ private fun PanelContent(
                 }
             )
         }
+        if (state.dual) {
+            val blanked = bottomBlank != 0
+            val bottomOff = screenMode == ThorSettings.SCREEN_MODE_TOP_ONLY
+            add(
+                TileSpec(
+                    label = stringResource(R.string.qp_bottom_screen),
+                    value =
+                        stringResource(
+                            when {
+                                bottomOff -> R.string.qp_keyboard_off
+                                blanked -> R.string.qp_blanked
+                                else -> R.string.qp_on
+                            }
+                        ),
+                    on = blanked,
+                    icon = R.drawable.ic_qp_blank,
+                    enabled = !bottomOff,
+                ) {
+                    actions.onBlankBottom(!blanked)
+                }
+            )
+            val topApp = app?.takeIf { it.screen == Screen.TOP }
+            add(
+                TileSpec(
+                    label = stringResource(R.string.qp_mirror),
+                    value =
+                        stringResource(if (MirrorActivity.isOpen) R.string.qp_on else R.string.qp_off),
+                    on = MirrorActivity.isOpen,
+                    icon = R.drawable.ic_qp_mirror,
+                    // An open mirror can always be closed.
+                    enabled = MirrorActivity.isOpen || (bottomOn && !blanked && topApp != null),
+                ) {
+                    actions.onMirror(topApp)
+                }
+            )
+            val mapped = app?.let { profiles[it.packageName]?.mapping?.isNotEmpty() } == true
+            add(
+                TileSpec(
+                    label = stringResource(R.string.qp_touch_mapping),
+                    value = stringResource(if (mapped) R.string.qp_on else R.string.qp_off),
+                    on = mapped,
+                    icon = R.drawable.ic_qp_touch,
+                    enabled = bottomOn && !blanked && topApp != null,
+                ) {
+                    topApp?.let(actions.onMapping)
+                }
+            )
+        }
     }
 
     val firstTile = remember { FocusRequester() }
@@ -330,10 +396,24 @@ private fun PanelContent(
         AppRow(
             app = app,
             here = here,
-            onMove = onMove,
-            onScreenshot = { onScreenshot(app) },
-            onOpenThorCenter = onOpenThorCenter,
+            canSwap = state.dual && bottomOn && bottomBlank == 0,
+            onMove = actions.onMove,
+            onSwap = actions.onSwap,
+            onScreenshot = { actions.onScreenshot(app) },
+            onOpenThorCenter = actions.onOpenThorCenter,
         )
+        app?.let { current ->
+            AppChips(
+                app = current,
+                pinned = appScreens[current.packageName] == current.screen,
+                dual = state.dual,
+                hasProfile = profiles.containsKey(current.packageName),
+                onPin = { pin ->
+                    AppScreens.set(cr, current.packageName, if (pin) current.screen else null)
+                },
+                onGameProfile = { actions.onGameProfile(current) },
+            )
+        }
 
         if (state.dual) {
             Row(
@@ -413,6 +493,67 @@ private fun PanelContent(
 
 private const val TILES_PER_ROW = 3
 
+/** Chips under the app row: keep the app on its screen, and its game profile. */
+@Composable
+private fun AppChips(
+    app: PanelApp,
+    pinned: Boolean,
+    dual: Boolean,
+    hasProfile: Boolean,
+    onPin: (Boolean) -> Unit,
+    onGameProfile: () -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (dual) {
+            Chip(
+                text =
+                    stringResource(
+                        if (app.screen == Screen.BOTTOM) R.string.qp_always_bottom
+                        else R.string.qp_always_top
+                    ),
+                icon = R.drawable.ic_qp_pin,
+                selected = pinned,
+                onClick = { onPin(!pinned) },
+            )
+        }
+        Chip(
+            text =
+                stringResource(
+                    if (hasProfile) R.string.qp_game_profile else R.string.qp_game_profile_add
+                ),
+            icon = R.drawable.ic_nav_games,
+            selected = false,
+            onClick = onGameProfile,
+        )
+    }
+}
+
+@Composable
+private fun Chip(text: String, @DrawableRes icon: Int, selected: Boolean, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val container = if (selected) scheme.primary else scheme.surfaceContainerHigh
+    val content = if (selected) scheme.onPrimary else scheme.onSurface
+    Row(
+        modifier =
+            Modifier.focusRing(ThorShapes.Pill)
+                .clip(ThorShapes.Pill)
+                .background(container)
+                .toggleable(value = selected, role = Role.Switch, onValueChange = { onClick() })
+                .heightIn(min = 40.dp)
+                .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = null,
+            tint = content,
+            modifier = Modifier.size(18.dp),
+        )
+        Text(text = text, style = MaterialTheme.typography.labelLarge, color = content, maxLines = 1)
+    }
+}
+
 @Composable
 private fun RowLabel(text: String) {
     Text(
@@ -449,7 +590,9 @@ private fun BrightnessRow(label: String, value: Float, onValueChange: (Float) ->
 private fun AppRow(
     app: PanelApp?,
     here: Screen,
+    canSwap: Boolean,
     onMove: (PanelApp) -> Unit,
+    onSwap: () -> Unit,
     onScreenshot: () -> Unit,
     onOpenThorCenter: () -> Unit,
 ) {
@@ -504,6 +647,14 @@ private fun AppRow(
                     ),
                 icon = R.drawable.ic_qp_move,
                 onClick = { onMove(app) },
+            )
+        }
+        if (canSwap) {
+            ActionButton(
+                text = stringResource(R.string.qp_swap),
+                description = stringResource(R.string.qp_swap_description),
+                icon = R.drawable.ic_qp_swap,
+                onClick = onSwap,
             )
         }
         ActionButton(

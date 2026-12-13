@@ -10,8 +10,11 @@ import android.app.ActivityTaskManager;
 import android.app.KeyguardManager;
 import android.content.ActivityNotFoundException;
 import android.content.ContentResolver;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.database.ContentObserver;
 import android.hardware.display.DisplayManager;
 import android.hardware.input.InputManager;
 import android.os.Handler;
@@ -44,10 +47,15 @@ import com.android.internal.util.ScreenshotRequest;
  * message.
  *
  * <ul>
- *   <li>Short press: opens the quick panel on the bottom screen (on the event's display when the
- *       bottom screen is off), or Thor Center on the event's display, see {@link #PRESS}.
+ *   <li>Short press: opens the quick panel on the screen without the focused app (on the focused
+ *       one when the other is off), or Thor Center on the event's display, see {@link #PRESS}.
  *   <li>Long press and double press: configurable, see {@link #ACTION_NONE} and friends.
+ *   <li>Shortcuts: while AYN is held, a pad button runs its action (see {@link AynChords}) and
+ *       never reaches the app. With shortcuts on, a long press acts when AYN is released, so
+ *       that holding AYN to reach a button doesn't trigger it.
  * </ul>
+ *
+ * <p>It also runs {@link GameProfileSwitcher}, which applies the per-game profiles.
  *
  * Nothing happens while the device is locked or not interactive. Keep the Settings keys in sync
  * with ThorSettings.kt.
@@ -66,6 +74,23 @@ public class KeyHandler implements DeviceKeyHandler {
     private static final int ACTION_SCREENSHOT = 1;
     private static final int ACTION_SWITCH_SCREENS = 2;
     private static final int ACTION_RECENTS = 3;
+    private static final int ACTION_SWAP_SCREENS = 4;
+    private static final int ACTION_BLANK_BOTTOM = 5;
+    private static final int ACTION_BRIGHTNESS_UP = 6;
+    private static final int ACTION_BRIGHTNESS_DOWN = 7;
+    private static final int ACTION_VOLUME_UP = 8;
+    private static final int ACTION_VOLUME_DOWN = 9;
+    private static final int ACTION_NEXT_PROFILE = 10;
+    private static final int ACTION_PREVIOUS_PROFILE = 11;
+    private static final int ACTION_QUICK_PANEL = 12;
+
+    private static final String CHORDS_ENABLED = "thoros_ayn_chords_enabled";
+    private static final String CHORDS = "thoros_ayn_chords";
+    private static final String BOTTOM_BLANK = "thoros_bottom_blank";
+
+    private static final String ACTION_CYCLE_PROFILE = "org.thoros.center.action.CYCLE_PROFILE";
+    private static final String EXTRA_STEP = "org.thoros.center.extra.STEP";
+    private static final String ACTION_RECEIVER = "org.thoros.center.ActionReceiver";
 
     private static final int PRESS_QUICK_PANEL = 0;
     private static final int PRESS_THOR_CENTER = 1;
@@ -85,6 +110,9 @@ public class KeyHandler implements DeviceKeyHandler {
     private static final int MSG_KEY_UP = 2;
     private static final int MSG_LONG_PRESS = 3;
     private static final int MSG_SINGLE_PRESS = 4;
+    private static final int MSG_CHORD = 5;
+    private static final int MSG_GAME_PROFILE = 6;
+    private static final int MSG_START = 7;
 
     private final Context mContext;
     private final Handler mHandler;
@@ -95,6 +123,18 @@ public class KeyHandler implements DeviceKeyHandler {
     private boolean mLongPressHandled;
     private boolean mIsSecondPress;
     private int mDisplayId = Display.INVALID_DISPLAY;
+    private long mDownTime;
+    private int[] mChordActions = AynChords.DEFAULTS;
+    private final GameProfileSwitcher mGameProfiles;
+
+    // The shortcut state, touched on the input threads: handleKeyEvent() is called both before
+    // queueing and before dispatching.
+    private final Object mChordLock = new Object();
+    private boolean mAynDown;
+    private boolean mChordUsed;
+    /** Bits of the AynChords.BUTTONS whose down was consumed: their up is consumed too. */
+    private int mConsumedKeys;
+    private volatile boolean mChordsEnabled = true;
 
     private KeyguardManager mKeyguardManager;
     private PowerManager mPowerManager;
@@ -106,21 +146,95 @@ public class KeyHandler implements DeviceKeyHandler {
         mHandler = new EventHandler(BackgroundThread.getHandler().getLooper());
         mLongPressTimeout = ViewConfiguration.getLongPressTimeout();
         mDoubleTapTimeout = ViewConfiguration.getDoubleTapTimeout();
+        mGameProfiles = new GameProfileSwitcher(context, mHandler, MSG_GAME_PROFILE);
+        // Settings and the task stack need the system to be up: start once it has booted.
+        context.registerReceiver(new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context c, Intent intent) {
+                mHandler.sendEmptyMessage(MSG_START);
+            }
+        }, new IntentFilter(Intent.ACTION_LOCKED_BOOT_COMPLETED), null, mHandler,
+                Context.RECEIVER_NOT_EXPORTED);
+    }
+
+    private void start() {
+        final ContentResolver cr = mContext.getContentResolver();
+        final Runnable update = () -> {
+            mChordsEnabled = Settings.Secure.getIntForUser(cr, CHORDS_ENABLED, 1,
+                    UserHandle.USER_SYSTEM) != 0;
+            mChordActions = AynChords.parse(
+                    Settings.Secure.getStringForUser(cr, CHORDS, UserHandle.USER_SYSTEM));
+        };
+        final ContentObserver observer = new ContentObserver(mHandler) {
+            @Override
+            public void onChange(boolean selfChange) {
+                update.run();
+            }
+        };
+        cr.registerContentObserver(Settings.Secure.getUriFor(CHORDS_ENABLED), false, observer,
+                UserHandle.USER_ALL);
+        cr.registerContentObserver(Settings.Secure.getUriFor(CHORDS), false, observer,
+                UserHandle.USER_ALL);
+        update.run();
+        mGameProfiles.start();
     }
 
     @Override
     public KeyEvent handleKeyEvent(KeyEvent event) {
-        if (event.getKeyCode() != KEYCODE_AYN) {
-            return event;
-        }
+        final int keyCode = event.getKeyCode();
         final int action = event.getAction();
+        if (keyCode != KEYCODE_AYN) {
+            return handleChordKey(event, action);
+        }
         if (action == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+            synchronized (mChordLock) {
+                mAynDown = true;
+                mChordUsed = false;
+            }
             mHandler.obtainMessage(MSG_KEY_DOWN, event.getDisplayId(), 0).sendToTarget();
         } else if (action == KeyEvent.ACTION_UP) {
-            final int canceled = (event.getFlags() & KeyEvent.FLAG_CANCELED) != 0 ? 1 : 0;
+            final boolean chordUsed;
+            synchronized (mChordLock) {
+                mAynDown = false;
+                chordUsed = mChordUsed;
+            }
+            // A press that ran a shortcut does nothing else.
+            final int canceled =
+                    chordUsed || (event.getFlags() & KeyEvent.FLAG_CANCELED) != 0 ? 1 : 0;
             mHandler.obtainMessage(MSG_KEY_UP, canceled, 0).sendToTarget();
         }
         // Consume every AYN button event, including repeats.
+        return null;
+    }
+
+    /** A pad button while AYN is held runs its shortcut; its down and up never reach the app. */
+    private KeyEvent handleChordKey(KeyEvent event, int action) {
+        final int index = AynChords.indexOfKeyCode(event.getKeyCode());
+        if (index < 0) {
+            return event;
+        }
+        final int bit = 1 << index;
+        synchronized (mChordLock) {
+            if (action == KeyEvent.ACTION_DOWN) {
+                if ((mConsumedKeys & bit) != 0) {
+                    return null; // A repeat.
+                }
+                if (!mAynDown || !mChordsEnabled) {
+                    return event;
+                }
+                mConsumedKeys |= bit;
+                mChordUsed = true;
+            } else if (action == KeyEvent.ACTION_UP) {
+                if ((mConsumedKeys & bit) == 0) {
+                    return event;
+                }
+                mConsumedKeys &= ~bit;
+                return null;
+            } else {
+                return event;
+            }
+        }
+        mHandler.obtainMessage(MSG_CHORD, index, 0).sendToTarget();
         return null;
     }
 
@@ -145,17 +259,29 @@ public class KeyHandler implements DeviceKeyHandler {
                 case MSG_SINGLE_PRESS:
                     onPress();
                     break;
+                case MSG_CHORD:
+                    onChord(msg.arg1);
+                    break;
+                case MSG_GAME_PROFILE:
+                    mGameProfiles.handleMessage(msg);
+                    break;
+                case MSG_START:
+                    start();
+                    break;
             }
         }
     }
 
     private void onKeyDown(int displayId) {
         mDisplayId = displayId;
+        mDownTime = SystemClock.uptimeMillis();
         mLongPressHandled = false;
         // A pending single press means this is the second press of a double press.
         mIsSecondPress = mHandler.hasMessages(MSG_SINGLE_PRESS);
         mHandler.removeMessages(MSG_SINGLE_PRESS);
-        if (!mIsSecondPress && getAction(LONG_PRESS, LONG_PRESS_DEFAULT) != ACTION_NONE) {
+        // With shortcuts on, a long press acts on release (see onKeyUp).
+        if (!mIsSecondPress && !mChordsEnabled
+                && getAction(LONG_PRESS, LONG_PRESS_DEFAULT) != ACTION_NONE) {
             mHandler.sendEmptyMessageDelayed(MSG_LONG_PRESS, mLongPressTimeout);
         }
     }
@@ -163,7 +289,16 @@ public class KeyHandler implements DeviceKeyHandler {
     private void onKeyUp(boolean canceled) {
         mHandler.removeMessages(MSG_LONG_PRESS);
         if (canceled || mLongPressHandled) {
+            mIsSecondPress = false;
             return;
+        }
+        if (mChordsEnabled && !mIsSecondPress
+                && SystemClock.uptimeMillis() - mDownTime >= mLongPressTimeout) {
+            final int longPress = getAction(LONG_PRESS, LONG_PRESS_DEFAULT);
+            if (longPress != ACTION_NONE) {
+                perform(longPress);
+                return;
+            }
         }
         if (mIsSecondPress) {
             mIsSecondPress = false;
@@ -212,6 +347,13 @@ public class KeyHandler implements DeviceKeyHandler {
         return Display.INVALID_DISPLAY;
     }
 
+    private void onChord(int index) {
+        final int[] actions = mChordActions;
+        if (index >= 0 && index < actions.length) {
+            perform(actions[index]);
+        }
+    }
+
     private void perform(int action) {
         if (!canAct()) {
             return;
@@ -226,9 +368,53 @@ public class KeyHandler implements DeviceKeyHandler {
             case ACTION_RECENTS:
                 injectKey(KeyEvent.KEYCODE_APP_SWITCH);
                 break;
+            case ACTION_SWAP_SCREENS:
+                TaskSwap.swap(mContext);
+                break;
+            case ACTION_BLANK_BOTTOM:
+                toggleBottomBlank();
+                break;
+            case ACTION_BRIGHTNESS_UP:
+                injectKey(KeyEvent.KEYCODE_BRIGHTNESS_UP);
+                break;
+            case ACTION_BRIGHTNESS_DOWN:
+                injectKey(KeyEvent.KEYCODE_BRIGHTNESS_DOWN);
+                break;
+            case ACTION_VOLUME_UP:
+                injectKey(KeyEvent.KEYCODE_VOLUME_UP);
+                break;
+            case ACTION_VOLUME_DOWN:
+                injectKey(KeyEvent.KEYCODE_VOLUME_DOWN);
+                break;
+            case ACTION_NEXT_PROFILE:
+                cycleProfile(1);
+                break;
+            case ACTION_PREVIOUS_PROFILE:
+                cycleProfile(-1);
+                break;
+            case ACTION_QUICK_PANEL:
+                openQuickPanel();
+                break;
             default:
                 break;
         }
+    }
+
+    private void toggleBottomBlank() {
+        final ContentResolver cr = mContext.getContentResolver();
+        final int blank = Settings.Secure.getIntForUser(cr, BOTTOM_BLANK, 0,
+                UserHandle.USER_SYSTEM);
+        Settings.Secure.putIntForUser(cr, BOTTOM_BLANK, blank != 0 ? 0 : 1,
+                UserHandle.USER_SYSTEM);
+    }
+
+    /** Thor Center changes the profile through the HAL and shows the new one. */
+    private void cycleProfile(int step) {
+        final Intent intent = new Intent(ACTION_CYCLE_PROFILE)
+                .setClassName(THOR_CENTER_PACKAGE, ACTION_RECEIVER)
+                .putExtra(EXTRA_STEP, step)
+                .addFlags(Intent.FLAG_RECEIVER_FOREGROUND);
+        mContext.sendBroadcastAsUser(intent, UserHandle.SYSTEM);
     }
 
     private void onPress() {
@@ -243,9 +429,9 @@ public class KeyHandler implements DeviceKeyHandler {
     }
 
     /**
-     * Opens the quick panel on the bottom screen, so the app on the top one keeps running in
-     * view, or on the event's display when the bottom screen is off. A press while it is open
-     * closes it (singleInstance: the activity gets a new intent).
+     * Opens the quick panel on the screen without the focused app, so the app keeps running in
+     * view, or on the focused screen when the other one is off or blanked (as a sheet). A press
+     * while it is open closes it (singleInstance: the activity gets a new intent).
      */
     private void openQuickPanel() {
         int focusedDisplayId = Display.INVALID_DISPLAY;
@@ -258,8 +444,13 @@ public class KeyHandler implements DeviceKeyHandler {
         } catch (RemoteException e) {
             Log.w(TAG, "Can't get the focused display", e);
         }
-        int displayId = secondaryInternalDisplay();
-        if (displayId == Display.INVALID_DISPLAY) {
+        final int bottom = secondaryInternalDisplay();
+        int displayId;
+        if (focusedDisplayId == bottom && bottom != Display.INVALID_DISPLAY) {
+            displayId = Display.DEFAULT_DISPLAY;
+        } else if (bottom != Display.INVALID_DISPLAY) {
+            displayId = bottom;
+        } else {
             displayId = targetDisplayId();
         }
         final Intent intent = new Intent(Intent.ACTION_MAIN)
@@ -279,6 +470,7 @@ public class KeyHandler implements DeviceKeyHandler {
     }
 
     /** The bottom screen: the built-in display that isn't the default one, if it is on. */
+    // Display.getState() is OFF while it is blanked (BOTTOM_BLANK) as well.
     private int secondaryInternalDisplay() {
         if (mDisplayManager == null) {
             mDisplayManager = mContext.getSystemService(DisplayManager.class);
@@ -288,7 +480,8 @@ public class KeyHandler implements DeviceKeyHandler {
         }
         for (Display display : mDisplayManager.getDisplays()) {
             if (display.getDisplayId() != Display.DEFAULT_DISPLAY
-                    && display.getType() == Display.TYPE_INTERNAL) {
+                    && display.getType() == Display.TYPE_INTERNAL
+                    && display.getState() != Display.STATE_OFF) {
                 return display.getDisplayId();
             }
         }
