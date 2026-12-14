@@ -81,6 +81,7 @@ import org.thoros.center.ui.Labels
 import org.thoros.center.ui.ThorColors
 import org.thoros.center.ui.ThorType
 import org.thoros.center.ui.components.Choice
+import org.thoros.center.ui.components.FocusRingReach
 import org.thoros.center.ui.components.Hint
 import org.thoros.center.ui.components.HintBar
 import org.thoros.center.ui.components.HintHost
@@ -95,6 +96,7 @@ import org.thoros.center.ui.components.ThorSlider
 import org.thoros.center.ui.components.ToggleChip
 import org.thoros.center.ui.components.backHint
 import org.thoros.center.ui.components.focusRing
+import org.thoros.center.ui.components.ringRoom
 import org.thoros.center.ui.components.selectHint
 import org.thoros.center.ui.panes.joinSummary
 import org.thoros.center.vm.CoolingViewModel
@@ -587,7 +589,11 @@ private fun PanelContent(
         val gameChip = current != null && !sheet
         if (canMove || canSwap || canPin || gameChip) {
             Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .ringRoom()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(FocusRingReach),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (current != null && current.canMove) {
