@@ -27,6 +27,9 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import org.thoros.center.ui.ThorColors
@@ -50,6 +53,20 @@ val LocalFocusStyle = staticCompositionLocalOf { FocusStyle.Thor }
 
 /** Width of the ring and of its gap. */
 private val FocusWidth = 3.dp
+
+/** How far the ring reaches outside its element: the gap and the ring. */
+val FocusRingReach = 6.dp
+
+/**
+ * Grows this element by [room] on every side without taking more space, so a clipping container
+ * (a scroller) that pads its content by the same [room] inside has space for its children's focus
+ * rings: `Modifier.ringRoom().horizontalScroll(state).padding(FocusRingReach)`.
+ */
+fun Modifier.ringRoom(room: Dp = FocusRingReach): Modifier = layout { measurable, constraints ->
+    val px = room.roundToPx()
+    val placeable = measurable.measure(constraints.offset(px * 2, px * 2))
+    layout(placeable.width - px * 2, placeable.height - px * 2) { placeable.place(-px, -px) }
+}
 
 /**
  * The one look of focus (design `FocusRing`): a 3 dp gap in the ground colour, a 3 dp `focus` ring

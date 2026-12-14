@@ -48,11 +48,13 @@ import org.thoros.center.R
 import org.thoros.center.ui.ThorColors
 import org.thoros.center.ui.ThorType
 import org.thoros.center.ui.components.DialogText
+import org.thoros.center.ui.components.FocusRingReach
 import org.thoros.center.ui.components.MinRowHeight
 import org.thoros.center.ui.components.PillButton
 import org.thoros.center.ui.components.ThorDialog
 import org.thoros.center.ui.components.ThorShapes
 import org.thoros.center.ui.components.focusRing
+import org.thoros.center.ui.components.ringRoom
 
 /** A launchable app, for the Games and App screens lists. */
 data class AppEntry(
@@ -207,8 +209,8 @@ fun AppPickerDialog(
                 DialogText(stringResource(R.string.apps_none))
             }
             LazyColumn(
-                modifier = Modifier.heightIn(max = 320.dp),
-                contentPadding = PaddingValues(vertical = 6.dp),
+                modifier = Modifier.ringRoom().heightIn(max = 320.dp),
+                contentPadding = PaddingValues(FocusRingReach),
             ) {
                 items(shown, key = { it.packageName }) { app ->
                     Row(

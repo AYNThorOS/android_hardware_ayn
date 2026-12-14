@@ -5,6 +5,8 @@
 
 package org.thoros.center.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -17,15 +19,19 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.thoros.center.ui.components.FocusScrollMargin
 import org.thoros.center.ui.components.FocusStyle
 import org.thoros.center.ui.components.LocalFocusStyle
+import org.thoros.center.ui.components.MarginBringIntoViewSpec
 
 /**
  * The ThorOS palette (design system tokens, OLED theme). Both screens are AMOLED, so the ground is
@@ -206,10 +212,15 @@ private val ThorMaterialShapes =
  * light theme, so Thor Center, the quick panel, the mirror and the touch mapper look the same
  * whatever the wallpaper.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun ThorTheme(content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalFocusStyle provides FocusStyle.Thor) {
+    val marginPx = with(LocalDensity.current) { FocusScrollMargin.toPx() }
+    val bringIntoView = remember(marginPx) { MarginBringIntoViewSpec(marginPx) }
+    CompositionLocalProvider(
+        LocalFocusStyle provides FocusStyle.Thor,
+        LocalBringIntoViewSpec provides bringIntoView,
+    ) {
         MaterialTheme(
             colorScheme = ThorColorScheme,
             motionScheme = MotionScheme.standard(),

@@ -9,6 +9,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -38,6 +39,7 @@ import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
@@ -99,6 +101,28 @@ class SectionState(val scroll: ScrollState = ScrollState(0)) {
         }
         val target = entry.top.roundToInt().coerceIn(0, scroll.maxValue)
         if (abs(scroll.value - target) > 0) scroll.animateScrollTo(target, tween(160))
+    }
+}
+
+/** How much room the focus keeps from a scrolling list's top and bottom edges. */
+val FocusScrollMargin = 40.dp
+
+/**
+ * Scrolls a focused control into view with [marginPx] to spare on each side, so the focus ring
+ * isn't clipped and part of the next row shows (the default stops with it flush to the edge). A
+ * control too tall for the margins gets what room is left.
+ */
+class MarginBringIntoViewSpec(private val marginPx: Float) : BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+        val margin = min(marginPx, ((containerSize - size) / 2f).coerceAtLeast(0f))
+        val leading = offset - margin
+        val trailing = offset + size + margin
+        return when {
+            leading >= 0f && trailing <= containerSize -> 0f
+            leading < 0f && trailing > containerSize -> 0f
+            abs(leading) < abs(trailing - containerSize) -> leading
+            else -> trailing - containerSize
+        }
     }
 }
 
