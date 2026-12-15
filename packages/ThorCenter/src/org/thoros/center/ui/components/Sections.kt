@@ -85,10 +85,36 @@ class SectionState(val scroll: ScrollState = ScrollState(0)) {
         lastScroll = scroll.value
     }
 
-    /** Shows the section [key] (a deep link), focusing its first control when [focus]. */
+    /**
+     * Shows the section [key] (a deep link), focusing its first control when [focus].
+     *
+     * The tab may still be loading: its settings are read off the main thread, which moves the
+     * section down and makes the page longer after the first frames. So it keeps the section at the
+     * top for [SETTLE_NANOS], and lets go as soon as anything else scrolls the page: a touch, or
+     * the focus moving.
+     */
     suspend fun goTo(key: String, focus: Boolean) {
+        val deadline = System.nanoTime() + SETTLE_NANOS
+        var focused = !focus
+        var placed = -1
+        while (System.nanoTime() < deadline) {
+            val entry = entries[key]
+            if (entry != null) {
+                if (!focused) {
+                    entry.requester.requestFocus()
+                    focused = true
+                    // Let the focused control scroll itself into view first.
+                    withFrameNanos {}
+                } else if (placed >= 0 && scroll.value != placed) {
+                    break // the user scrolled
+                }
+                val target = entry.top.roundToInt().coerceIn(0, scroll.maxValue)
+                if (scroll.value != target) scroll.scrollTo(target)
+                placed = scroll.value
+            }
+            withFrameNanos {}
+        }
         val entry = entries[key] ?: return
-        go(entry, focus)
         lastIndex = entries.values.sortedBy { it.top }.indexOf(entry)
         lastScroll = scroll.value
     }
@@ -125,6 +151,9 @@ class MarginBringIntoViewSpec(private val marginPx: Float) : BringIntoViewSpec {
         }
     }
 }
+
+/** How long a deep link keeps its section in place while the tab loads. */
+private const val SETTLE_NANOS = 2_000_000_000L
 
 /**
  * Marks a section of a [PaneScaffold] for L2 and R2. Put it on a direct child of the scaffold's
