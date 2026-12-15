@@ -202,14 +202,18 @@ fun ThorCenterApp(navigation: ThorNavigation, hints: HintHost) {
         if (input.isKeyboard() && subPages.open == 0) contentFocus.requestFocus()
     }
 
-    // A deep link to a section: wait for the tab to be laid out, then show it.
+    // A deep link to a section: wait for the tab to be laid out, then show it (goTo keeps it in
+    // place while the tab finishes loading). Switching tabs meanwhile drops it.
     val pending = navigation.pendingSection
     LaunchedEffect(tab, pending) {
         if (pending == null) return@LaunchedEffect
-        withFrameNanos {}
-        withFrameNanos {}
-        sections.getValue(tab).goTo(pending, input.isKeyboard())
-        navigation.pendingSection = null
+        try {
+            withFrameNanos {}
+            withFrameNanos {}
+            sections.getValue(tab).goTo(pending, input.isKeyboard())
+        } finally {
+            navigation.pendingSection = null
+        }
     }
 
     CompositionLocalProvider(LocalHintHost provides hints, LocalSubPageHost provides subPages) {
