@@ -36,6 +36,7 @@ import org.thoros.center.mirror.MirrorActivity
 import org.thoros.center.profiles.GameProfile
 import org.thoros.center.profiles.GameProfiles
 import org.thoros.center.ui.Pane
+import org.thoros.center.displays.AppScreens
 import org.thoros.center.displays.Screen
 import org.thoros.center.displays.Screens
 import org.thoros.center.ui.ThorTheme
@@ -265,7 +266,11 @@ class QuickPanelActivity : ComponentActivity() {
 
     private fun openThorCenter(game: String? = null) {
         val options = ActivityOptions.makeBasic()
-        display?.let { options.setLaunchDisplayId(it.displayId) }
+        // Thor Center opens on the panel's screen, unless it is pinned to a screen that is on.
+        // The pin has to be named here: a launch from the panel otherwise lands (and moves an open
+        // Thor Center) on the panel's screen.
+        val pinned = AppScreens.load(contentResolver)[packageName]?.let { Screens.displayFor(this, it) }
+        (pinned ?: display)?.let { options.setLaunchDisplayId(it.displayId) }
         closing = true
         finish()
         val intent = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
