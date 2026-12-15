@@ -102,6 +102,8 @@ public class KeyHandler implements DeviceKeyHandler {
 
     private static final String THOR_CENTER_PACKAGE = "org.thoros.center";
     private static final String THOR_CENTER_ACTIVITY = "org.thoros.center.MainActivity";
+    /** ThorSettings.APP_SCREENS: apps that always open on one screen. */
+    private static final String APP_SCREENS = "thoros_app_screens";
     private static final String QUICK_PANEL_ACTIVITY =
             "org.thoros.center.quickpanel.QuickPanelActivity";
     private static final String EXTRA_RETURN_DISPLAY = "org.thoros.center.extra.RETURN_DISPLAY";
@@ -488,12 +490,27 @@ public class KeyHandler implements DeviceKeyHandler {
         return Display.INVALID_DISPLAY;
     }
 
+    /** The top screen (the default display) if it is on, else INVALID_DISPLAY. */
+    private int topDisplayIfOn() {
+        if (mDisplayManager == null) {
+            mDisplayManager = mContext.getSystemService(DisplayManager.class);
+        }
+        final Display top = mDisplayManager == null
+                ? null : mDisplayManager.getDisplay(Display.DEFAULT_DISPLAY);
+        return top != null && top.getState() != Display.STATE_OFF
+                ? Display.DEFAULT_DISPLAY : Display.INVALID_DISPLAY;
+    }
+
     private void openThorCenter() {
         final Intent intent = new Intent(Intent.ACTION_MAIN)
                 .setClassName(THOR_CENTER_PACKAGE, THOR_CENTER_ACTIVITY)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         final ActivityOptions options = ActivityOptions.makeBasic();
-        final int displayId = targetDisplayId();
+        // A pin of Thor Center to a screen that is on wins over the screen in use.
+        int displayId = pinnedThorCenterDisplay();
+        if (displayId == Display.INVALID_DISPLAY) {
+            displayId = targetDisplayId();
+        }
         if (displayId != Display.INVALID_DISPLAY) {
             options.setLaunchDisplayId(displayId);
         }
@@ -502,6 +519,27 @@ public class KeyHandler implements DeviceKeyHandler {
         } catch (ActivityNotFoundException e) {
             Log.e(TAG, "Thor Center is not installed", e);
         }
+    }
+
+    /**
+     * The display of the screen Thor Center is pinned to in "Where apps open"
+     * ({@code package=top|bottom} pairs), or INVALID_DISPLAY if it isn't pinned or that screen is
+     * off.
+     */
+    private int pinnedThorCenterDisplay() {
+        final String screens = Settings.Secure.getStringForUser(mContext.getContentResolver(),
+                APP_SCREENS, UserHandle.USER_CURRENT);
+        if (screens == null) {
+            return Display.INVALID_DISPLAY;
+        }
+        for (String pair : screens.split(";")) {
+            final String[] parts = pair.trim().split("=", 2);
+            if (parts.length == 2 && parts[0].trim().equals(THOR_CENTER_PACKAGE)) {
+                return "bottom".equals(parts[1].trim())
+                        ? secondaryInternalDisplay() : topDisplayIfOn();
+            }
+        }
+        return Display.INVALID_DISPLAY;
     }
 
     private void takeScreenshot() {
