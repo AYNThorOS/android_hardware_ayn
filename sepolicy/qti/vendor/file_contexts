@@ -11,6 +11,9 @@
 /data/vendor/handheld(/.*)?                                 u:object_r:vendor_handheld_data_file:s0
 /mnt/vendor/persist/handheld(/.*)?                          u:object_r:vendor_persist_handheld_file:s0
 
+# Gamepad stick offset (gyro aiming)
+/dev/thor-gamepad-offset    u:object_r:vendor_thor_gamepad_device:s0
+
 # Joystick factory calibration
 /mnt/vendor/persist/odin/joys            u:object_r:vendor_persist_joystick_file:s0
 /mnt/vendor/persist/retrostation/joys    u:object_r:vendor_persist_joystick_file:s0

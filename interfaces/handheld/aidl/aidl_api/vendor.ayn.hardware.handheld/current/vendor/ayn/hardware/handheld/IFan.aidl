@@ -32,6 +32,9 @@ interface IFan {
   boolean isStopBelowCurveEnabled();
   void setStopBelowCurveEnabled(boolean enabled);
   vendor.ayn.hardware.handheld.FanStatus getStatus();
+  boolean isCoolWhileChargingEnabled();
+  void setCoolWhileChargingEnabled(boolean enabled);
+  boolean isCoolingForCharger();
   const int MIN_CURVE_POINTS = 2;
   const int MAX_CURVE_POINTS = 8;
   const int MIN_TEMPERATURE_CELSIUS = 30;

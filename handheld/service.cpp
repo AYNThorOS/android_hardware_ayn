@@ -43,8 +43,10 @@ void AddService(const ndk::SpAIBinder& binder, const char* descriptor) {
 int main(int /* argc */, char** argv) {
     ::android::base::InitLogging(argv, ::android::base::LogdLogger(::android::base::SYSTEM));
 
-    // One binder thread besides the main one: calls are short and serialised per interface.
-    ABinderProcess_setThreadPoolMaxThreadCount(1);
+    // Two binder threads besides the main one: calls are short and serialised per interface,
+    // and gyro aiming's sensor events (oneway, up to 200 a second) must not wait long behind a
+    // call that blocks, such as one made during an MCU update.
+    ABinderProcess_setThreadPoolMaxThreadCount(2);
 
     // Each constructor restores its saved settings, except the gamepad's (StartRestore).
     auto storage = std::make_shared<Storage>(kSettingsPath);

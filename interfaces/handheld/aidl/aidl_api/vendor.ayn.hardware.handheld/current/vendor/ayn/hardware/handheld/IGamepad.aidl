@@ -44,4 +44,8 @@ interface IGamepad {
   String getFirmwareInfo();
   String getStats();
   void setTouchMapping(in vendor.ayn.hardware.handheld.TouchMapping mapping);
+  void setGyroConfig(in vendor.ayn.hardware.handheld.GyroConfig config);
+  vendor.ayn.hardware.handheld.GyroConfig getGyroConfig();
+  void setMouseConfig(in vendor.ayn.hardware.handheld.MouseConfig config);
+  vendor.ayn.hardware.handheld.MouseConfig getMouseConfig();
 }

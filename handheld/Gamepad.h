@@ -13,6 +13,8 @@
 #include <string>
 #include <vector>
 
+#include "GyroAim.h"
+#include "MouseMapper.h"
 #include "Storage.h"
 #include "TouchMapper.h"
 
@@ -54,9 +56,22 @@ class Gamepad : public BnGamepad {
     ndk::ScopedAStatus getFirmwareInfo(std::string* _aidl_return) override;
     ndk::ScopedAStatus getStats(std::string* _aidl_return) override;
     ndk::ScopedAStatus setTouchMapping(const TouchMapping& mapping) override;
+    ndk::ScopedAStatus setGyroConfig(const GyroConfig& config) override;
+    ndk::ScopedAStatus getGyroConfig(GyroConfig* _aidl_return) override;
+    ndk::ScopedAStatus setMouseConfig(const MouseConfig& config) override;
+    ndk::ScopedAStatus getMouseConfig(MouseConfig* _aidl_return) override;
 
   private:
+    // Whether the driver is there; until Restore() knows, gyro and mouse
+    // settings are kept and applied once it is.
+    enum class Driver { kWaiting, kUp, kAbsent };
+
     void Restore();
+    // Under modeMutex_: applies the gyro and mouse settings made before the driver was up.
+    void StartModesLocked();
+    // Under modeMutex_: mouse mode on or off. The touch mapper pauses and the
+    // gyro is suspended while it is on.
+    ndk::ScopedAStatus ApplyMouseLocked(const MouseConfig& config);
     // Applies the saved calibration if it belongs to this MCU; called by Restore().
     void RestoreCalibrationLocked(const std::optional<std::string>& uid);
     ndk::ScopedAStatus ReadLocked(const std::string& node, std::string* value);
@@ -69,8 +84,15 @@ class Gamepad : public BnGamepad {
 
     std::shared_ptr<Storage> storage_;
     std::shared_ptr<Storage> calibration_;
-    // Not under mutex_: it has its own lock, and the restore may hold mutex_ for long.
+    // Not under mutex_: they have their own locks, and the restore may hold mutex_ for long.
     TouchMapper touch_;
+    MouseMapper mouse_;
+    GyroAim gyro_;
+    // Serialises the gyro and mouse settings, which also pause the touch mapper.
+    std::mutex modeMutex_;
+    Driver driver_ = Driver::kWaiting;
+    GyroConfig gyroConfig_;
+    MouseConfig mouseConfig_;
     std::mutex mutex_;
     // Set by Restore(): whether a calibration measured on this MCU is applied.
     bool restored_ = false;

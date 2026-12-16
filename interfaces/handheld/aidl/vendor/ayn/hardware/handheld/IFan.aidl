@@ -50,4 +50,16 @@ interface IFan {
     void setStopBelowCurveEnabled(boolean enabled);
 
     FanStatus getStatus();
+
+    /**
+     * Keep cool while charging (V3, on by default): while a charger is connected, the fan runs
+     * at least as fast as the AUTO curve at every fan level, also with the screen off, when the
+     * mode alone would run it slower (e.g. QUIET). The mode and its curve are not changed.
+     * Persisted.
+     */
+    boolean isCoolWhileChargingEnabled();
+    void setCoolWhileChargingEnabled(boolean enabled);
+
+    /** Whether the fan runs faster than its mode right now because of the above (V3). */
+    boolean isCoolingForCharger();
 }

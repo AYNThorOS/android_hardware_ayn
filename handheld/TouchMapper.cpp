@@ -20,6 +20,7 @@
 #include <cstring>
 #include <utility>
 
+#include "InputDevices.h"
 #include "Status.h"
 #include "Sysfs.h"
 
@@ -30,9 +31,6 @@ namespace {
 using ::android::base::unique_fd;
 using namespace std::chrono_literals;
 
-// The thor-gamepad driver's mapper device (kernel/ayn/common-modules/thor-gamepad.c).
-constexpr char kInputDir[] = "/dev/input/";
-constexpr char kMapperName[] = "thor-gamepad-mapper";
 // hardware/ayn/configs/idc/thor-touch-mapper.idc binds it to the top display.
 constexpr char kTouchName[] = "thor-touch-mapper";
 constexpr char kUinputPath[] = "/dev/uinput";
@@ -80,18 +78,6 @@ bool Ioctl(int fd, unsigned request, int value) {
     return ioctl(fd, request, value) == 0;
 }
 
-unique_fd OpenMapperInput() {
-    for (const auto& name : ListDir(kInputDir, "event")) {
-        const std::string path = kInputDir + name;
-        unique_fd fd(TEMP_FAILURE_RETRY(open(path.c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC)));
-        if (!fd.ok()) continue;
-        char deviceName[UINPUT_MAX_NAME_SIZE] = {};
-        if (ioctl(fd.get(), EVIOCGNAME(sizeof(deviceName) - 1), deviceName) < 0) continue;
-        if (strcmp(deviceName, kMapperName) == 0) return fd;
-    }
-    return {};
-}
-
 void Drain(int fd) {
     input_event buffer[64];
     while (TEMP_FAILURE_RETRY(read(fd, buffer, sizeof(buffer))) > 0) {
@@ -112,6 +98,7 @@ ndk::ScopedAStatus TouchMapper::Set(const TouchMapping& mapping) {
     everSet_ = true;
 
     if (mapping.width == 0 || mapping.controls.empty()) {
+        mapping_.reset();
         StopLocked();
         return ndk::ScopedAStatus::ok();
     }
@@ -144,11 +131,46 @@ ndk::ScopedAStatus TouchMapper::Set(const TouchMapping& mapping) {
     }
     if (!NodeExists(maskNode_)) return Unsupported("No gamepad driver");
 
+    if (paused_) {
+        // Mouse mode has the inputs: the mapping starts when it ends.
+        mapping_ = mapping;
+        LOG(INFO) << "Touch mapping set; it starts when mouse mode ends";
+        return ndk::ScopedAStatus::ok();
+    }
+    auto status = StartLocked(mapping, mask);
+    if (status.isOk()) {
+        mapping_ = mapping;
+    } else {
+        mapping_.reset();
+    }
+    return status;
+}
+
+void TouchMapper::SetPaused(bool paused) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (paused == paused_) return;
+    paused_ = paused;
+    if (paused) {
+        if (mapping_) LOG(INFO) << "Touch mapping paused";
+        StopLocked();
+        return;
+    }
+    if (!mapping_) return;
+    uint32_t mask = 0;
+    for (const auto& control : mapping_->controls) mask |= 1u << control.input;
+    auto status = StartLocked(*mapping_, mask);
+    if (!status.isOk()) {
+        LOG(ERROR) << "Touch mapping did not resume: " << status.getDescription();
+        mapping_.reset();
+    }
+}
+
+ndk::ScopedAStatus TouchMapper::StartLocked(const TouchMapping& mapping, uint32_t mask) {
     StopThreadLocked();
     LiftAll();
 
     if (!mapperFd_.ok()) {
-        mapperFd_ = OpenMapperInput();
+        mapperFd_ = OpenInputDevice(kMapperName);
         if (!mapperFd_.ok()) {
             StopLocked();
             return IllegalState("No thor-gamepad-mapper input device");
@@ -190,7 +212,7 @@ ndk::ScopedAStatus TouchMapper::Set(const TouchMapping& mapping) {
 
 void TouchMapper::ResetMask() {
     std::lock_guard<std::mutex> lock(mutex_);
-    if (everSet_ || !NodeExists(maskNode_)) return;
+    if (everSet_ || paused_ || !NodeExists(maskNode_)) return;
     WriteNodeLogged(maskNode_, "0");
 }
 

@@ -44,7 +44,36 @@ Changes from the old driver:
 - No M-button key codes: the Thor has no M buttons.
 - Every event carries an MCU-derived timestamp (`input_set_timestamp`), so
   `MotionEvent.getEventTimeNanos()` reflects when the input changed, not when
-  the frame was parsed.
+  the frame was parsed. Timestamps never go backwards: a report re-sent by the
+  driver (after a `map_mask` change or a stick offset write) is stamped with
+  the current time, and a later MCU timestamp is raised to it if needed.
+- The sticks can carry an offset from `/dev/thor-gamepad-offset` (gyro aiming,
+  below).
+
+### Stick offset device (`/dev/thor-gamepad-offset`)
+
+A misc character device through which the HAL adds a deflection to the
+gamepad's sticks, for gyro aiming. No other input device appears to games:
+they see the "Xbox Wireless Controller" stick move.
+
+- **Open:** write only (`O_WRONLY`; other modes fail with `EINVAL`), one
+  writer at a time (`EBUSY`). `ENODEV` while no gamepad is bound.
+- **Write:** exactly 8 bytes, four little-endian `s16`: left X, left Y, right
+  X, right Y, in stick units (−32767..32767, X right, Y down). Any other size
+  is `EINVAL`. Each write replaces the four offsets; there is no seek or read.
+- **Effect:** the offset is added to the MCU's calibrated, deadzoned value and
+  the sum clamped to ±32767, on the "Xbox Wireless Controller" device only.
+  It is not added to the `"thor-gamepad-mapper"` device, nor to a stick that
+  is disabled (`disable_mask`) or mapped (`map_mask`). When the offsets
+  change, the last report is sent again at once with them, so the stick moves
+  without waiting for the MCU's next report; an unchanged write sends nothing.
+- **Lifetime:** the offsets go back to 0 (and the stick is re-reported) when
+  the writer closes the device or dies, and when the MCU powers off. While the
+  MCU is off or starting, writes fail with `EAGAIN` and change nothing; the
+  writer sends its offset again once `state` reads `running`.
+- **Cost:** one input report per changed write; the HAL writes at most at the
+  gyroscope rate (200 Hz), and only when the value changes.
+- **Inspection:** `stick_offset` (below) shows the current offsets.
 
 ## 2. sysfs ABI
 
@@ -66,7 +95,8 @@ error is `-EINVAL`.
 | `trigger_threshold` | rw | `press release` | Digital trigger thresholds in output units (1..32767, release < press), both triggers. Default `16384 12288`. |
 | `layout` | rw | `xbox` \| `nintendo` | Default from the DT `ayn,layout` (Thor: `nintendo`). |
 | `disable_mask` | rw | hex | Bits 0..15 buttons UP DOWN LEFT RIGHT X Y A B L1 R1 SELECT START L3 R3 HOME BACK; bit 16 LT, 17 RT, 18 left stick, 19 right stick. Same bit layout as the old `ignore_mask`. Disabled inputs read released or centred. |
-| `map_mask` | rw | hex | Touch mapper, same bits as `disable_mask`; default 0. The inputs in it read released, centred or 0 on the gamepad and are reported on the `"thor-gamepad-mapper"` input device instead. A driver setting, not an MCU one; not restored by the HAL. |
+| `map_mask` | rw | hex | Touch mapper and mouse mode, same bits as `disable_mask`; default 0. The inputs in it read released, centred or 0 on the gamepad and are reported on the `"thor-gamepad-mapper"` input device instead. A driver setting, not an MCU one; not restored by the HAL. |
+| `stick_offset` | r | `lx ly rx ry` | Offsets written to `/dev/thor-gamepad-offset`, 0 when nobody writes. |
 | `stats` | r | `key: value` lines | Link counters (bytes, frames, CRC errors, sequence gaps, timeouts, recoveries, flashes), then the MCU's last HEALTH record: uptime, I2C errors and sensor reinits per side, sensor state, stick/report/ADC rates per second, stack free. |
 | `config/report_mode` | rw | 0 \| 1 | 0 on change (default), 1 fixed rate |
 | `config/report_interval_us` | rw | 250..1000000 | Polling period or minimum spacing, default 2000 (500 Hz). Rounded down to 250 µs. |
@@ -102,6 +132,7 @@ equivalent and are not emulated.
 `map_mask`, `raw_range` and `config/*` are 0660 system:system. ueventd globs attribute
 names, and `config/*` resolves inside the device's directory. The
 `moorechip-joystick` lines are gone: ThorOS only targets the Thor.
+`/dev/thor-gamepad-offset` is 0660 system:system.
 
 ### SELinux
 
@@ -111,6 +142,14 @@ names, and `config/*` resolves inside the device's directory. The
   `/mnt/vendor/persist/odin/joys`, so it has no access to it any more.
 - The HAL keeps its own calibration in `/mnt/vendor/persist/handheld`
   (`vendor_persist_handheld_file`), created by its init script.
+- `/dev/thor-gamepad-offset` is `vendor_thor_gamepad_device`, which the HAL
+  may write.
+- Gyro aiming: the HAL may find `fwk_sensor_service`
+  (`android.frameworks.sensorservice.ISensorManager/default`, in
+  system_server) and make binder calls to and from system_server (the sensor
+  events come back as calls on the HAL's callback).
+- Mouse mode needs nothing new: like the touch mapper it reads `input_device`
+  and creates its device through `/dev/uinput` (`uhid_device`).
 
 ## 3. HAL (`Gamepad.cpp`) and IGamepad
 
@@ -133,6 +172,70 @@ regenerated. The stock driver's calls (M buttons, the 0..255 threshold, the
 | `getParameterNames`, `get/setParameter` | `config/*` |
 | `getFirmwareInfo`, `getStats` | `firmware_info`, `stats` |
 | `setTouchMapping` (V2) | `map_mask`, then `TouchMapper.cpp` reads `thor-gamepad-mapper` and drives the uinput touchscreen `"thor-touch-mapper"` (`hardware/ayn/configs/idc/thor-touch-mapper.idc` binds it to the top display). Not persisted; the restore writes `map_mask` 0. |
+| `get/setGyroConfig` (V3) | `GyroAim.cpp`: the gyroscope through the sensor service, written to `/dev/thor-gamepad-offset`. Not persisted. |
+| `get/setMouseConfig` (V3) | `MouseMapper.cpp`: `map_mask` `0xc03c0`, then reads `thor-gamepad-mapper` and drives the uinput mouse `"thor-mouse-mapper"`. Not persisted. |
+
+V3 settings made before the restore has found the driver (up to 30 s after
+the HAL starts) are kept and applied once it has; without a driver they fail
+with `EX_UNSUPPORTED_OPERATION`. ThorCenter applies its settings at boot and
+whenever they change.
+
+#### Gyro aiming (`GyroConfig`)
+
+| Field | Values | Default |
+|---|---|---|
+| `mode` | `MODE_OFF` 0, `MODE_HOLD` 1 (while `button` is held), `MODE_ALWAYS` 2 | off |
+| `button` | ignore mask bit: 8 L1, 9 R1, 12 L3, 13 R3, 16 L2, 17 R2 | 16 (L2) |
+| `stick` | 18 left, 19 right | 19 |
+| `sensitivityX`, `sensitivityY` | 1..10 | 5 |
+| `invertY` | | false |
+| `deadzone` | `DEADZONE_SMALL` 0, `MEDIUM` 1, `LARGE` 2: 0.03, 0.06, 0.12 rad/s | small |
+
+- The gyro only runs while it is active: the MCU is `running` (it waits on
+  `state`) and, in hold mode, the button is held. The button is read on the
+  gamepad's own evdev node, with `EVIOCSMASK` so only that input wakes the
+  HAL; a trigger counts as held past 16384 and until under 12288. The button
+  still works in the game. While a touch mapping or mouse mode hides it
+  (`map_mask`), it reads released.
+- The gyroscope runs at 200 Hz, the accelerometer at 50 Hz for gravity. Yaw is
+  the rotation about gravity ("player space", with GyroWiki's 1.41 relaxation
+  factor), so turning works the same whether the device is held upright or
+  flat; pitch is the rotation about the device's X axis.
+- Output: the rate, minus the dead zone, times `32767 × sensitivity / 10` per
+  rad/s, clamped: at 5, 2 rad/s (115°/s) is a full deflection. Turning left
+  moves the stick left, tilting the top towards you aims up (inverted with
+  `invertY`). The offset is relative to the stick, which still works.
+- Every activation starts from 0 (re-centre); deactivation writes 0, and
+  closing the device makes the driver reset it in any case.
+- Errors: `EX_ILLEGAL_ARGUMENT` for a bad field, `EX_UNSUPPORTED_OPERATION`
+  without the offset device or a gyroscope, `EX_ILLEGAL_STATE` if it can't
+  start. The mode then reads off.
+
+#### Mouse mode (`MouseConfig`)
+
+| Field | Values | Default |
+|---|---|---|
+| `enabled` | | false |
+| `pointerSpeed` | 1..10: 350 × 1.3^(s−1) px/s at full deflection (1210 at 5) | 5 |
+| `scrollSpeed` | 1..10: 4 × 1.25^(s−1) wheel steps/s at full deflection (10 at 5) | 5 |
+
+- The right stick moves the pointer (curve 0.2·r + 0.8·r³ past a 6 % dead
+  zone, every 8 ms while it is off centre), the left stick scrolls vertically
+  and horizontally (r², the minor axis dropped under half the major one).
+  R1 or A is the left button (held: drag), L1 or B the right one. These are
+  hidden from games through `map_mask`; the other inputs still reach them.
+- The uinput device `"thor-mouse-mapper"` (`BUS_VIRTUAL`) has `BTN_LEFT`,
+  `BTN_RIGHT`, `REL_X/Y`, `REL_WHEEL/HWHEEL` and their `_HI_RES` versions
+  (120 per step). It has no idc: the pointer appears on the display Android
+  gives mice.
+- Buttons held when it turns on are ignored until released, so the press that
+  turned it on doesn't click.
+- **Precedence:** mouse mode wins. Turning it on pauses a touch mapping
+  (`setTouchMapping` while it is on is kept and applied later) and suspends
+  gyro aiming; turning it off resumes both.
+- `getMouseConfig().enabled` is false again if the mapper device went away
+  while it ran; the touch mapping and the gyro stay paused until mouse mode is
+  set off.
 
 Errors:
 
@@ -226,3 +329,9 @@ does not flip them.
   firmware.
 - Not exposed: the fixed-rate `report_mode` and the other `config/*`
   tunables. Set them with `adb` (they are not persisted that way).
+- **Gyro aiming** and **Mouse mode** sub-pages (Sticks group). Their settings
+  are in `Settings.Secure` (`thoros_gyro_*`, `thoros_mouse_*`). KeyHandler
+  (system_server) watches them and asks ThorCenter's `InputModeReceiver` to
+  push them to the HAL, which also happens at boot. Turning mouse mode on or
+  off from anywhere (holding Select for 1 s, an AYN-button or chord action,
+  the quick panel tile) shows a "Mouse mode on/off" toast.

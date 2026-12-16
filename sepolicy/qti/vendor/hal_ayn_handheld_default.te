@@ -24,6 +24,9 @@ get_prop(hal_ayn_handheld_default, boot_status_prop)
 allow hal_ayn_handheld_default self:netlink_kobject_uevent_socket create_socket_perms_no_ioctl;
 r_dir_file(hal_ayn_handheld_default, vendor_sysfs_battery_supply)
 
+# Fan: keeps cool while a charger is connected (usb and wireless "online")
+r_dir_file(hal_ayn_handheld_default, vendor_sysfs_usb_supply)
+
 # Fan: pwm-fan hwmon, cooling device state, thermal zone trips and temperatures
 rw_dir_file(hal_ayn_handheld_default, vendor_sysfs_fan)
 r_dir_file(hal_ayn_handheld_default, sysfs_thermal)
@@ -36,11 +39,20 @@ rw_dir_file(hal_ayn_handheld_default, vendor_sysfs_ayn_leds)
 # Gamepad
 rw_dir_file(hal_ayn_handheld_default, vendor_sysfs_joystick)
 
-# Touch mapper: reads the thor-gamepad-mapper evdev node (found by name among
-# /dev/input/event*) and plays it on a uinput touchscreen.
+# Touch mapper and mouse mode: read the thor-gamepad-mapper evdev node (found
+# by name among /dev/input/event*) and play it on a uinput touchscreen or
+# mouse. Gyro aiming reads the gamepad's own node for its hold button.
 allow hal_ayn_handheld_default input_device:dir r_dir_perms;
 allow hal_ayn_handheld_default input_device:chr_file r_file_perms;
 allow hal_ayn_handheld_default uhid_device:chr_file rw_file_perms;
+
+# Gyro aiming: the stick offset device of the thor-gamepad driver, and the
+# gyroscope through android.frameworks.sensorservice (system_server), which
+# calls back into the HAL with the events.
+allow hal_ayn_handheld_default vendor_thor_gamepad_device:chr_file w_file_perms;
+allow hal_ayn_handheld_default fwk_sensor_service:service_manager find;
+binder_call(hal_ayn_handheld_default, system_server)
+binder_call(system_server, hal_ayn_handheld_default)
 
 # CPU clocks and load
 r_dir_file(hal_ayn_handheld_default, sysfs_devices_system_cpu)

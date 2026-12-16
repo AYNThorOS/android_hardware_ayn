@@ -119,7 +119,9 @@ ndk::ScopedAStatus WriteError(int err, const std::string& node, const std::strin
 Gamepad::Gamepad(std::shared_ptr<Storage> storage, std::shared_ptr<Storage> calibration)
     : storage_(std::move(storage)),
       calibration_(std::move(calibration)),
-      touch_(NodePath(kNodeMapMask)) {}
+      touch_(NodePath(kNodeMapMask)),
+      mouse_(NodePath(kNodeMapMask)),
+      gyro_(kGamepadDir) {}
 
 void Gamepad::StartRestore() {
     std::thread([self = ref<Gamepad>()] { self->Restore(); }).detach();
@@ -130,13 +132,20 @@ void Gamepad::Restore() {
     while (!NodeExists(kGamepadDir)) {
         if (std::chrono::steady_clock::now() >= deadline) {
             LOG(WARNING) << "No thor-gamepad driver; nothing restored";
+            std::lock_guard<std::mutex> lock(modeMutex_);
+            driver_ = Driver::kAbsent;
             return;
         }
         std::this_thread::sleep_for(kProbePoll);
     }
 
-    // Touch mapping isn't persisted: give back the inputs a previous instance hid.
-    touch_.ResetMask();
+    {
+        std::lock_guard<std::mutex> lock(modeMutex_);
+        // Touch mapping isn't persisted: give back the inputs a previous instance hid.
+        touch_.ResetMask();
+        driver_ = Driver::kUp;
+        StartModesLocked();
+    }
 
     std::optional<std::string> uid;
     const auto uidDeadline = std::chrono::steady_clock::now() + kUidWait;
@@ -428,6 +437,92 @@ ndk::ScopedAStatus Gamepad::getStats(std::string* _aidl_return) {
 
 ndk::ScopedAStatus Gamepad::setTouchMapping(const TouchMapping& mapping) {
     return touch_.Set(mapping);
+}
+
+void Gamepad::StartModesLocked() {
+    if (mouseConfig_.enabled) {
+        if (auto status = ApplyMouseLocked(mouseConfig_); !status.isOk()) {
+            LOG(ERROR) << "Mouse mode did not start: " << status.getDescription();
+            mouseConfig_.enabled = false;
+        }
+    }
+    if (gyroConfig_.mode != GyroConfig::MODE_OFF) {
+        if (auto status = gyro_.Set(gyroConfig_); !status.isOk()) {
+            LOG(ERROR) << "Gyro aiming did not start: " << status.getDescription();
+            gyroConfig_.mode = GyroConfig::MODE_OFF;
+        }
+    }
+}
+
+ndk::ScopedAStatus Gamepad::ApplyMouseLocked(const MouseConfig& config) {
+    if (!config.enabled) {
+        mouse_.Stop();
+        touch_.SetPaused(false);
+        gyro_.SetSuspended(false);
+        return ndk::ScopedAStatus::ok();
+    }
+    // Mouse mode wins over a touch mapping: it gets the inputs back afterwards.
+    touch_.SetPaused(true);
+    gyro_.SetSuspended(true);
+    auto status = mouse_.Start(config);
+    if (!status.isOk()) {
+        touch_.SetPaused(false);
+        gyro_.SetSuspended(false);
+    }
+    return status;
+}
+
+ndk::ScopedAStatus Gamepad::setGyroConfig(const GyroConfig& config) {
+    if (const char* error = GyroAim::Check(config)) return IllegalArgument(error);
+    std::lock_guard<std::mutex> lock(modeMutex_);
+    switch (driver_) {
+        case Driver::kAbsent:
+            return Unsupported("No gamepad driver");
+        case Driver::kWaiting:
+            gyroConfig_ = config;
+            return ndk::ScopedAStatus::ok();
+        case Driver::kUp:
+            break;
+    }
+    gyroConfig_ = config;
+    auto status = gyro_.Set(config);
+    if (!status.isOk()) gyroConfig_.mode = GyroConfig::MODE_OFF;
+    return status;
+}
+
+ndk::ScopedAStatus Gamepad::getGyroConfig(GyroConfig* _aidl_return) {
+    std::lock_guard<std::mutex> lock(modeMutex_);
+    *_aidl_return = gyroConfig_;
+    return ndk::ScopedAStatus::ok();
+}
+
+ndk::ScopedAStatus Gamepad::setMouseConfig(const MouseConfig& config) {
+    auto bad = [](int32_t speed) { return speed < 1 || speed > 10; };
+    if (bad(config.pointerSpeed) || bad(config.scrollSpeed)) {
+        return IllegalArgument("Mouse speeds are 1..10");
+    }
+    std::lock_guard<std::mutex> lock(modeMutex_);
+    switch (driver_) {
+        case Driver::kAbsent:
+            return Unsupported("No gamepad driver");
+        case Driver::kWaiting:
+            mouseConfig_ = config;
+            return ndk::ScopedAStatus::ok();
+        case Driver::kUp:
+            break;
+    }
+    mouseConfig_ = config;
+    auto status = ApplyMouseLocked(config);
+    if (!status.isOk()) mouseConfig_.enabled = false;
+    return status;
+}
+
+ndk::ScopedAStatus Gamepad::getMouseConfig(MouseConfig* _aidl_return) {
+    std::lock_guard<std::mutex> lock(modeMutex_);
+    *_aidl_return = mouseConfig_;
+    // Off if its thread failed (the mapper device went away).
+    if (driver_ == Driver::kUp) _aidl_return->enabled = mouse_.Active();
+    return ndk::ScopedAStatus::ok();
 }
 
 }  // namespace aidl::vendor::ayn::hardware::handheld

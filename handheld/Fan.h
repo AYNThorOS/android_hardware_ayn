@@ -30,6 +30,9 @@ class Fan : public BnFan {
     ndk::ScopedAStatus isStopBelowCurveEnabled(bool* _aidl_return) override;
     ndk::ScopedAStatus setStopBelowCurveEnabled(bool enabled) override;
     ndk::ScopedAStatus getStatus(FanStatus* _aidl_return) override;
+    ndk::ScopedAStatus isCoolWhileChargingEnabled(bool* _aidl_return) override;
+    ndk::ScopedAStatus setCoolWhileChargingEnabled(bool enabled) override;
+    ndk::ScopedAStatus isCoolingForCharger(bool* _aidl_return) override;
 
     // Fan levels 0-8, as in the device tree's cooling-levels.
     static constexpr int kNumLevels = 9;
@@ -52,6 +55,14 @@ class Fan : public BnFan {
     ndk::ScopedAStatus ApplyLocked();
     bool WriteTrips(const Zone& zone, const std::array<int, kNumTrips>& tripsMilliCelsius);
     bool WriteDuties(const std::array<int, kNumLevels>& duties);
+    // The duty cycle (percent) the mode runs at a temperature, 0 where it stops the fan.
+    double ModeDutyAtLocked(int celsius) const;
+    // Whether the mode runs the fan at least as fast as AUTO at each of AUTO's fan levels.
+    bool CoversAutoLocked() const;
+    bool BoostForChargerLocked() const;
+    // Watches power_supply uevents and re-applies the fan settings when a charger comes or goes.
+    void ChargerLoop();
+    void UpdateChargingLocked();
 
     std::shared_ptr<Storage> storage_;
     std::mutex mutex_;
@@ -67,6 +78,10 @@ class Fan : public BnFan {
     std::vector<FanCurvePoint> customCurve_;
     int fixedPercent_ = 50;
     bool stopBelowCurve_ = true;
+    bool coolWhileCharging_ = true;
+
+    // State: a charger is connected.
+    bool charging_ = false;
 };
 
 }  // namespace aidl::vendor::ayn::hardware::handheld
