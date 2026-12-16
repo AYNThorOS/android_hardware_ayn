@@ -51,6 +51,12 @@ data class GameProfile(
     val blankBottom: Boolean? = null,
     val forceLandscape: Boolean? = null,
     val stickLights: Boolean? = null,
+    /** ThorSettings.STATS_*: the performance overlay (STATS_OFF hides it). */
+    val statsOverlay: Int? = null,
+    /** Run from cable (ThorSettings.BYPASS_GAMING). */
+    val bypass: Boolean? = null,
+    /** ThorSettings.GYRO_*: gyro aiming. */
+    val gyro: Int? = null,
     /** The region of the top screen mirrored on the bottom one, 0..1 of its size. */
     val mirror: RectF? = null,
     val mapping: List<MappedControl> = emptyList(),
@@ -74,6 +80,9 @@ object GameProfiles {
     private const val BLANK_BOTTOM = "blankBottom"
     private const val FORCE_LANDSCAPE = "forceLandscape"
     private const val STICK_LIGHTS = "stickLights"
+    private const val STATS_OVERLAY = "statsOverlay"
+    private const val BYPASS = "bypass"
+    private const val GYRO = "gyro"
     private const val MIRROR = "mirror"
     private const val MAPPING = "mapping"
 
@@ -125,6 +134,9 @@ object GameProfiles {
             blankBottom = o.optBooleanOrNull(BLANK_BOTTOM),
             forceLandscape = o.optBooleanOrNull(FORCE_LANDSCAPE),
             stickLights = o.optBooleanOrNull(STICK_LIGHTS),
+            statsOverlay = o.optIntOrNull(STATS_OVERLAY),
+            bypass = o.optBooleanOrNull(BYPASS),
+            gyro = o.optIntOrNull(GYRO),
             mirror =
                 o.optJSONArray(MIRROR)?.takeIf { it.length() == 4 }?.let {
                     RectF(
@@ -163,6 +175,9 @@ object GameProfiles {
             p.blankBottom?.let { o.put(BLANK_BOTTOM, it) }
             p.forceLandscape?.let { o.put(FORCE_LANDSCAPE, it) }
             p.stickLights?.let { o.put(STICK_LIGHTS, it) }
+            p.statsOverlay?.let { o.put(STATS_OVERLAY, it) }
+            p.bypass?.let { o.put(BYPASS, it) }
+            p.gyro?.let { o.put(GYRO, it) }
             p.mirror?.let {
                 o.put(
                     MIRROR,

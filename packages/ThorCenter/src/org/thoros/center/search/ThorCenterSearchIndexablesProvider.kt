@@ -64,6 +64,7 @@ class ThorCenterSearchIndexablesProvider : SearchIndexablesProvider() {
         if (!isDeclared(LIGHTING)) hidden += KEYS_LIGHTING
         if (!Screens.isDualScreenDevice(context)) hidden += KEYS_DUAL_SCREEN
         if (!chargeControlSupported(context)) hidden += KEY_CHARGE_LIMIT
+        if (!HealthInterface.isChargingControlSupported(context)) hidden += KEY_BYPASS
         return MatrixCursor(NON_INDEXABLES_KEYS_COLUMNS).apply {
             hidden.forEach { addRow(arrayOf<Any?>(it)) }
         }
@@ -110,6 +111,7 @@ class ThorCenterSearchIndexablesProvider : SearchIndexablesProvider() {
         const val LIGHTING = "ILighting"
 
         const val KEY_CHARGE_LIMIT = "battery_charge_limit"
+        const val KEY_BYPASS = "battery_bypass"
 
         val ENTRIES =
             listOf(
@@ -131,6 +133,8 @@ class ThorCenterSearchIndexablesProvider : SearchIndexablesProvider() {
                     R.string.search_keywords_fan,
                 ),
                 Entry("cooling_stop_below", R.string.fan_stop_below_title, R.string.tab_power),
+                Entry("cooling_while_charging", R.string.fan_charging_title, R.string.tab_power),
+                Entry("performance_stats_overlay", R.string.stats_overlay_title, R.string.tab_power),
                 Entry(
                     "displays_screens",
                     R.string.screens_title,
@@ -150,6 +154,11 @@ class ThorCenterSearchIndexablesProvider : SearchIndexablesProvider() {
                 ),
                 Entry("displays_keyboard", R.string.keyboard_bottom_title, R.string.tab_screens),
                 Entry(
+                    "displays_keyboard_wakes",
+                    R.string.keyboard_wakes_title,
+                    R.string.tab_screens,
+                ),
+                Entry(
                     "displays_force_landscape",
                     R.string.force_landscape_title,
                     R.string.tab_screens,
@@ -159,6 +168,7 @@ class ThorCenterSearchIndexablesProvider : SearchIndexablesProvider() {
                 Entry("controls_trigger_mode", R.string.trigger_mode_title, R.string.tab_controls),
                 Entry("controls_threshold", R.string.threshold_title, R.string.tab_controls),
                 Entry("controls_ayn_button", R.string.ayn_button_title, R.string.tab_controls),
+                Entry("controls_home_in_games", R.string.home_in_games_title, R.string.tab_controls),
                 Entry("controls_polling_rate", R.string.polling_rate_title, R.string.tab_controls),
                 Entry("controls_rumble", R.string.rumble_title, R.string.tab_controls),
                 Entry("controls_remap", R.string.remap_title, R.string.tab_controls),
@@ -169,6 +179,18 @@ class ThorCenterSearchIndexablesProvider : SearchIndexablesProvider() {
                     R.string.search_keywords_calibrate,
                 ),
                 Entry("controls_ignore", R.string.ignore_title, R.string.tab_controls),
+                Entry(
+                    "controls_gyro",
+                    R.string.gyro_title,
+                    R.string.tab_controls,
+                    R.string.search_keywords_gyro,
+                ),
+                Entry(
+                    "controls_mouse",
+                    R.string.mouse_title,
+                    R.string.tab_controls,
+                    R.string.search_keywords_mouse,
+                ),
                 Entry(
                     "lighting_master",
                     R.string.lights_master,
@@ -182,11 +204,18 @@ class ThorCenterSearchIndexablesProvider : SearchIndexablesProvider() {
                     R.string.tab_controls,
                 ),
                 Entry(KEY_CHARGE_LIMIT, R.string.charge_limit_title, R.string.tab_power),
+                Entry(KEY_BYPASS, R.string.bypass_title, R.string.tab_power),
                 Entry("advanced_cpu", R.string.advanced_cpu_title, R.string.tab_power),
                 Entry("advanced_gpu", R.string.advanced_gpu_title, R.string.tab_power),
             )
 
-        val KEYS_FAN = listOf("cooling_fan_mode", "cooling_fan_curve", "cooling_stop_below")
+        val KEYS_FAN =
+            listOf(
+                "cooling_fan_mode",
+                "cooling_fan_curve",
+                "cooling_stop_below",
+                "cooling_while_charging",
+            )
         val KEYS_PERFORMANCE = listOf("performance_profile", "advanced_cpu", "advanced_gpu")
         val KEYS_GAMEPAD =
             listOf(
@@ -200,9 +229,16 @@ class ThorCenterSearchIndexablesProvider : SearchIndexablesProvider() {
                 "controls_remap",
                 "controls_calibrate",
                 "controls_ignore",
+                "controls_gyro",
+                "controls_mouse",
             )
         val KEYS_LIGHTING = listOf("lighting_master", "lighting_battery", "lighting_notifications")
         val KEYS_DUAL_SCREEN =
-            listOf("displays_screens", "displays_controller_focus", "displays_keyboard")
+            listOf(
+                "displays_screens",
+                "displays_controller_focus",
+                "displays_keyboard",
+                "displays_keyboard_wakes",
+            )
     }
 }

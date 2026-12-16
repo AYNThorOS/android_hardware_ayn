@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The ThorOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- Performance stats: the quick panel's Now strip -->
+    <string name="stats_now">Now</string>
+    <string name="stats_cpu">CPU</string>
+    <string name="stats_gpu">GPU</string>
+    <string name="stats_fps">FPS</string>
+    <string name="stats_ram">RAM</string>
+    <string name="stats_fan">Fan</string>
+    <string name="stats_power">Power</string>
+    <string name="stats_cpu_temp">CPU temp</string>
+    <string name="stats_battery_temp">Battery temp</string>
+    <!-- Fan speed, revolutions per minute -->
+    <string name="stats_rpm"><xliff:g id="rpm">%1$d</xliff:g> rpm</string>
+    <string name="stats_fan_stopped">Stopped</string>
+    <!-- RAM in use: "5.2 of 11.2 GB" -->
+    <string name="stats_ram_value"><xliff:g id="used">%1$s</xliff:g> of <xliff:g id="total">%2$s</xliff:g> GB</string>
+    <string name="stats_ram_short"><xliff:g id="used">%1$s</xliff:g> GB</string>
+    <!-- Power into the battery, and out of it -->
+    <string name="stats_watts_in">+<xliff:g id="watts">%1$s</xliff:g> W</string>
+    <string name="stats_watts_out">−<xliff:g id="watts">%1$s</xliff:g> W</string>
+    <string name="stats_power_charging">Charging</string>
+    <string name="stats_power_cable">From cable</string>
+    <string name="stats_power_battery">On battery</string>
+    <string name="stats_fps_value"><xliff:g id="fps">%1$d</xliff:g> FPS</string>
+    <string name="stats_fps_none">Nothing open on the top screen</string>
+    <!-- The overlay's lines: "CPU 45% 62°" -->
+    <string name="stats_hud_load_temp"><xliff:g id="name">%1$s</xliff:g> <xliff:g id="percent">%2$d</xliff:g>%% <xliff:g id="degrees">%3$d</xliff:g>°</string>
+    <string name="stats_hud_load"><xliff:g id="name">%1$s</xliff:g> <xliff:g id="percent">%2$d</xliff:g>%%</string>
+    <string name="stats_hud_battery">BAT <xliff:g id="degrees">%1$d</xliff:g>° <xliff:g id="power">%2$s</xliff:g></string>
+    <!-- The bottom screen dashboard -->
+    <string name="stats_dashboard_title">Performance</string>
+    <string name="stats_dashboard_graphs">Last 60 seconds</string>
+    <string name="stats_cpu_load">CPU load</string>
+    <string name="stats_gpu_load">GPU load</string>
+    <string name="stats_gpu_temp">GPU temp</string>
+
+    <!-- Performance overlay settings (Power) -->
+    <string name="stats_overlay_title">Performance overlay</string>
+    <string name="stats_overlay_off">Off</string>
+    <string name="stats_overlay_compact">Compact</string>
+    <string name="stats_overlay_standard">Standard</string>
+    <string name="stats_overlay_bottom">On bottom screen</string>
+    <string name="stats_overlay_compact_summary">FPS only</string>
+    <string name="stats_overlay_standard_summary">FPS, CPU and GPU load, temperatures and power</string>
+    <string name="stats_overlay_bottom_summary">All stats with graphs on the bottom screen. Standard on the top screen while the bottom one is off or blanked.</string>
+    <string name="stats_corner_title">Corner</string>
+    <string name="stats_corner_top_left">Top left</string>
+    <string name="stats_corner_top_right">Top right</string>
+    <string name="stats_corner_bottom_left">Bottom left</string>
+    <string name="stats_corner_bottom_right">Bottom right</string>
+    <string name="stats_overlay_footer">The overlay can\'t be touched, never takes the controller and isn\'t in screenshots or screen recordings. Turn it on from the quick panel\'s Stats tile too, or for a game in Games.</string>
+
+    <!-- Quick panel tiles -->
+    <string name="qp_stats">Stats</string>
+    <string name="qp_bypass">Bypass</string>
+    <string name="qp_bypass_active">From cable</string>
+    <string name="qp_bypass_armed">In games</string>
+    <string name="qp_mouse">Mouse</string>
+    <string name="qp_gyro">Gyro</string>
+    <string name="qp_gyro_hold">While holding</string>
+    <string name="qp_gyro_always">Always</string>
+    <string name="qp_keyboard_wakes">Wakes the screen</string>
+
+    <!-- Fan while charging (Power > Fan) -->
+    <string name="fan_charging_title">While charging</string>
+    <string name="fan_charging_follow">Follow fan mode</string>
+    <string name="fan_charging_cool">Keep cool</string>
+    <string name="fan_charging_summary_cool">Charging heats the battery: while plugged in, the fan runs at least as fast as Auto, also with the screen off</string>
+    <string name="fan_charging_summary_follow">While plugged in, the fan follows its mode</string>
+    <string name="fan_charging_covered"><xliff:g id="mode">%1$s</xliff:g> already keeps it cool while charging</string>
+    <string name="fan_charging_now">Cooling for the charger now</string>
+
+    <!-- Run from cable (Power > Battery) -->
+    <string name="bypass_title">Run from cable while gaming</string>
+    <string name="bypass_summary">While a game from Games is in front and the charger is connected, the battery holds its level and the Thor runs from the cable: less heat and battery wear</string>
+    <string name="bypass_active">Running from the cable now</string>
+    <string name="bypass_unsupported">This device can\'t stop charging</string>
+    <string name="charge_limit_summary_bypass">Running from the cable now. A change applies when the game closes.</string>
+
+    <!-- Keyboard on bottom screen (Screens) -->
+    <string name="keyboard_wakes_title">Turn the bottom screen on for typing</string>
+    <string name="keyboard_wakes_summary">When the bottom screen is off or blanked, it comes on for the keyboard and goes back off when the keyboard closes</string>
+
+    <!-- Home in games (Controls > Buttons) -->
+    <string name="home_in_games_title">Home in games</string>
+    <string name="home_in_games_single">Single press</string>
+    <string name="home_in_games_double">Double press</string>
+    <string name="home_in_games_hold">Hold</string>
+    <string name="home_in_games_single_summary">Home leaves the game at once</string>
+    <string name="home_in_games_double_summary">Press Home twice to leave the game</string>
+    <string name="home_in_games_hold_summary">Hold Home to leave the game</string>
+    <string name="home_hint_press_again">Press Home again to leave</string>
+    <string name="home_hint_hold">Hold Home to leave</string>
+
+    <!-- Per-game settings (Games) -->
+    <string name="games_stats_overlay">Performance overlay</string>
+    <string name="games_bypass">Run from cable</string>
+    <string name="games_gyro">Gyro aiming</string>
+    <string name="games_gyro_hold">While holding</string>
+    <string name="games_gyro_always">Always</string>
+</resources>

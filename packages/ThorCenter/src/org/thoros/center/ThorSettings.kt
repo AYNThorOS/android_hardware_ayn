@@ -68,6 +68,10 @@ object ThorSettings {
     const val AYN_ACTION_NEXT_PROFILE = 10
     const val AYN_ACTION_PREVIOUS_PROFILE = 11
     const val AYN_ACTION_QUICK_PANEL = 12
+    /** Turns mouse mode on or off ([MOUSE_MODE]). */
+    const val AYN_ACTION_MOUSE_MODE = 13
+    /** Turns gyro aiming off, or back to its last mode ([GYRO_MODE]). */
+    const val AYN_ACTION_GYRO = 14
 
     const val AYN_LONG_PRESS_DEFAULT = AYN_ACTION_SCREENSHOT
     const val AYN_DOUBLE_PRESS_DEFAULT = AYN_ACTION_NONE
@@ -81,6 +85,8 @@ object ThorSettings {
             AYN_ACTION_SWAP_SCREENS,
             AYN_ACTION_BLANK_BOTTOM,
             AYN_ACTION_RECENTS,
+            AYN_ACTION_MOUSE_MODE,
+            AYN_ACTION_GYRO,
         )
 
     /** The actions offered for a shortcut (AYN held + a button). */
@@ -99,6 +105,8 @@ object ThorSettings {
             AYN_ACTION_BLANK_BOTTOM,
             AYN_ACTION_RECENTS,
             AYN_ACTION_SWITCH_SCREENS,
+            AYN_ACTION_MOUSE_MODE,
+            AYN_ACTION_GYRO,
         )
 
     /** 1 (default) = holding AYN and pressing a button runs that button's shortcut. */
@@ -124,6 +132,120 @@ object ThorSettings {
 
     /** The per-game profiles, a JSON object keyed by package; see GameProfiles. */
     const val GAME_PROFILES = "thoros_game_profiles"
+
+    /**
+     * The performance overlay, one of the STATS_* values (0 = off). Shown by StatsOverlayService;
+     * KeyHandler starts the service when this turns on.
+     */
+    const val STATS_OVERLAY = "thoros_stats_overlay"
+    const val STATS_OFF = 0
+    const val STATS_COMPACT = 1
+    const val STATS_STANDARD = 2
+    const val STATS_BOTTOM = 3
+
+    /** The style the Stats tile turns on, the last one picked (default Standard). */
+    const val STATS_OVERLAY_STYLE = "thoros_stats_overlay_style"
+
+    /** Corner of the overlay on the top screen, one of the CORNER_* values (default top left). */
+    const val STATS_CORNER = "thoros_stats_corner"
+    const val CORNER_TOP_LEFT = 0
+    const val CORNER_TOP_RIGHT = 1
+    const val CORNER_BOTTOM_LEFT = 2
+    const val CORNER_BOTTOM_RIGHT = 3
+
+    /**
+     * 1 = while a game is in front with the charger plugged in, the battery holds its level and
+     * the device runs from the cable. Applied by BypassCharging in system_server through
+     * LineageOS charging control.
+     */
+    const val BYPASS_GAMING = "thoros_bypass_gaming"
+
+    /**
+     * The charging control settings (`enabled,mode,limit`) BypassCharging replaced while it runs
+     * from the cable; empty when it isn't. Charge limit changes go here meanwhile.
+     */
+    const val BYPASS_SAVED = "thoros_bypass_saved"
+
+    /** 1 = BypassCharging is holding the battery level right now. Written by system_server. */
+    const val BYPASS_ACTIVE = "thoros_bypass_active"
+
+    /**
+     * 1 (default) = when the keyboard opens for the top screen while the bottom screen is off or
+     * blanked, the bottom screen turns on until it closes. Applied by the framework
+     * (ImeDisplayRedirect).
+     */
+    const val KEYBOARD_WAKES_BOTTOM = "thoros_keyboard_wakes_bottom"
+
+    /** How Home of the built-in controller leaves a game, one of the HOME_* values. KeyHandler. */
+    const val HOME_IN_GAMES = "thoros_home_in_games"
+    const val HOME_SINGLE = 0
+    const val HOME_DOUBLE = 1
+    const val HOME_HOLD = 2
+    const val HOME_IN_GAMES_DEFAULT = HOME_DOUBLE
+
+    /**
+     * Mirror of the HAL's "keep cool while charging" fan setting (1 = default), so SystemUI and
+     * search can read it; the HAL's own setting is what applies.
+     */
+    const val FAN_WHILE_CHARGING = "thoros_fan_while_charging"
+
+    // Gyro aiming and mouse mode. KeyHandler (InputModeSwitcher) watches these keys and has
+    // InputModes push them to the HAL; the quick panel and game profiles only write them.
+
+    /** Gyro aiming, one of the GYRO_* values (default off). */
+    const val GYRO_MODE = "thoros_gyro_mode"
+    const val GYRO_OFF = 0
+    const val GYRO_HOLD = 1
+    const val GYRO_ALWAYS = 2
+
+    /** The mode the gyro action turns back on, GYRO_HOLD (default) or GYRO_ALWAYS. */
+    const val GYRO_LAST_MODE = "thoros_gyro_last_mode"
+
+    /** The button that holds the gyro on, one of the GYRO_BUTTON_* values (default L2). */
+    const val GYRO_BUTTON = "thoros_gyro_button"
+    const val GYRO_BUTTON_L1 = 0
+    const val GYRO_BUTTON_R1 = 1
+    const val GYRO_BUTTON_L2 = 2
+    const val GYRO_BUTTON_R2 = 3
+    const val GYRO_BUTTON_L3 = 4
+    const val GYRO_BUTTON_R3 = 5
+
+    /** The stick the gyro moves: GYRO_TARGET_RIGHT (default) or GYRO_TARGET_LEFT. */
+    const val GYRO_TARGET = "thoros_gyro_target"
+    const val GYRO_TARGET_RIGHT = 0
+    const val GYRO_TARGET_LEFT = 1
+
+    /** Sensitivity, 1..10 (default 5); horizontal, or both while [GYRO_SENSITIVITY_Y] is -1. */
+    const val GYRO_SENSITIVITY = "thoros_gyro_sensitivity"
+
+    /** Vertical sensitivity, 1..10, or -1 (default) for the same as [GYRO_SENSITIVITY]. */
+    const val GYRO_SENSITIVITY_Y = "thoros_gyro_sensitivity_y"
+    const val GYRO_SENSITIVITY_LINKED = -1
+
+    /** 1 = tilting the top towards the player aims down. Default 0. */
+    const val GYRO_INVERT_Y = "thoros_gyro_invert_y"
+
+    /** Rotation ignored, one of the GYRO_DEADZONE_* values (default small). */
+    const val GYRO_DEADZONE = "thoros_gyro_deadzone"
+    const val GYRO_DEADZONE_SMALL = 0
+    const val GYRO_DEADZONE_MEDIUM = 1
+    const val GYRO_DEADZONE_LARGE = 2
+
+    const val GYRO_SENSITIVITY_DEFAULT = 5
+
+    /** 1 = the controller drives a mouse pointer. Default 0. */
+    const val MOUSE_MODE = "thoros_mouse_mode"
+
+    /** 1 (default) = holding Select for a second turns mouse mode on or off. */
+    const val MOUSE_HOLD_SELECT = "thoros_mouse_hold_select"
+
+    /** Pointer speed, 1..10 (default 5). */
+    const val MOUSE_SPEED = "thoros_mouse_speed"
+
+    /** Scroll speed, 1..10 (default 5). */
+    const val MOUSE_SCROLL_SPEED = "thoros_mouse_scroll_speed"
+
+    const val MOUSE_SPEED_DEFAULT = 5
 
     fun getString(cr: ContentResolver, key: String): String? =
         Settings.Secure.getStringForUser(cr, key, UserHandle.USER_SYSTEM)

@@ -71,6 +71,9 @@ fun ScreensTab(sections: SectionState) {
     val smartFocus by
         remember { ThorSettings.intFlow(cr, ThorSettings.SMART_FOCUS, 1) }
             .collectAsStateWithLifecycle(1)
+    val keyboardWakes by
+        remember { ThorSettings.intFlow(cr, ThorSettings.KEYBOARD_WAKES_BOTTOM, 1) }
+            .collectAsStateWithLifecycle(1)
     val appScreens by remember { AppScreens.flow(cr) }.collectAsStateWithLifecycle(emptyMap())
     var showAppScreens by rememberSaveable { mutableStateOf(false) }
     val opener = rememberOpener()
@@ -226,19 +229,36 @@ fun ScreensTab(sections: SectionState) {
                 ControllerFocusRow(
                     value = state.controllerFocus,
                     onChange = vm::setControllerFocus,
-                    shape = ThorShapes.vertical(0, 4),
+                    shape = ThorShapes.vertical(0, 5),
                 )
+                // With the bottom screen turning on for typing, the keyboard can go there while
+                // it is off too.
+                val keyboardUsable = bottomOn || keyboardWakes != 0
                 SwitchRow(
                     title = stringResource(R.string.keyboard_bottom_title),
                     summary =
                         stringResource(
-                            if (bottomOn) R.string.keyboard_bottom_summary
+                            if (keyboardUsable) R.string.keyboard_bottom_summary
                             else R.string.keyboard_bottom_summary_off
                         ),
-                    checked = keyboardOnBottom && bottomOn,
+                    checked = keyboardOnBottom && keyboardUsable,
                     onCheckedChange = vm::setKeyboardOnBottom,
-                    enabled = bottomOn,
-                    shape = ThorShapes.vertical(1, 4),
+                    enabled = keyboardUsable,
+                    shape = ThorShapes.vertical(1, 5),
+                )
+                SwitchRow(
+                    title = stringResource(R.string.keyboard_wakes_title),
+                    summary = stringResource(R.string.keyboard_wakes_summary),
+                    checked = keyboardWakes != 0,
+                    onCheckedChange = {
+                        ThorSettings.putInt(
+                            cr,
+                            ThorSettings.KEYBOARD_WAKES_BOTTOM,
+                            if (it) 1 else 0,
+                        )
+                    },
+                    enabled = keyboardOnBottom,
+                    shape = ThorShapes.vertical(2, 5),
                 )
                 SwitchRow(
                     title = stringResource(R.string.smart_focus_title),
@@ -247,7 +267,7 @@ fun ScreensTab(sections: SectionState) {
                     onCheckedChange = {
                         ThorSettings.putInt(cr, ThorSettings.SMART_FOCUS, if (it) 1 else 0)
                     },
-                    shape = ThorShapes.vertical(2, 4),
+                    shape = ThorShapes.vertical(3, 5),
                 )
                 LinkRow(
                     title = stringResource(R.string.app_screens_title),
@@ -261,7 +281,7 @@ fun ScreensTab(sections: SectionState) {
                                 appScreens.size,
                             )
                         },
-                    shape = ThorShapes.vertical(3, 4),
+                    shape = ThorShapes.vertical(4, 5),
                     onClick = {
                         opener.opened(OPENER_APP_SCREENS)
                         showAppScreens = true

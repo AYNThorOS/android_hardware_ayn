@@ -64,6 +64,10 @@ final class GameProfileSwitcher {
     private String mActive;
     private boolean mStarted;
     private int mRotation = -1;
+    private Runnable mListener;
+
+    /** The top screen's app is a game (in Games). Read on the input thread by HomeGuard. */
+    private volatile boolean mGameOnTopScreen;
 
     /** The touch mapping is in the top screen's rotation-0 pixels: it turns with the game. */
     private final DisplayManager.DisplayListener mDisplayListener =
@@ -102,6 +106,21 @@ final class GameProfileSwitcher {
         mContext = context;
         mHandler = handler;
         mWhat = what;
+    }
+
+    /** Runs on the handler's thread when the game in front changes. */
+    void setListener(Runnable listener) {
+        mListener = listener;
+    }
+
+    /** The game whose profile applies, or null. Call on the handler's thread. */
+    String activeGame() {
+        return mActive;
+    }
+
+    /** Whether the top screen's app is a game. Any thread. */
+    boolean isGameOnTopScreen() {
+        return mGameOnTopScreen;
     }
 
     /** Starts watching, once the system is up. Call on the handler's thread. */
@@ -149,14 +168,41 @@ final class GameProfileSwitcher {
     /** Handles the message scheduled by {@link #scheduleCheck}. */
     void handleMessage(Message msg) {
         if (mProfiled.isEmpty() && mActive == null) {
+            mGameOnTopScreen = false;
             return;
         }
+        mGameOnTopScreen = topScreenShowsGame();
         final String game = findGame();
         if (Objects.equals(game, mActive) && msg.arg1 == 0) {
             return;
         }
+        final boolean changed = !Objects.equals(game, mActive);
         mActive = game;
         send(game, false);
+        if (changed && mListener != null) {
+            mListener.run();
+        }
+    }
+
+    /** Whether the top task of the top screen (pinned ones aside) is a game. */
+    private boolean topScreenShowsGame() {
+        if (mProfiled.isEmpty()) {
+            return false;
+        }
+        try {
+            final List<ActivityTaskManager.RootTaskInfo> tasks = ActivityTaskManager.getService()
+                    .getAllRootTaskInfosOnDisplay(Display.DEFAULT_DISPLAY);
+            for (ActivityTaskManager.RootTaskInfo task : tasks) {
+                if (!task.visible || task.getWindowingMode()
+                        == WindowConfiguration.WINDOWING_MODE_PINNED) {
+                    continue;
+                }
+                return profiledPackage(task) != null;
+            }
+        } catch (RemoteException | RuntimeException e) {
+            Log.w(TAG, "Can't list the top screen's tasks", e);
+        }
+        return false;
     }
 
     private void send(String game, boolean rotated) {

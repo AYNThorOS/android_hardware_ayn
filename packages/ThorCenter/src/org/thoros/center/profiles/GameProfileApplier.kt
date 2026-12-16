@@ -39,6 +39,9 @@ object GameProfileApplier {
     private const val BLANK_BOTTOM = "blankBottom"
     private const val FORCE_LANDSCAPE = "forceLandscape"
     private const val STICK_LIGHTS = "stickLights"
+    private const val STATS_OVERLAY = "statsOverlay"
+    private const val BYPASS = "bypass"
+    private const val GYRO = "gyro"
 
     /** The game whose profile is applied, if any. */
     fun activeGame(context: Context): String? = prefs(context).getString(KEY_ACTIVE, null)
@@ -72,6 +75,10 @@ object GameProfileApplier {
         }
         profile.stickLights?.let { on -> Handheld.lighting.call { it.setEnabled(on) } }
         if (profile.blankBottom == true) ThorSettings.putInt(cr, ThorSettings.BOTTOM_BLANK, 1)
+        // Applied by KeyHandler in system_server (overlay, run from cable) and the gyro aiming.
+        profile.statsOverlay?.let { ThorSettings.putInt(cr, ThorSettings.STATS_OVERLAY, it) }
+        profile.bypass?.let { ThorSettings.putInt(cr, ThorSettings.BYPASS_GAMING, if (it) 1 else 0) }
+        profile.gyro?.let { ThorSettings.putInt(cr, ThorSettings.GYRO_MODE, it) }
 
         if (profile.mapping.isNotEmpty()) applyMapping(context, profile.mapping)
         if (profile.mirror != null && profile.blankBottom != true) {
@@ -103,6 +110,18 @@ object GameProfileApplier {
             Handheld.lighting.call { it.isEnabled() }.onSuccess { saved.put(STICK_LIGHTS, it) }
         }
         if (profile.blankBottom == true) saved.put(BLANK_BOTTOM, 0)
+        if (profile.statsOverlay != null) {
+            saved.put(
+                STATS_OVERLAY,
+                ThorSettings.getInt(cr, ThorSettings.STATS_OVERLAY, ThorSettings.STATS_OFF),
+            )
+        }
+        if (profile.bypass != null) {
+            saved.put(BYPASS, ThorSettings.getInt(cr, ThorSettings.BYPASS_GAMING, 0))
+        }
+        if (profile.gyro != null) {
+            saved.put(GYRO, ThorSettings.getInt(cr, ThorSettings.GYRO_MODE, ThorSettings.GYRO_OFF))
+        }
         return saved
     }
 
@@ -141,6 +160,11 @@ object GameProfileApplier {
             Handheld.lighting.call { it.setEnabled(on) }
         }
         if (saved.has(BLANK_BOTTOM)) ThorSettings.putInt(cr, ThorSettings.BOTTOM_BLANK, 0)
+        if (saved.has(STATS_OVERLAY)) {
+            ThorSettings.putInt(cr, ThorSettings.STATS_OVERLAY, saved.getInt(STATS_OVERLAY))
+        }
+        if (saved.has(BYPASS)) ThorSettings.putInt(cr, ThorSettings.BYPASS_GAMING, saved.getInt(BYPASS))
+        if (saved.has(GYRO)) ThorSettings.putInt(cr, ThorSettings.GYRO_MODE, saved.getInt(GYRO))
         prefs.edit().remove(KEY_SAVED).commit()
     }
 

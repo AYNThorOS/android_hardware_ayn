@@ -96,6 +96,8 @@ object Labels {
             ThorSettings.AYN_ACTION_NEXT_PROFILE -> R.string.ayn_action_next_profile
             ThorSettings.AYN_ACTION_PREVIOUS_PROFILE -> R.string.ayn_action_previous_profile
             ThorSettings.AYN_ACTION_QUICK_PANEL -> R.string.ayn_action_quick_panel
+            ThorSettings.AYN_ACTION_MOUSE_MODE -> R.string.ayn_action_mouse_mode
+            ThorSettings.AYN_ACTION_GYRO -> R.string.ayn_action_gyro
             else -> R.string.ayn_action_none
         }
 

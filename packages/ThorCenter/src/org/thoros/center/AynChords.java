@@ -51,6 +51,8 @@ public final class AynChords {
     static final int NEXT_PROFILE = 10;
     static final int PREVIOUS_PROFILE = 11;
     static final int QUICK_PANEL = 12;
+    static final int MOUSE_MODE = 13;
+    static final int GYRO = 14;
 
     /** The default action of each of {@link #BUTTONS}. */
     public static final int[] DEFAULTS = {

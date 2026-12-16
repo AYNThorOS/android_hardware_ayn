@@ -92,6 +92,9 @@ private fun changedCount(p: GameProfile): Int =
             p.blankBottom?.takeIf { it },
             p.forceLandscape,
             p.stickLights,
+            p.statsOverlay,
+            p.bypass,
+            p.gyro,
             p.mirror,
         )
         .size + (if (p.mapping.isNotEmpty()) 1 else 0)
@@ -252,6 +255,33 @@ private fun GamePage(pkg: String, profile: GameProfile, games: List<String>) {
                     false to res.getString(R.string.games_off),
                 ),
             ) { p, v -> p.copy(stickLights = v) },
+            GameSetting(
+                R.string.games_stats_overlay,
+                profile.statsOverlay,
+                choices(
+                    ThorSettings.STATS_OFF to res.getString(R.string.stats_overlay_off),
+                    ThorSettings.STATS_COMPACT to res.getString(R.string.stats_overlay_compact),
+                    ThorSettings.STATS_STANDARD to res.getString(R.string.stats_overlay_standard),
+                    ThorSettings.STATS_BOTTOM to res.getString(R.string.stats_overlay_bottom),
+                ),
+            ) { p, v -> p.copy(statsOverlay = v) },
+            GameSetting(
+                R.string.games_bypass,
+                profile.bypass,
+                choices(
+                    true to res.getString(R.string.games_on),
+                    false to res.getString(R.string.games_off),
+                ),
+            ) { p, v -> p.copy(bypass = v) },
+            GameSetting(
+                R.string.games_gyro,
+                profile.gyro,
+                choices(
+                    ThorSettings.GYRO_OFF to res.getString(R.string.games_off),
+                    ThorSettings.GYRO_HOLD to res.getString(R.string.games_gyro_hold),
+                    ThorSettings.GYRO_ALWAYS to res.getString(R.string.games_gyro_always),
+                ),
+            ) { p, v -> p.copy(gyro = v) },
         )
 
     val changed = changedCount(profile)

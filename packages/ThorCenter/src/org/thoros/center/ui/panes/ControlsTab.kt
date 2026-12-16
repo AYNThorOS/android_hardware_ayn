@@ -63,7 +63,10 @@ private class LinkSpec(
 private enum class ControlsPage {
     AYN_BUTTON,
     SHORTCUTS,
+    HOME_IN_GAMES,
     IGNORE,
+    GYRO,
+    MOUSE,
 }
 
 private val IGNORE_LABELS =
@@ -127,6 +130,18 @@ fun ControlsTab(sections: SectionState) {
         }
         ControlsPage.SHORTCUTS -> {
             AynShortcutsPage(layout = state.layout, onBack = { page = null })
+            return
+        }
+        ControlsPage.HOME_IN_GAMES -> {
+            HomeInGamesPage(onBack = { page = null })
+            return
+        }
+        ControlsPage.GYRO -> {
+            GyroAimPage(onBack = { page = null })
+            return
+        }
+        ControlsPage.MOUSE -> {
+            MouseModePage(onBack = { page = null })
             return
         }
         ControlsPage.IGNORE -> {
@@ -333,6 +348,14 @@ fun ControlsTab(sections: SectionState) {
             ) {
                 openPage(ControlsPage.SHORTCUTS)
             }
+        buttonRows +=
+            LinkSpec(
+                ControlsPage.HOME_IN_GAMES,
+                res.getString(R.string.home_in_games_title),
+                homeInGamesSummary(),
+            ) {
+                openPage(ControlsPage.HOME_IN_GAMES)
+            }
         if (gamepad) {
             buttonRows +=
                 LinkSpec(
@@ -366,7 +389,10 @@ fun ControlsTab(sections: SectionState) {
         if (gamepad) {
             val ignoreIndex = ControlsViewModel.IGNORE_MASKS.indexOf(state.ignoreMask)
             val hasIgnore = state.ignoreMask != null
-            val count = (if (hasIgnore) 2 else 1) + (if (state.firmware != null) 1 else 0) + 1
+            // Calibrate, ignore, gyro aiming, mouse mode, firmware, diagnostics.
+            val count = (if (hasIgnore) 4 else 3) + (if (state.firmware != null) 1 else 0) + 1
+            val gyroSummary = gyroSummary()
+            val mouseSummary = mouseSummary()
             LabeledGroup(
                 label = stringResource(R.string.sticks_title),
                 modifier = Modifier.paneSection(sections, Section.STICKS),
@@ -400,6 +426,21 @@ fun ControlsTab(sections: SectionState) {
                         modifier = Modifier.opener(opener, ControlsPage.IGNORE),
                     )
                 }
+                val modeRow = if (hasIgnore) 2 else 1
+                LinkRow(
+                    title = stringResource(R.string.gyro_title),
+                    summary = gyroSummary,
+                    shape = ThorShapes.vertical(modeRow, count),
+                    onClick = { openPage(ControlsPage.GYRO) },
+                    modifier = Modifier.opener(opener, ControlsPage.GYRO),
+                )
+                LinkRow(
+                    title = stringResource(R.string.mouse_title),
+                    summary = mouseSummary,
+                    shape = ThorShapes.vertical(modeRow + 1, count),
+                    onClick = { openPage(ControlsPage.MOUSE) },
+                    modifier = Modifier.opener(opener, ControlsPage.MOUSE),
+                )
                 state.firmware?.let {
                     InfoRow(
                         title = stringResource(R.string.firmware_title),

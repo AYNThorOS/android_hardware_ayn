@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import lineageos.health.HealthInterface
 import org.thoros.center.R
+import org.thoros.center.ThorSettings
 import org.thoros.center.battery.BatteryInfo
 import org.thoros.center.battery.BatteryStats
 import org.thoros.center.ui.UiMessages
@@ -34,7 +35,28 @@ class BatteryViewModel(application: Application) : AndroidViewModel(application)
         val limit: Int? = null,
         /** Charge control is on, but with a schedule rather than a limit. */
         val scheduleActive: Boolean = false,
+        /** Run from cable while gaming can be used (charging control of any kind). */
+        val bypassSupported: Boolean = false,
+        val bypass: Boolean = false,
+        /**
+         * Running from the cable now: the values above are the user's, saved by BypassCharging,
+         * and come back when it ends.
+         */
+        val bypassActive: Boolean = false,
     )
+
+    /** The user's charging control settings: `enabled,mode,limit` (ThorSettings.BYPASS_SAVED). */
+    private data class Saved(val enabled: Boolean, val mode: Int, val limit: Int) {
+        fun format(): String = "${if (enabled) 1 else 0},$mode,$limit"
+
+        companion object {
+            fun parse(text: String?): Saved? {
+                val parts = text?.split(",")?.map { it.trim().toIntOrNull() } ?: return null
+                if (parts.size != 3 || parts.any { it == null }) return null
+                return Saved(parts[0] != 0, parts[1]!!, parts[2]!!)
+            }
+        }
+    }
 
     private val app = application
     private val batteryStats = BatteryStats(application)
@@ -69,21 +91,33 @@ class BatteryViewModel(application: Application) : AndroidViewModel(application)
             _charge.value =
                 withContext(Dispatchers.IO) {
                     val health = health()
+                    val cr = app.contentResolver
+                    val bypass = ThorSettings.getInt(cr, ThorSettings.BYPASS_GAMING, 0) != 0
+                    // While running from the cable, the user's settings are the saved ones.
+                    val saved = Saved.parse(ThorSettings.getString(cr, ThorSettings.BYPASS_SAVED))
                     // Only a limit is offered here; schedules stay in LineageOS settings.
                     if (health == null || !health.allowFineGrainedSettings()) {
-                        ChargeControl(supported = false)
+                        ChargeControl(
+                            supported = false,
+                            bypassSupported = health != null,
+                            bypass = bypass,
+                            bypassActive = saved != null,
+                        )
                     } else {
-                        val enabled = health.getEnabled()
-                        val mode = health.getMode()
+                        val enabled = saved?.enabled ?: health.getEnabled()
+                        val mode = saved?.mode ?: health.getMode()
                         ChargeControl(
                             supported = true,
                             limit =
                                 if (enabled && mode == HealthInterface.MODE_LIMIT) {
-                                    health.getLimit()
+                                    saved?.limit ?: health.getLimit()
                                 } else {
                                     null
                                 },
                             scheduleActive = enabled && mode != HealthInterface.MODE_LIMIT,
+                            bypassSupported = true,
+                            bypass = bypass,
+                            bypassActive = saved != null,
                         )
                     }
                 }
@@ -98,6 +132,22 @@ class BatteryViewModel(application: Application) : AndroidViewModel(application)
             val ok =
                 withContext(Dispatchers.IO) {
                     val health = health() ?: return@withContext false
+                    // Running from the cable: change the saved settings, which come back later.
+                    val cr = app.contentResolver
+                    val saved = Saved.parse(ThorSettings.getString(cr, ThorSettings.BYPASS_SAVED))
+                    if (saved != null) {
+                        val changed =
+                            if (limit == null) {
+                                saved.copy(enabled = false)
+                            } else {
+                                Saved(true, HealthInterface.MODE_LIMIT, limit)
+                            }
+                        return@withContext ThorSettings.putString(
+                            cr,
+                            ThorSettings.BYPASS_SAVED,
+                            changed.format(),
+                        )
+                    }
                     if (limit == null) {
                         health.setEnabled(false)
                     } else {
@@ -110,6 +160,14 @@ class BatteryViewModel(application: Application) : AndroidViewModel(application)
                 _charge.value = old
                 UiMessages.post(R.string.error_apply)
             }
+        }
+    }
+
+    /** Run from cable while gaming. Applied by BypassCharging in system_server. */
+    fun setBypass(enabled: Boolean) {
+        _charge.update { it.copy(bypass = enabled) }
+        viewModelScope.launch(Dispatchers.IO) {
+            ThorSettings.putInt(app.contentResolver, ThorSettings.BYPASS_GAMING, if (enabled) 1 else 0)
         }
     }
 

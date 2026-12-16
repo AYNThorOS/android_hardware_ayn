@@ -68,6 +68,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.util.Date
 import kotlinx.coroutines.Dispatchers
+import lineageos.health.HealthInterface
 import kotlinx.coroutines.withContext
 import org.thoros.center.R
 import org.thoros.center.ThorSettings
@@ -77,6 +78,9 @@ import org.thoros.center.displays.ControllerFocus
 import org.thoros.center.displays.Screen
 import org.thoros.center.mirror.MirrorActivity
 import org.thoros.center.profiles.GameProfiles
+import org.thoros.center.stats.NowStrip
+import org.thoros.center.stats.StatsOverlayService
+import org.thoros.center.stats.StatsSampler
 import org.thoros.center.ui.Labels
 import org.thoros.center.ui.ThorColors
 import org.thoros.center.ui.ThorType
@@ -142,6 +146,15 @@ private class TileSpec(
     val needsBottom: Boolean = false,
     val onClick: () -> Unit,
 )
+
+/** The Stats tile's value: the overlay's style. */
+private fun statsStyleLabel(style: Int): Int =
+    when (style) {
+        ThorSettings.STATS_COMPACT -> R.string.stats_overlay_compact
+        ThorSettings.STATS_STANDARD -> R.string.stats_overlay_standard
+        ThorSettings.STATS_BOTTOM -> R.string.stats_overlay_bottom
+        else -> R.string.qp_off
+    }
 
 private val FAN_CYCLE = listOf(FanMode.AUTO, FanMode.QUIET, FanMode.BALANCED, FanMode.PERFORMANCE)
 
@@ -251,6 +264,31 @@ private fun PanelContent(
         remember { AppScreens.flow(cr) }.collectAsStateWithLifecycle(emptyMap())
     val profiles by
         remember { GameProfiles.flow(cr) }.collectAsStateWithLifecycle(emptyMap())
+    val statsOverlay by
+        remember { ThorSettings.intFlow(cr, ThorSettings.STATS_OVERLAY, ThorSettings.STATS_OFF) }
+            .collectAsStateWithLifecycle(ThorSettings.STATS_OFF)
+    val bypass by
+        remember { ThorSettings.intFlow(cr, ThorSettings.BYPASS_GAMING, 0) }
+            .collectAsStateWithLifecycle(0)
+    val bypassActive by
+        remember { ThorSettings.intFlow(cr, ThorSettings.BYPASS_ACTIVE, 0) }
+            .collectAsStateWithLifecycle(0)
+    val bypassSupported by
+        produceState(false) {
+            value = withContext(Dispatchers.IO) { HealthInterface.isChargingControlSupported(context) }
+        }
+    val mouseMode by
+        remember { ThorSettings.intFlow(cr, ThorSettings.MOUSE_MODE, 0) }
+            .collectAsStateWithLifecycle(0)
+    val gyroMode by
+        remember { ThorSettings.intFlow(cr, ThorSettings.GYRO_MODE, ThorSettings.GYRO_OFF) }
+            .collectAsStateWithLifecycle(ThorSettings.GYRO_OFF)
+    val keyboardWakes by
+        remember { ThorSettings.intFlow(cr, ThorSettings.KEYBOARD_WAKES_BOTTOM, 1) }
+            .collectAsStateWithLifecycle(1)
+    // Updates each second while the panel is in front.
+    val statsHistory by
+        remember { StatsSampler.history(context) }.collectAsStateWithLifecycle(null)
 
     var app by remember { mutableStateOf<PanelApp?>(null) }
     LaunchedEffect(generation) {
@@ -318,6 +356,49 @@ private fun PanelContent(
                     cooling.setMode(
                         if (index < 0) FanMode.AUTO else FAN_CYCLE[(index + 1) % FAN_CYCLE.size]
                     )
+                }
+            )
+        }
+        add(
+            TileSpec(
+                label = stringResource(R.string.qp_stats),
+                value = stringResource(statsStyleLabel(statsOverlay)),
+                on = statsOverlay != ThorSettings.STATS_OFF,
+                icon = R.drawable.ic_cpu,
+            ) {
+                // Off, or back on in the style picked last.
+                ThorSettings.putInt(
+                    cr,
+                    ThorSettings.STATS_OVERLAY,
+                    if (statsOverlay != ThorSettings.STATS_OFF) {
+                        ThorSettings.STATS_OFF
+                    } else {
+                        ThorSettings.getInt(
+                            cr,
+                            ThorSettings.STATS_OVERLAY_STYLE,
+                            ThorSettings.STATS_STANDARD,
+                        )
+                    },
+                )
+                StatsOverlayService.startIfEnabled(context)
+            }
+        )
+        if (bypassSupported) {
+            add(
+                TileSpec(
+                    label = stringResource(R.string.qp_bypass),
+                    value =
+                        stringResource(
+                            when {
+                                bypassActive != 0 -> R.string.qp_bypass_active
+                                bypass != 0 -> R.string.qp_bypass_armed
+                                else -> R.string.qp_off
+                            }
+                        ),
+                    on = bypass != 0,
+                    icon = R.drawable.ic_nav_battery,
+                ) {
+                    ThorSettings.putInt(cr, ThorSettings.BYPASS_GAMING, if (bypass != 0) 0 else 1)
                 }
             )
         }
@@ -406,21 +487,68 @@ private fun PanelContent(
                     )
                 }
             )
+        }
+        add(
+            TileSpec(
+                label = stringResource(R.string.qp_mouse),
+                value = stringResource(if (mouseMode != 0) R.string.qp_on else R.string.qp_off),
+                on = mouseMode != 0,
+                icon = R.drawable.ic_qp_touch,
+            ) {
+                ThorSettings.putInt(cr, ThorSettings.MOUSE_MODE, if (mouseMode != 0) 0 else 1)
+            }
+        )
+        add(
+            TileSpec(
+                label = stringResource(R.string.qp_gyro),
+                value =
+                    stringResource(
+                        when (gyroMode) {
+                            ThorSettings.GYRO_HOLD -> R.string.qp_gyro_hold
+                            ThorSettings.GYRO_ALWAYS -> R.string.qp_gyro_always
+                            else -> R.string.qp_off
+                        }
+                    ),
+                on = gyroMode != ThorSettings.GYRO_OFF,
+                icon = R.drawable.ic_nav_controls,
+            ) {
+                // Off, or back on in the mode used last (while holding by default).
+                if (gyroMode != ThorSettings.GYRO_OFF) {
+                    ThorSettings.putInt(cr, ThorSettings.GYRO_LAST_MODE, gyroMode)
+                    ThorSettings.putInt(cr, ThorSettings.GYRO_MODE, ThorSettings.GYRO_OFF)
+                } else {
+                    val last =
+                        ThorSettings.getInt(cr, ThorSettings.GYRO_LAST_MODE, ThorSettings.GYRO_HOLD)
+                    ThorSettings.putInt(
+                        cr,
+                        ThorSettings.GYRO_MODE,
+                        if (last == ThorSettings.GYRO_ALWAYS) last else ThorSettings.GYRO_HOLD,
+                    )
+                }
+            }
+        )
+        if (state.dual) {
+            // With "Turn the bottom screen on for typing", the keyboard still goes there when the
+            // bottom screen is off or blanked: it comes on for it.
+            val wakes = keyboardWakes != 0
+            val keyboardUsable = bottomOn || wakes
             add(
                 TileSpec(
                     label = stringResource(R.string.qp_keyboard),
                     value =
                         stringResource(
                             when {
-                                !bottomOn -> R.string.qp_keyboard_off
+                                !keyboardUsable -> R.string.qp_keyboard_off
+                                keyboardOnBottom && wakes && (!bottomOn || blanked) ->
+                                    R.string.qp_keyboard_wakes
                                 keyboardOnBottom -> R.string.qp_keyboard_bottom
                                 else -> R.string.qp_keyboard_app
                             }
                         ),
-                    on = keyboardOnBottom && bottomOn,
+                    on = keyboardOnBottom && keyboardUsable,
                     icon = R.drawable.ic_qp_keyboard,
-                    enabled = bottomOn,
-                    needsBottom = true,
+                    enabled = keyboardUsable,
+                    needsBottom = !wakes,
                 ) {
                     displays.setKeyboardOnBottom(!keyboardOnBottom)
                 }
@@ -582,6 +710,8 @@ private fun PanelContent(
             temperature = if (sheet) null else fanLive?.let { it.temperatureMilliC / 1000 },
             fanDuty = if (sheet) null else fanLive?.duty,
         )
+
+        NowStrip(statsHistory?.latest)
 
         // What can be done with that app, in one row (scrolls sideways if a translation is long).
         val canMove = current != null && current.canMove

@@ -63,6 +63,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlin.math.roundToInt
 import org.thoros.center.R
+import org.thoros.center.ThorSettings
+import org.thoros.center.displays.Screens
+import org.thoros.center.stats.StatsOverlayService
 import org.thoros.center.ui.Labels
 import org.thoros.center.ui.Section
 import org.thoros.center.ui.TabHints
@@ -116,6 +119,25 @@ private val LIMITS = listOf(70, 80, 90, LIMIT_OFF)
 /** The sub-pages of the Power tab. */
 private const val PAGE_FAN_MODE = "fan_mode"
 private const val PAGE_FAN_CURVE = "fan_curve"
+private const val PAGE_STATS_STYLE = "stats_style"
+private const val PAGE_STATS_CORNER = "stats_corner"
+
+/** The performance overlay's styles, with their names. */
+private val STATS_STYLES =
+    listOf(
+        ThorSettings.STATS_OFF to R.string.stats_overlay_off,
+        ThorSettings.STATS_COMPACT to R.string.stats_overlay_compact,
+        ThorSettings.STATS_STANDARD to R.string.stats_overlay_standard,
+        ThorSettings.STATS_BOTTOM to R.string.stats_overlay_bottom,
+    )
+
+private val STATS_CORNERS =
+    listOf(
+        ThorSettings.CORNER_TOP_LEFT to R.string.stats_corner_top_left,
+        ThorSettings.CORNER_TOP_RIGHT to R.string.stats_corner_top_right,
+        ThorSettings.CORNER_BOTTOM_LEFT to R.string.stats_corner_bottom_left,
+        ThorSettings.CORNER_BOTTOM_RIGHT to R.string.stats_corner_bottom_right,
+    )
 
 /**
  * Power: the performance profile with the live readings, then Fan, Battery and Advanced as
@@ -133,9 +155,18 @@ fun PowerTab(sections: SectionState) {
     val quick by overview.quick.collectAsStateWithLifecycle()
     val fan by cooling.state.collectAsStateWithLifecycle()
     val fanLive by cooling.live.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.RESUMED)
-    val res = LocalContext.current.resources
+    val context = LocalContext.current
+    val res = context.resources
+    val cr = context.contentResolver
     var page by rememberSaveable { mutableStateOf<String?>(null) }
     val opener = rememberOpener()
+    val statsOverlay by
+        remember { ThorSettings.intFlow(cr, ThorSettings.STATS_OVERLAY, ThorSettings.STATS_OFF) }
+            .collectAsStateWithLifecycle(ThorSettings.STATS_OFF)
+    val statsCorner by
+        remember { ThorSettings.intFlow(cr, ThorSettings.STATS_CORNER, ThorSettings.CORNER_TOP_LEFT) }
+            .collectAsStateWithLifecycle(ThorSettings.CORNER_TOP_LEFT)
+    val dual = remember { Screens.isDualScreenDevice(context) }
 
     LifecycleResumeEffect(Unit) {
         performance.refresh()
@@ -156,6 +187,30 @@ fun PowerTab(sections: SectionState) {
                 onBack = { page = null },
             )
         PAGE_FAN_CURVE -> FanCurvePage(cooling, fan, fanLive, onBack = { page = null })
+        PAGE_STATS_STYLE ->
+            ChoicePage(
+                title = stringResource(R.string.stats_overlay_title),
+                options =
+                    STATS_STYLES.filter { dual || it.first != ThorSettings.STATS_BOTTOM }
+                        .map { (style, label) -> Choice(style, stringResource(label)) },
+                selected = statsOverlay,
+                onSelect = { style ->
+                    if (style != ThorSettings.STATS_OFF) {
+                        ThorSettings.putInt(cr, ThorSettings.STATS_OVERLAY_STYLE, style)
+                    }
+                    ThorSettings.putInt(cr, ThorSettings.STATS_OVERLAY, style)
+                    StatsOverlayService.startIfEnabled(context)
+                },
+                onBack = { page = null },
+            )
+        PAGE_STATS_CORNER ->
+            ChoicePage(
+                title = stringResource(R.string.stats_corner_title),
+                options = STATS_CORNERS.map { (corner, label) -> Choice(corner, stringResource(label)) },
+                selected = statsCorner,
+                onSelect = { ThorSettings.putInt(cr, ThorSettings.STATS_CORNER, it) },
+                onBack = { page = null },
+            )
         else -> {
             TabHints(sections)
             RestoreFocus(opener)
@@ -189,8 +244,19 @@ fun PowerTab(sections: SectionState) {
                         page = key
                     },
                     onStopBelow = cooling::setStopBelow,
+                    onCoolWhileCharging = cooling::setCoolWhileCharging,
                     rowModifier = { key -> Modifier.opener(opener, key) },
                     modifier = Modifier.paneSection(sections, Section.FAN),
+                )
+
+                StatsOverlaySection(
+                    style = statsOverlay,
+                    corner = statsCorner,
+                    onOpen = { key ->
+                        opener.opened(key)
+                        page = key
+                    },
+                    rowModifier = { key -> Modifier.opener(opener, key) },
                 )
 
                 BatterySection(battery, Modifier.paneSection(sections, Section.BATTERY))
@@ -207,10 +273,13 @@ private fun FanSection(
     state: CoolingViewModel.State,
     onOpen: (String) -> Unit,
     onStopBelow: (Boolean) -> Unit,
+    onCoolWhileCharging: (Boolean) -> Unit,
     rowModifier: (String) -> Modifier,
     modifier: Modifier,
 ) {
     val available = state.available ?: return
+    val coolWhileCharging = state.coolWhileCharging
+    val count = if (coolWhileCharging != null) 4 else 3
     Column(modifier = modifier.fillMaxWidth()) {
         LabeledGroup(label = stringResource(R.string.section_fan)) {
             if (!available) {
@@ -221,7 +290,7 @@ private fun FanSection(
                 title = stringResource(R.string.fan_mode),
                 summary = null,
                 value = stringResource(Labels.fanMode(state.mode)),
-                shape = ThorShapes.vertical(0, 3),
+                shape = ThorShapes.vertical(0, count),
                 onClick = { onOpen(PAGE_FAN_MODE) },
                 modifier = rowModifier(PAGE_FAN_MODE),
             )
@@ -230,16 +299,48 @@ private fun FanSection(
                 summary = stringResource(R.string.fan_stop_below_summary),
                 checked = state.stopBelow,
                 onCheckedChange = onStopBelow,
-                shape = ThorShapes.vertical(1, 3),
+                shape = ThorShapes.vertical(1, count),
             )
             LinkRow(
                 title = stringResource(R.string.fan_curve_title),
                 summary = null,
                 value = Labels.curveTitle(res, state.mode, state.fixedDuty),
-                shape = ThorShapes.vertical(2, 3),
+                shape = ThorShapes.vertical(2, count),
                 onClick = { onOpen(PAGE_FAN_CURVE) },
                 modifier = rowModifier(PAGE_FAN_CURVE),
             )
+            if (coolWhileCharging != null) {
+                // Only matters for modes quieter than Auto (Quiet, a low custom curve or speed).
+                val covered = state.coversAuto()
+                ControlRow(
+                    title = stringResource(R.string.fan_charging_title),
+                    summary =
+                        when {
+                            covered ->
+                                stringResource(
+                                    R.string.fan_charging_covered,
+                                    stringResource(Labels.fanMode(state.mode)),
+                                )
+                            coolWhileCharging && state.coolingForCharger ->
+                                stringResource(R.string.fan_charging_now)
+                            coolWhileCharging -> stringResource(R.string.fan_charging_summary_cool)
+                            else -> stringResource(R.string.fan_charging_summary_follow)
+                        },
+                    shape = ThorShapes.vertical(3, count),
+                    enabled = !covered,
+                ) {
+                    SegmentedChoice(
+                        options =
+                            listOf(
+                                Choice(false, stringResource(R.string.fan_charging_follow)),
+                                Choice(true, stringResource(R.string.fan_charging_cool)),
+                            ),
+                        selected = coolWhileCharging,
+                        onSelect = onCoolWhileCharging,
+                        enabled = !covered,
+                    )
+                }
+            }
         }
         if (available) {
             FooterText(stringResource(R.string.cooling_footer), Modifier.padding(top = 10.dp))
@@ -561,7 +662,11 @@ private fun BatterySection(vm: BatteryViewModel, modifier: Modifier) {
     info.cycleCount?.let { healthParts += res.getQuantityString(R.plurals.battery_cycles, it, it) }
     val schedule = remember { Intent(ACTION_CHARGING_CONTROL) }
     val hasSchedule = remember { isResolvable(context, schedule) }
-    val count = 3 + (if (charge.supported) 1 else 0) + (if (hasSchedule) 1 else 0)
+    val count =
+        3 +
+            (if (charge.supported) 1 else 0) +
+            (if (hasSchedule) 1 else 0) +
+            (if (charge.bypassSupported) 1 else 0)
 
     Column(modifier = modifier.fillMaxWidth()) {
         LabeledGroup(label = stringResource(R.string.section_battery)) {
@@ -606,10 +711,10 @@ private fun BatterySection(vm: BatteryViewModel, modifier: Modifier) {
                     title = stringResource(R.string.charge_limit_title),
                     summary =
                         stringResource(
-                            if (charge.scheduleActive) {
-                                R.string.charge_limit_summary_schedule
-                            } else {
-                                R.string.charge_limit_summary
+                            when {
+                                charge.bypassActive -> R.string.charge_limit_summary_bypass
+                                charge.scheduleActive -> R.string.charge_limit_summary_schedule
+                                else -> R.string.charge_limit_summary
                             }
                         ),
                     shape = ThorShapes.vertical(3, count),
@@ -640,15 +745,77 @@ private fun BatterySection(vm: BatteryViewModel, modifier: Modifier) {
                 LinkRow(
                     title = stringResource(R.string.charge_schedule_title),
                     summary = stringResource(R.string.charge_schedule_summary),
-                    shape = ThorShapes.vertical(count - 1, count),
+                    shape =
+                        ThorShapes.vertical(
+                            if (charge.bypassSupported) count - 2 else count - 1,
+                            count,
+                        ),
                     onClick = { startIfAvailable(context, schedule) },
                     external = true,
                 )
             }
+            if (charge.bypassSupported) {
+                SwitchRow(
+                    title = stringResource(R.string.bypass_title),
+                    summary =
+                        stringResource(
+                            if (charge.bypassActive) R.string.bypass_active
+                            else R.string.bypass_summary
+                        ),
+                    checked = charge.bypass,
+                    onCheckedChange = vm::setBypass,
+                    shape = ThorShapes.vertical(count - 1, count),
+                )
+            }
         }
-        if (charge.supported || hasSchedule) {
+        if (charge.supported || hasSchedule || charge.bypassSupported) {
             FooterText(stringResource(R.string.battery_footer), Modifier.padding(top = 10.dp))
         }
+    }
+}
+
+@androidx.annotation.StringRes
+private fun statsStyleSummary(style: Int): Int? =
+    when (style) {
+        ThorSettings.STATS_COMPACT -> R.string.stats_overlay_compact_summary
+        ThorSettings.STATS_STANDARD -> R.string.stats_overlay_standard_summary
+        ThorSettings.STATS_BOTTOM -> R.string.stats_overlay_bottom_summary
+        else -> null
+    }
+
+/** The performance overlay: its style and corner (sub-pages). */
+@Composable
+private fun StatsOverlaySection(
+    style: Int,
+    corner: Int,
+    onOpen: (String) -> Unit,
+    rowModifier: (String) -> Modifier,
+) {
+    val styleLabel = STATS_STYLES.firstOrNull { it.first == style }?.second ?: R.string.stats_overlay_off
+    val cornerLabel =
+        STATS_CORNERS.firstOrNull { it.first == corner }?.second ?: R.string.stats_corner_top_left
+    Column(modifier = Modifier.fillMaxWidth()) {
+        LabeledGroup(label = stringResource(R.string.stats_overlay_title)) {
+            LinkRow(
+                title = stringResource(R.string.stats_overlay_title),
+                summary = statsStyleSummary(style)?.let { stringResource(it) },
+                value = stringResource(styleLabel),
+                changed = style != ThorSettings.STATS_OFF,
+                shape = ThorShapes.vertical(0, 2),
+                onClick = { onOpen(PAGE_STATS_STYLE) },
+                modifier = rowModifier(PAGE_STATS_STYLE),
+            )
+            LinkRow(
+                title = stringResource(R.string.stats_corner_title),
+                summary = null,
+                value = stringResource(cornerLabel),
+                shape = ThorShapes.vertical(1, 2),
+                onClick = { onOpen(PAGE_STATS_CORNER) },
+                modifier = rowModifier(PAGE_STATS_CORNER),
+                enabled = style != ThorSettings.STATS_OFF,
+            )
+        }
+        FooterText(stringResource(R.string.stats_overlay_footer), Modifier.padding(top = 10.dp))
     }
 }
 

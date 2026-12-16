@@ -5,6 +5,7 @@
 -->
 <permissions>
     <privapp-permissions package="org.thoros.center">
+        <permission name="android.permission.ACCESS_FPS_COUNTER" />
         <permission name="android.permission.BATTERY_STATS" />
         <permission name="android.permission.WRITE_SECURE_SETTINGS" />
     </privapp-permissions>

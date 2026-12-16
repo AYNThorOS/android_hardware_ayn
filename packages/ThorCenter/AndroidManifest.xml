@@ -7,6 +7,8 @@
           android:sharedUserId="android.uid.system"
           package="org.thoros.center">
 
+    <!-- FPS of the top screen's app for the performance stats -->
+    <uses-permission android:name="android.permission.ACCESS_FPS_COUNTER" />
     <uses-permission android:name="android.permission.ASSOCIATE_INPUT_DEVICE_TO_DISPLAY" />
     <uses-permission android:name="android.permission.BATTERY_STATS" />
     <uses-permission android:name="android.permission.CONTROL_DISPLAY_BRIGHTNESS" />
@@ -134,6 +136,19 @@
         <!-- AYN shortcut actions sent by KeyHandler in system_server (same UID). -->
         <receiver
             android:name=".ActionReceiver"
+            android:exported="false" />
+
+        <!--
+            The performance overlay. Started by KeyHandler in system_server (same UID) when
+            thoros_stats_overlay turns on; stops itself when it turns off.
+        -->
+        <service
+            android:name=".stats.StatsOverlayService"
+            android:exported="false" />
+
+        <!-- Gyro aiming and mouse mode, applied when KeyHandler's InputModeSwitcher asks. -->
+        <receiver
+            android:name=".input.InputModeReceiver"
             android:exported="false" />
 
         <activity

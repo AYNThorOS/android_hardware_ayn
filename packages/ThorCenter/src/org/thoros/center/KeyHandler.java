@@ -55,7 +55,9 @@ import com.android.internal.util.ScreenshotRequest;
  *       that holding AYN to reach a button doesn't trigger it.
  * </ul>
  *
- * <p>It also runs {@link GameProfileSwitcher}, which applies the per-game profiles.
+ * <p>It also runs {@link GameProfileSwitcher}, which applies the per-game profiles, and
+ * {@link InputModeSwitcher}, which applies gyro aiming and mouse mode; holding Select turns mouse
+ * mode on or off.
  *
  * Nothing happens while the device is locked or not interactive. Keep the Settings keys in sync
  * with ThorSettings.kt.
@@ -83,6 +85,8 @@ public class KeyHandler implements DeviceKeyHandler {
     private static final int ACTION_NEXT_PROFILE = 10;
     private static final int ACTION_PREVIOUS_PROFILE = 11;
     private static final int ACTION_QUICK_PANEL = 12;
+    private static final int ACTION_MOUSE_MODE = 13;
+    private static final int ACTION_GYRO = 14;
 
     private static final String CHORDS_ENABLED = "thoros_ayn_chords_enabled";
     private static final String CHORDS = "thoros_ayn_chords";
@@ -115,6 +119,11 @@ public class KeyHandler implements DeviceKeyHandler {
     private static final int MSG_CHORD = 5;
     private static final int MSG_GAME_PROFILE = 6;
     private static final int MSG_START = 7;
+    private static final int MSG_INPUT_MODES = 8;
+    private static final int MSG_SELECT_HELD = 9;
+
+    /** Holding Select this long turns mouse mode on or off. */
+    private static final long SELECT_HOLD_MS = 1000;
 
     private final Context mContext;
     private final Handler mHandler;
@@ -128,6 +137,8 @@ public class KeyHandler implements DeviceKeyHandler {
     private long mDownTime;
     private int[] mChordActions = AynChords.DEFAULTS;
     private final GameProfileSwitcher mGameProfiles;
+    private final GameFeatures mGameFeatures;
+    private final InputModeSwitcher mInputModes;
 
     // The shortcut state, touched on the input threads: handleKeyEvent() is called both before
     // queueing and before dispatching.
@@ -149,6 +160,8 @@ public class KeyHandler implements DeviceKeyHandler {
         mLongPressTimeout = ViewConfiguration.getLongPressTimeout();
         mDoubleTapTimeout = ViewConfiguration.getDoubleTapTimeout();
         mGameProfiles = new GameProfileSwitcher(context, mHandler, MSG_GAME_PROFILE);
+        mGameFeatures = new GameFeatures(context, mHandler, mGameProfiles);
+        mInputModes = new InputModeSwitcher(context, mHandler, MSG_INPUT_MODES);
         // Settings and the task stack need the system to be up: start once it has booted.
         context.registerReceiver(new BroadcastReceiver() {
             @Override
@@ -179,14 +192,23 @@ public class KeyHandler implements DeviceKeyHandler {
                 UserHandle.USER_ALL);
         update.run();
         mGameProfiles.start();
+        mGameFeatures.start();
+        mInputModes.start();
     }
 
     @Override
     public KeyEvent handleKeyEvent(KeyEvent event) {
         final int keyCode = event.getKeyCode();
         final int action = event.getAction();
+        if (keyCode == KeyEvent.KEYCODE_HOME) {
+            return mGameFeatures.handleHomeKey(event);
+        }
         if (keyCode != KEYCODE_AYN) {
-            return handleChordKey(event, action);
+            final KeyEvent result = handleChordKey(event, action);
+            if (keyCode == KeyEvent.KEYCODE_BUTTON_SELECT) {
+                handleSelectHold(result, action);
+            }
+            return result;
         }
         if (action == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
             synchronized (mChordLock) {
@@ -240,6 +262,20 @@ public class KeyHandler implements DeviceKeyHandler {
         return null;
     }
 
+    /**
+     * Select held for {@link #SELECT_HOLD_MS} toggles mouse mode. Select still reaches the app;
+     * a Select that ran a shortcut doesn't count. Called twice per event, hence the remove.
+     */
+    private void handleSelectHold(KeyEvent result, int action) {
+        if (result != null && action == KeyEvent.ACTION_DOWN && result.getRepeatCount() == 0) {
+            mHandler.removeMessages(MSG_SELECT_HELD);
+            mHandler.sendEmptyMessageAtTime(MSG_SELECT_HELD,
+                    result.getDownTime() + SELECT_HOLD_MS);
+        } else if (action == KeyEvent.ACTION_UP || result == null) {
+            mHandler.removeMessages(MSG_SELECT_HELD);
+        }
+    }
+
     private final class EventHandler extends Handler {
         EventHandler(Looper looper) {
             super(looper);
@@ -269,6 +305,14 @@ public class KeyHandler implements DeviceKeyHandler {
                     break;
                 case MSG_START:
                     start();
+                    break;
+                case MSG_INPUT_MODES:
+                    mInputModes.handleMessage(msg);
+                    break;
+                case MSG_SELECT_HELD:
+                    if (mInputModes.holdSelectEnabled() && canAct()) {
+                        mInputModes.toggleMouseMode();
+                    }
                     break;
             }
         }
@@ -396,6 +440,12 @@ public class KeyHandler implements DeviceKeyHandler {
                 break;
             case ACTION_QUICK_PANEL:
                 openQuickPanel();
+                break;
+            case ACTION_MOUSE_MODE:
+                mInputModes.toggleMouseMode();
+                break;
+            case ACTION_GYRO:
+                mInputModes.toggleGyro();
                 break;
             default:
                 break;
