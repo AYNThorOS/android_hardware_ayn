@@ -5,6 +5,8 @@
 
 package vendor.ayn.hardware.handheld;
 
+import vendor.ayn.hardware.handheld.GyroConfig;
+import vendor.ayn.hardware.handheld.MouseConfig;
 import vendor.ayn.hardware.handheld.TouchMapping;
 
 /**
@@ -90,6 +92,34 @@ interface IGamepad {
      * Fails with EX_ILLEGAL_ARGUMENT for a bad input index or type (JOYSTICK and LOOK need a
      * stick, input 18 or 19, and a radius > 0), an input used twice, or more than 10 controls;
      * EX_UNSUPPORTED_OPERATION without the driver; EX_ILLEGAL_STATE if mapping can't start.
+     *
+     * While mouse mode is on (setMouseConfig), mouse mode wins: the mapping is kept but paused,
+     * and it resumes when mouse mode turns off.
      */
     void setTouchMapping(in TouchMapping mapping);
+
+    /**
+     * Gyro aiming (V3): the gyroscope's rotation is added to a stick of the gamepad, clamped to
+     * the stick's range; no other input device appears. The output starts from the centre each
+     * time it becomes active. It is inactive while the MCU is off and while mouse mode is on. Not
+     * persisted: a restart of the service turns it off.
+     *
+     * Fails with EX_ILLEGAL_ARGUMENT for a bad mode, button, stick, sensitivity (1..10) or dead
+     * zone; EX_UNSUPPORTED_OPERATION without the driver's stick offset device or a gyroscope.
+     */
+    void setGyroConfig(in GyroConfig config);
+    GyroConfig getGyroConfig();
+
+    /**
+     * Mouse mode (V3): the gamepad drives the uinput mouse "thor-mouse-mapper". The right stick
+     * moves the pointer, the left stick scrolls, R1 and A are the left button, L1 and B the right
+     * one. Those inputs are hidden from the gamepad while it is on; the D-pad, the other buttons
+     * and the triggers stay on the gamepad. A touch mapping pauses meanwhile (setTouchMapping).
+     * Not persisted: a restart of the service turns it off. The speeds may change while it is on.
+     *
+     * Fails with EX_ILLEGAL_ARGUMENT for a speed outside 1..10; EX_UNSUPPORTED_OPERATION without
+     * the driver; EX_ILLEGAL_STATE if mouse mode can't start (it is then off).
+     */
+    void setMouseConfig(in MouseConfig config);
+    MouseConfig getMouseConfig();
 }

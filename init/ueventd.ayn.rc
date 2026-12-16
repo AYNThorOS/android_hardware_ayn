@@ -20,6 +20,8 @@
 /sys/class/thor-gamepad/gamepad           map_mask                     0660    system    system
 /sys/class/thor-gamepad/gamepad           raw_range                    0660    system    system
 /sys/class/thor-gamepad/gamepad           config/*                     0660    system    system
+# Stick offset for gyro aiming (handheld HAL)
+/dev/thor-gamepad-offset                  0660    system    system
 
 # LEDs. "pattern" only exists while the pattern trigger is active: ueventd
 # fixes it up on the KOBJ_CHANGE uevent sent when the trigger changes.

@@ -12,8 +12,11 @@ cc_binary {
     srcs: [
         "Fan.cpp",
         "Gamepad.cpp",
+        "GyroAim.cpp",
+        "InputDevices.cpp",
         "LedController.cpp",
         "Lighting.cpp",
+        "MouseMapper.cpp",
         "Performance.cpp",
         "Storage.cpp",
         "Sysfs.cpp",
@@ -21,11 +24,14 @@ cc_binary {
         "service.cpp",
     ],
     shared_libs: [
+        // Gyro aiming: the gyroscope through the framework's sensor service.
+        "android.frameworks.sensorservice-V1-ndk",
         "android.hardware.light-V3-ndk",
+        "android.hardware.sensors-V3-ndk",
         "libbase",
         "libbinder_ndk",
         "libcutils",
-        "vendor.ayn.hardware.handheld-V2-ndk",
+        "vendor.ayn.hardware.handheld-V3-ndk",
     ],
     cflags: [
         "-Wall",

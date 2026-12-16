@@ -9,11 +9,16 @@
 #include <android-base/logging.h>
 #include <android-base/parseint.h>
 #include <android-base/strings.h>
+#include <android-base/unique_fd.h>
+#include <cutils/uevent.h>
 
 #include <algorithm>
+#include <cerrno>
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 #include <optional>
+#include <thread>
 
 #include "Status.h"
 #include "Sysfs.h"
@@ -65,6 +70,20 @@ constexpr char kKeyMode[] = "fan.mode";
 constexpr char kKeyCustomCurve[] = "fan.custom_curve";
 constexpr char kKeyFixedPercent[] = "fan.fixed_percent";
 constexpr char kKeyStopBelowCurve[] = "fan.stop_below_curve";
+constexpr char kKeyCoolWhileCharging[] = "fan.cool_while_charging";
+
+// A charger is connected when one of these supplies is online.
+constexpr const char* kChargerOnline[] = {
+        "/sys/class/power_supply/usb/online",
+        "/sys/class/power_supply/wireless/online",
+};
+
+bool ReadCharging() {
+    for (const char* path : kChargerOnline) {
+        if (ReadIntNode(path).value_or(0) > 0) return true;
+    }
+    return false;
+}
 
 int PercentToPwm(double percent) {
     return std::clamp(static_cast<int>(std::lround(percent * kMaxPwm / 100.0)), 0, kMaxPwm);
@@ -166,6 +185,7 @@ Fan::Fan(std::shared_ptr<Storage> storage) : storage_(std::move(storage)) {
     std::lock_guard<std::mutex> lock(mutex_);
     Discover();
     Restore();
+    if (supported_) std::thread([this] { ChargerLoop(); }).detach();
 }
 
 void Fan::Discover() {
@@ -257,6 +277,8 @@ void Fan::Restore() {
 
     fixedPercent_ = std::clamp(storage_->GetInt(kKeyFixedPercent, 50), 0, 100);
     stopBelowCurve_ = storage_->GetBool(kKeyStopBelowCurve, true);
+    coolWhileCharging_ = storage_->GetBool(kKeyCoolWhileCharging, true);
+    charging_ = ReadCharging();
 
     if (supported_) ApplyLocked();
 }
@@ -305,6 +327,29 @@ bool Fan::WriteDuties(const std::array<int, kNumLevels>& duties) {
     return WriteNonDecreasing(paths, std::vector<int>(duties.begin(), duties.end()));
 }
 
+double Fan::ModeDutyAtLocked(int celsius) const {
+    if (mode_ == FanMode::FIXED) return fixedPercent_;
+    const auto curve = CurveForLocked(mode_);
+    if (mode_ != FanMode::AUTO && stopBelowCurve_ && celsius < curve.front().temperatureCelsius) {
+        return 0;
+    }
+    return DutyAt(curve, celsius);
+}
+
+bool Fan::CoversAutoLocked() const {
+    if (mode_ == FanMode::AUTO) return true;
+    for (int k = 0; k < kNumTrips; k++) {
+        if (PercentToPwm(ModeDutyAtLocked(kCpuDefaultTrips[k] / 1000)) < kDefaultDuties[k + 1]) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool Fan::BoostForChargerLocked() const {
+    return coolWhileCharging_ && charging_ && !CoversAutoLocked();
+}
+
 ndk::ScopedAStatus Fan::ApplyLocked() {
     std::array<int, kNumLevels> duties{};
     // nullopt: each zone gets its device-tree trips.
@@ -339,6 +384,22 @@ ndk::ScopedAStatus Fan::ApplyLocked() {
         }
     }
 
+    const bool boost = BoostForChargerLocked();
+    if (boost) {
+        /*
+         * Charging heats the battery: AUTO's trips, each level at the faster of AUTO and the
+         * mode at the level's temperature, so the fan never runs slower than either. Both are
+         * non-decreasing, and so is their maximum.
+         */
+        curveTrips.reset();
+        duties[0] = PercentToPwm(ModeDutyAtLocked(kCpuDefaultTrips[0] / 1000 - 1));
+        for (int k = 0; k < kNumTrips; k++) {
+            duties[k + 1] = std::max(kDefaultDuties[k + 1],
+                                     PercentToPwm(ModeDutyAtLocked(kCpuDefaultTrips[k] / 1000)));
+        }
+        if (mode_ == FanMode::FIXED) duties[kNumLevels - 1] = kMaxPwm;
+    }
+
     bool ok = WriteDuties(duties);
     for (const auto& zone : zones_) {
         switch (zone.kind) {
@@ -354,7 +415,8 @@ ndk::ScopedAStatus Fan::ApplyLocked() {
         }
     }
     if (!ok) return IllegalState("Failed to apply the fan settings");
-    LOG(INFO) << "Fan mode " << toString(mode_) << " applied";
+    LOG(INFO) << "Fan mode " << toString(mode_) << " applied"
+              << (boost ? ", kept cool for the charger" : "");
     return ndk::ScopedAStatus::ok();
 }
 
@@ -448,6 +510,80 @@ ndk::ScopedAStatus Fan::getStatus(FanStatus* _aidl_return) {
     status.rpm = NodeExists(tach) ? static_cast<int32_t>(ReadIntNode(tach).value_or(-1)) : -1;
     *_aidl_return = status;
     return ndk::ScopedAStatus::ok();
+}
+
+ndk::ScopedAStatus Fan::isCoolWhileChargingEnabled(bool* _aidl_return) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    *_aidl_return = coolWhileCharging_;
+    return ndk::ScopedAStatus::ok();
+}
+
+ndk::ScopedAStatus Fan::setCoolWhileChargingEnabled(bool enabled) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (!supported_) return Unsupported("No controllable fan");
+    const bool wasBoosted = BoostForChargerLocked();
+    coolWhileCharging_ = enabled;
+    storage_->SetBool(kKeyCoolWhileCharging, enabled);
+    if (BoostForChargerLocked() != wasBoosted) return ApplyLocked();
+    return ndk::ScopedAStatus::ok();
+}
+
+ndk::ScopedAStatus Fan::isCoolingForCharger(bool* _aidl_return) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    *_aidl_return = supported_ && BoostForChargerLocked();
+    return ndk::ScopedAStatus::ok();
+}
+
+void Fan::UpdateChargingLocked() {
+    const bool charging = ReadCharging();
+    if (charging == charging_) return;
+    const bool wasBoosted = BoostForChargerLocked();
+    charging_ = charging;
+    LOG(INFO) << "Charger " << (charging ? "connected" : "disconnected");
+    if (BoostForChargerLocked() != wasBoosted) ApplyLocked();
+}
+
+/*
+ * The kernel drives the fan, also with the screen off, so a charger must change the fan levels
+ * when it comes and goes. power_supply uevents are rare (plugging, status and level changes);
+ * each one re-reads whether a charger is online.
+ */
+void Fan::ChargerLoop() {
+    ::android::base::unique_fd fd(uevent_open_socket(64 * 1024, true));
+    if (!fd.ok()) {
+        PLOG(ERROR) << "Failed to open the uevent socket, the fan won't follow the charger";
+        return;
+    }
+    {
+        // A charger that came before the socket was open.
+        std::lock_guard<std::mutex> lock(mutex_);
+        UpdateChargingLocked();
+    }
+    char buffer[8192 + 1];
+    for (;;) {
+        ssize_t length = uevent_kernel_multicast_recv(fd.get(), buffer, sizeof(buffer) - 1);
+        bool check = false;
+        if (length <= 0) {
+            if (length < 0 && errno == ENOBUFS) {
+                // Dropped events, which may have held a charger change.
+                check = true;
+            } else if (length < 0 && errno != EIO && errno != EINTR && errno != EAGAIN) {
+                PLOG(ERROR) << "uevent socket failed, the fan won't follow the charger";
+                return;
+            }
+        } else {
+            buffer[length] = '\0';
+            for (const char* field = buffer; field < buffer + length; field += strlen(field) + 1) {
+                if (strcmp(field, "SUBSYSTEM=power_supply") == 0) {
+                    check = true;
+                    break;
+                }
+            }
+        }
+        if (!check) continue;
+        std::lock_guard<std::mutex> lock(mutex_);
+        UpdateChargingLocked();
+    }
 }
 
 }  // namespace aidl::vendor::ayn::hardware::handheld

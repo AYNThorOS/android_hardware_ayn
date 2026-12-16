@@ -14,6 +14,7 @@
 #include <chrono>
 #include <cstdint>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <thread>
 #include <vector>
@@ -37,6 +38,11 @@ class TouchMapper {
     TouchMapper& operator=(const TouchMapper&) = delete;
 
     ndk::ScopedAStatus Set(const TouchMapping& mapping);
+
+    // Mouse mode takes map_mask and the mapper device: while paused, the
+    // mapping is kept but not played, and a new one is only stored. It
+    // starts again when unpaused.
+    void SetPaused(bool paused);
 
     // Gives the gamepad back the inputs a previous instance of the service
     // left hidden, unless a mapping was set since. Called once the driver is up.
@@ -63,6 +69,8 @@ class TouchMapper {
 
     static constexpr size_t kMaxEvents = 48;
 
+    // Plays a validated mapping; mask holds its inputs.
+    ndk::ScopedAStatus StartLocked(const TouchMapping& mapping, uint32_t mask);
     void StopLocked();
     void StopThreadLocked();
     bool CreateTouchscreenLocked(int32_t width, int32_t height);
@@ -100,6 +108,9 @@ class TouchMapper {
     int32_t height_ = 0;
     bool maskSet_ = false;
     bool everSet_ = false;
+    bool paused_ = false;
+    // The mapping last set, kept while paused.
+    std::optional<TouchMapping> mapping_;
 
     std::vector<TouchControl> controls_;
     Pad pad_;
