@@ -89,4 +89,10 @@
          immediately after the country code is sent to the driver (if the method returns a
          success). -->
     <bool name="config_wifiDriverSupportedNl80211RegChangedEvent">true</bool>
+
+    <!-- Boolean indicating whether the framework updates country from scan results when there is
+         no telephony country code. AYN handhelds have no SIM, and the firmware's own 802.11d scan
+         runs only hourly: until it finds the country, the driver stays at world (00) and the
+         hotspot gets no 5 GHz channel. -->
+    <bool name="config_wifiUpdateCountryCodeFromScanResultGeneric">true</bool>
 </resources>
