@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The ThorOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- AYN button and shortcut actions -->
+    <string name="ayn_action_mouse_mode">Turn mouse mode on or off</string>
+    <string name="ayn_action_gyro">Turn gyro aiming on or off</string>
+
+    <!-- Toasts when mouse mode turns on or off -->
+    <string name="mouse_mode_on">Mouse mode on</string>
+    <string name="mouse_mode_off">Mouse mode off</string>
+
+    <!-- Gyro aiming page (Controls, Sticks) -->
+    <string name="gyro_title">Gyro aiming</string>
+    <string name="gyro_summary_off">Off</string>
+    <!-- %1$s: a button, e.g. L2 -->
+    <string name="gyro_summary_hold">While holding <xliff:g id="button" example="L2">%1$s</xliff:g></string>
+    <string name="gyro_summary_always">Always on</string>
+    <string name="gyro_intro">Turn and tilt the device to move a stick, for precise aiming. Games see the built-in controller\'s stick move, and the stick itself still works.</string>
+    <string name="gyro_mode_title">Gyro</string>
+    <string name="gyro_mode_summary">When turning the device moves the stick</string>
+    <string name="gyro_mode_off">Off</string>
+    <string name="gyro_mode_hold">While holding</string>
+    <string name="gyro_mode_always">Always</string>
+    <string name="gyro_button_title">Button to hold</string>
+    <string name="gyro_button_summary">Aim with the gyro while it is held. It still works in the game.</string>
+    <string name="gyro_button_l1" translatable="false">L1</string>
+    <string name="gyro_button_r1" translatable="false">R1</string>
+    <string name="gyro_button_l2" translatable="false">L2</string>
+    <string name="gyro_button_r2" translatable="false">R2</string>
+    <string name="gyro_button_l3" translatable="false">L3</string>
+    <string name="gyro_button_r3" translatable="false">R3</string>
+    <string name="gyro_target_title">Stick</string>
+    <string name="gyro_target_summary">The stick the gyro moves</string>
+    <string name="gyro_target_right">Right</string>
+    <string name="gyro_target_left">Left</string>
+    <string name="gyro_sensitivity_title">Sensitivity</string>
+    <string name="gyro_sensitivity_x_title">Horizontal sensitivity</string>
+    <string name="gyro_sensitivity_y_title">Vertical sensitivity</string>
+    <string name="gyro_separate_title">Separate vertical sensitivity</string>
+    <string name="gyro_separate_summary">Set up and down apart from left and right</string>
+    <string name="gyro_invert_title">Invert vertical</string>
+    <string name="gyro_invert_summary">Tilting the top of the device towards you aims down</string>
+    <string name="gyro_deadzone_title">Dead zone</string>
+    <string name="gyro_deadzone_summary">Ignores small movements, such as a shaking hand</string>
+    <string name="gyro_deadzone_small">Small</string>
+    <string name="gyro_deadzone_medium">Medium</string>
+    <string name="gyro_deadzone_large">Large</string>
+    <string name="gyro_preview_title">Preview</string>
+    <string name="gyro_preview_summary">Turn the device to see how the stick moves. Here it moves without holding the button.</string>
+    <!-- Content description of the preview -->
+    <string name="gyro_preview_description">Stick moved by the gyro</string>
+    <string name="gyro_no_sensor">This device has no gyroscope.</string>
+    <string name="gyro_paused_by_mouse">Paused while mouse mode is on.</string>
+
+    <!-- Mouse mode page (Controls, Sticks) -->
+    <string name="mouse_title">Mouse mode</string>
+    <string name="mouse_summary_on">On</string>
+    <string name="mouse_summary_off">Off</string>
+    <string name="mouse_summary_off_hold">Off, hold Select to turn on</string>
+    <string name="mouse_intro">Use the controller as a mouse. While it is on, games don\'t get these inputs, and a game\'s touch mapping and gyro aiming pause until it is off.</string>
+    <string name="mouse_enable_title">Mouse mode</string>
+    <string name="mouse_enable_summary">The controller moves a pointer</string>
+    <string name="mouse_hold_select_title">Hold Select to turn on or off</string>
+    <string name="mouse_hold_select_summary">Hold Select for a second, in any app</string>
+    <string name="mouse_speed_title">Pointer speed</string>
+    <string name="mouse_scroll_speed_title">Scroll speed</string>
+    <string name="mouse_controls_title">Controls</string>
+    <string name="mouse_control_pointer_title">Right stick</string>
+    <string name="mouse_control_pointer">Moves the pointer, faster the further it goes</string>
+    <string name="mouse_control_scroll_title">Left stick</string>
+    <string name="mouse_control_scroll">Scrolls up, down and sideways</string>
+    <string name="mouse_control_left_title">R1 or A</string>
+    <string name="mouse_control_left">Click. Hold to drag.</string>
+    <string name="mouse_control_right_title">L1 or B</string>
+    <string name="mouse_control_right">Right-click</string>
+
+    <!-- Search keywords -->
+    <string name="search_keywords_gyro">gyro, gyroscope, motion, aim, tilt, sensor</string>
+    <string name="search_keywords_mouse">mouse, pointer, cursor, click, scroll</string>
+</resources>

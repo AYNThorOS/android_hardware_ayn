@@ -35,14 +35,18 @@ android_app {
         "androidx.compose.ui_ui-text",
         "androidx.compose.ui_ui-unit",
         "androidx.core_core",
+        "androidx.lifecycle_lifecycle-runtime",
         "androidx.lifecycle_lifecycle-runtime-compose",
+        // The performance overlay: Compose in a service's windows.
+        "androidx.lifecycle_lifecycle-service",
         "androidx.lifecycle_lifecycle-viewmodel-compose",
+        "androidx.savedstate_savedstate",
         "kotlinx_coroutines",
         "kotlinx_coroutines_android",
         "org.lineageos.platform.internal",
         "setupcompat",
         "setupdesign",
-        "vendor.ayn.hardware.handheld-V2-java",
+        "vendor.ayn.hardware.handheld-V3-java",
     ],
 
     // AynParts used to pull these in; keep them now that it is overridden.

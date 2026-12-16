@@ -6,6 +6,7 @@
 package org.thoros.center.vm
 
 import android.app.Application
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
@@ -18,7 +19,10 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.thoros.center.R
+import org.thoros.center.ThorSettings
 import org.thoros.center.hal.Handheld
 import org.thoros.center.ui.UiMessages
 import vendor.ayn.hardware.handheld.FanCurvePoint
@@ -39,7 +43,36 @@ class CoolingViewModel(application: Application) : AndroidViewModel(application)
         val stopBelow: Boolean = false,
         /** The selected point of the custom curve. */
         val selected: Int = 0,
+        /** Keep cool while charging; null when the HAL can't (before V3). */
+        val coolWhileCharging: Boolean? = null,
+        /** The fan runs faster than its mode right now because of the charger. */
+        val coolingForCharger: Boolean = false,
     ) {
+        /**
+         * Whether the mode runs the fan at least as fast as Auto at each of Auto's points, so
+         * keeping cool while charging changes nothing (the HAL's rule, in percent).
+         */
+        fun coversAuto(): Boolean {
+            if (mode == FanMode.AUTO) return true
+            val auto = curves[FanMode.AUTO].orEmpty()
+            if (auto.isEmpty()) return false
+            return auto.all { dutyAt(it.temperature) + 0.5 >= it.duty }
+        }
+
+        private fun dutyAt(celsius: Int): Double {
+            if (mode == FanMode.FIXED) return fixedDuty.toDouble()
+            val curve = curves[mode].orEmpty()
+            if (curve.isEmpty()) return 0.0
+            if (stopBelow && celsius < curve.first().temperature) return 0.0
+            if (celsius <= curve.first().temperature) return curve.first().duty.toDouble()
+            if (celsius >= curve.last().temperature) return curve.last().duty.toDouble()
+            val hi = curve.indexOfFirst { it.temperature >= celsius }
+            val a = curve[hi - 1]
+            val b = curve[hi]
+            return a.duty + (b.duty - a.duty).toDouble() * (celsius - a.temperature) /
+                (b.temperature - a.temperature)
+        }
+
         fun curveOf(mode: Int): List<CurvePoint> =
             if (mode == FanMode.FIXED) {
                 listOf(
@@ -89,6 +122,14 @@ class CoolingViewModel(application: Application) : AndroidViewModel(application)
                                 ?.map { CurvePoint(it.temperatureCelsius, it.dutyPercent) }
                                 .orEmpty()
                         }
+                    // V3: a HAL of an older build doesn't have these.
+                    val (coolWhileCharging, coolingForCharger) =
+                        try {
+                            fan.isCoolWhileChargingEnabled() to fan.isCoolingForCharger()
+                        } catch (e: Exception) {
+                            Log.i(TAG, "No fan setting for charging", e)
+                            null to false
+                        }
                     State(
                         available = true,
                         mode = fan.getMode(),
@@ -96,6 +137,8 @@ class CoolingViewModel(application: Application) : AndroidViewModel(application)
                         fixedDuty = fan.getFixedDutyPercent(),
                         stopBelow = fan.isStopBelowCurveEnabled(),
                         selected = _state.value.selected,
+                        coolWhileCharging = coolWhileCharging,
+                        coolingForCharger = coolingForCharger,
                     )
                 }
                 .onSuccess { _state.value = it }
@@ -212,6 +255,31 @@ class CoolingViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    /** Keep cool while charging (true) or follow the fan mode (false). */
+    fun setCoolWhileCharging(enabled: Boolean) {
+        val old = _state.value.coolWhileCharging ?: return
+        _state.update { it.copy(coolWhileCharging = enabled) }
+        viewModelScope.launch {
+            Handheld.fan
+                .call { it.setCoolWhileChargingEnabled(enabled) }
+                .onSuccess {
+                    // A mirror for search and others; the HAL's setting is what applies.
+                    withContext(Dispatchers.IO) {
+                        ThorSettings.putInt(
+                            getApplication<Application>().contentResolver,
+                            ThorSettings.FAN_WHILE_CHARGING,
+                            if (enabled) 1 else 0,
+                        )
+                    }
+                    refresh()
+                }
+                .onFailure {
+                    _state.update { it.copy(coolWhileCharging = old) }
+                    UiMessages.post(R.string.error_apply)
+                }
+        }
+    }
+
     private fun List<CurvePoint>.toAidl(): Array<FanCurvePoint> =
         map {
                 FanCurvePoint().apply {
@@ -235,5 +303,6 @@ class CoolingViewModel(application: Application) : AndroidViewModel(application)
             )
         const val MIN_FIXED_DUTY = 20
         const val WRITE_DEBOUNCE_MS = 150L
+        private const val TAG = "ThorCooling"
     }
 }

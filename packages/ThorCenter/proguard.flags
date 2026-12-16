@@ -9,3 +9,9 @@
 
 # Stable AIDL types of the handheld HAL.
 -keep class vendor.ayn.hardware.handheld.** { *; }
+
+# KeyHandler's classes also run in system_server, where the platform's own copy of the Lineage SDK
+# is loaded first: R8 must not change the bundled copy's methods (it made instance methods static
+# and system_server failed to call them).
+-keep class lineageos.health.** { *; }
+-keep class lineageos.providers.** { *; }

@@ -134,6 +134,7 @@ private val SearchSections =
         "displays_refresh" to Section.REFRESH,
         "displays_controller_focus" to Section.TWO_SCREENS,
         "displays_keyboard" to Section.TWO_SCREENS,
+        "displays_keyboard_wakes" to Section.TWO_SCREENS,
         "displays_force_landscape" to Section.ORIENTATION,
         "controls_layout" to Section.CONTROLLER,
         "controls_trigger_mode" to Section.CONTROLLER,
@@ -141,11 +142,14 @@ private val SearchSections =
         "controls_polling_rate" to Section.CONTROLLER,
         "controls_rumble" to Section.CONTROLLER,
         "controls_ayn_button" to Section.BUTTONS,
+        "controls_home_in_games" to Section.BUTTONS,
         "controls_m1" to Section.BUTTONS,
         "controls_m2" to Section.BUTTONS,
         "controls_remap" to Section.BUTTONS,
         "controls_calibrate" to Section.STICKS,
         "controls_ignore" to Section.STICKS,
+        "controls_gyro" to Section.STICKS,
+        "controls_mouse" to Section.STICKS,
     )
 
 object Destinations {
