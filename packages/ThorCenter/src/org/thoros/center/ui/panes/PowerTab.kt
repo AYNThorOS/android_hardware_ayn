@@ -97,6 +97,8 @@ import org.thoros.center.ui.components.opener
 import org.thoros.center.ui.components.paneSection
 import org.thoros.center.ui.components.rememberOpener
 import org.thoros.center.vm.AdvancedViewModel
+import org.thoros.center.vm.NpuViewModel
+import vendor.ayn.hardware.handheld.NpuState
 import org.thoros.center.vm.BatteryViewModel
 import org.thoros.center.vm.CoolingViewModel
 import org.thoros.center.vm.CurvePoint
@@ -141,7 +143,7 @@ private val STATS_CORNERS =
     )
 
 /**
- * Power: the performance profile with the live readings, then Fan, Battery and Advanced as
+ * Power: the performance profile with the live readings, then Fan, Battery, Advanced and NPU as
  * sections (L2 / R2 jump between them). Fan mode and the fan curve are sub-pages.
  */
 @Composable
@@ -151,6 +153,7 @@ fun PowerTab(sections: SectionState) {
     val cooling: CoolingViewModel = viewModel()
     val battery: BatteryViewModel = viewModel()
     val advanced: AdvancedViewModel = viewModel()
+    val npu: NpuViewModel = viewModel()
     val profile by performance.state.collectAsStateWithLifecycle()
     val live by overview.live.collectAsStateWithLifecycle(minActiveState = Lifecycle.State.RESUMED)
     val quick by overview.quick.collectAsStateWithLifecycle()
@@ -175,6 +178,7 @@ fun PowerTab(sections: SectionState) {
         cooling.refresh()
         battery.refresh()
         advanced.refresh()
+        npu.refresh()
         onPauseOrDispose {}
     }
 
@@ -263,6 +267,8 @@ fun PowerTab(sections: SectionState) {
                 BatterySection(battery, Modifier.paneSection(sections, Section.BATTERY))
 
                 AdvancedSection(advanced, Modifier.paneSection(sections, Section.ADVANCED))
+
+                NpuSection(npu, Modifier.paneSection(sections, Section.NPU))
             }
         }
     }
@@ -832,6 +838,42 @@ private fun AdvancedSection(vm: AdvancedViewModel, modifier: Modifier) {
             state.available == false ->
                 UnavailableCard(stringResource(R.string.advanced_unavailable))
             state.available == true -> AdvancedLimits(vm, state, res)
+        }
+    }
+}
+
+/** NPU: the Hexagon compute DSP, off by default (it computes wrong results on some units). */
+@Composable
+private fun NpuSection(vm: NpuViewModel, modifier: Modifier) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionLabel(stringResource(R.string.section_npu), Modifier.padding(bottom = 0.dp))
+        when (state.available) {
+            false -> UnavailableCard(stringResource(R.string.npu_unavailable))
+            true -> {
+                if (state.disabledByCrashGuard) {
+                    ThorCard { FooterText(stringResource(R.string.npu_disabled_by_guard)) }
+                }
+                SwitchRow(
+                    title = stringResource(R.string.npu_title),
+                    summary =
+                        stringResource(
+                            when {
+                                state.busy && state.enabled -> R.string.npu_starting
+                                state.busy -> R.string.npu_stopping
+                                state.npuState == NpuState.ON -> R.string.npu_running
+                                state.npuState == NpuState.FAILED -> R.string.npu_failed
+                                else -> R.string.npu_summary
+                            }
+                        ),
+                    checked = state.enabled,
+                    onCheckedChange = vm::setEnabled,
+                    shape = ThorShapes.Card,
+                    enabled = !state.busy,
+                )
+                FooterText(stringResource(R.string.npu_footer))
+            }
+            null -> {}
         }
     }
 }

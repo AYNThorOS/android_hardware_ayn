@@ -332,6 +332,20 @@
     <string name="advanced_reset_by_guard">Thor restarted twice in a row after a change, so these settings were reset to safe defaults.</string>
     <string name="advanced_unavailable">Clock limits aren\'t available on this device.</string>
 
+    <!-- Power: NPU -->
+    <string name="section_npu">NPU</string>
+    <string name="npu_title">Hexagon NPU</string>
+    <string name="npu_summary">For apps that use it, such as frame generation and AI upscaling</string>
+    <string name="npu_starting">Starting…</string>
+    <string name="npu_stopping">Stopping…</string>
+    <string name="npu_running">Running. It starts again at every boot until you switch it off.</string>
+    <string name="npu_failed">It didn\'t start or stopped by itself. Switch it off and on to try again.</string>
+    <string name="npu_footer">Experimental. The NPU of Thor\'s chip is sold as partly working, and on some units it gives wrong results: if an app shows broken pictures or fails with it, switch it off. Off by default; while it is on, it can use a little more power.</string>
+    <string name="npu_start_failed">The NPU didn\'t start</string>
+    <string name="npu_disabled_by_guard">Thor restarted within 30 seconds of starting the NPU, so it was switched off.</string>
+    <string name="npu_unavailable">The NPU isn\'t available on this device.</string>
+    <string name="search_keywords_npu">npu, dsp, hexagon, cdsp, ai, neural, frame generation, upscaling, lsfg</string>
+
     <!-- Settings search keywords -->
     <string name="search_keywords_fan">fan, curve, temperature, noise, cooling</string>
     <string name="search_keywords_screens">dual screen, top screen, bottom screen, turn off screen</string>

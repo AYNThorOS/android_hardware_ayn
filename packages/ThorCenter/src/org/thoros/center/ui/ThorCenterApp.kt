@@ -87,6 +87,7 @@ object Section {
     const val FAN = "fan"
     const val BATTERY = "battery"
     const val ADVANCED = "advanced"
+    const val NPU = "npu"
     const val SCREENS = "screens"
     const val BRIGHTNESS = "brightness"
     const val REFRESH = "refresh"
@@ -136,6 +137,7 @@ private val SearchSections =
         "displays_keyboard" to Section.TWO_SCREENS,
         "displays_keyboard_wakes" to Section.TWO_SCREENS,
         "displays_force_landscape" to Section.ORIENTATION,
+        "advanced_npu" to Section.NPU,
         "controls_layout" to Section.CONTROLLER,
         "controls_trigger_mode" to Section.CONTROLLER,
         "controls_threshold" to Section.CONTROLLER,

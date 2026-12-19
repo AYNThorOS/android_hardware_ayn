@@ -207,6 +207,12 @@ class ThorCenterSearchIndexablesProvider : SearchIndexablesProvider() {
                 Entry(KEY_BYPASS, R.string.bypass_title, R.string.tab_power),
                 Entry("advanced_cpu", R.string.advanced_cpu_title, R.string.tab_power),
                 Entry("advanced_gpu", R.string.advanced_gpu_title, R.string.tab_power),
+                Entry(
+                    "advanced_npu",
+                    R.string.npu_title,
+                    R.string.tab_power,
+                    R.string.search_keywords_npu,
+                ),
             )
 
         val KEYS_FAN =
@@ -216,7 +222,8 @@ class ThorCenterSearchIndexablesProvider : SearchIndexablesProvider() {
                 "cooling_stop_below",
                 "cooling_while_charging",
             )
-        val KEYS_PERFORMANCE = listOf("performance_profile", "advanced_cpu", "advanced_gpu")
+        val KEYS_PERFORMANCE =
+            listOf("performance_profile", "advanced_cpu", "advanced_gpu", "advanced_npu")
         val KEYS_GAMEPAD =
             listOf(
                 "controls_layout",
