@@ -14,6 +14,7 @@
 #include <string>
 #include <vector>
 
+#include "Npu.h"
 #include "Storage.h"
 
 namespace aidl::vendor::ayn::hardware::handheld {
@@ -23,7 +24,8 @@ class Performance : public BnPerformance {
     explicit Performance(std::shared_ptr<Storage> storage);
 
     // Applies saved Advanced caps 60 s after boot completes, then clears the
-    // crash guard counter once they have held for 120 s.
+    // crash guard counter once they have held for 120 s. Starts the NPU once
+    // boot completes, if it is switched on.
     void StartBootTasks();
 
     ndk::ScopedAStatus getProfile(PerformanceProfile* _aidl_return) override;
@@ -36,6 +38,10 @@ class Performance : public BnPerformance {
     ndk::ScopedAStatus wasAdvancedResetByCrashGuard(bool* _aidl_return) override;
     ndk::ScopedAStatus resetAdvanced() override;
     ndk::ScopedAStatus getStatus(SystemStatus* _aidl_return) override;
+    ndk::ScopedAStatus isNpuEnabled(bool* _aidl_return) override;
+    ndk::ScopedAStatus setNpuEnabled(bool enabled) override;
+    ndk::ScopedAStatus getNpuState(NpuState* _aidl_return) override;
+    ndk::ScopedAStatus wasNpuDisabledByCrashGuard(bool* _aidl_return) override;
 
   private:
     struct Cluster {
@@ -54,6 +60,8 @@ class Performance : public BnPerformance {
     void BootTasks();
 
     std::shared_ptr<Storage> storage_;
+    // Has its own lock.
+    std::shared_ptr<Npu> npu_;
     std::mutex mutex_;
 
     // Hardware.

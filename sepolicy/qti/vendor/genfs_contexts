@@ -19,3 +19,4 @@ genfscon sysfs /devices/virtual/thor-gamepad/gamepad u:object_r:vendor_sysfs_joy
 # Wakeup (https://lkml.org/lkml/2019/8/6/1275)
 genfscon sysfs /devices/platform/soc/8c0000.qcom,qupv3_2_geni_se/888000.qcom,qup_uart/wakeup u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc/soc:focaltech_fp/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/32300000.remoteproc_cdsp/wakeup u:object_r:sysfs_wakeup:s0

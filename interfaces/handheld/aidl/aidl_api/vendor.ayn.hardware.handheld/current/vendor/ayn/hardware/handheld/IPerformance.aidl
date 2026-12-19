@@ -33,4 +33,8 @@ interface IPerformance {
   boolean wasAdvancedResetByCrashGuard();
   void resetAdvanced();
   vendor.ayn.hardware.handheld.SystemStatus getStatus();
+  boolean isNpuEnabled();
+  void setNpuEnabled(boolean enabled);
+  vendor.ayn.hardware.handheld.NpuState getNpuState();
+  boolean wasNpuDisabledByCrashGuard();
 }

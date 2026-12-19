@@ -17,6 +17,7 @@ cc_binary {
         "LedController.cpp",
         "Lighting.cpp",
         "MouseMapper.cpp",
+        "Npu.cpp",
         "Performance.cpp",
         "Storage.cpp",
         "Sysfs.cpp",
@@ -31,7 +32,7 @@ cc_binary {
         "libbase",
         "libbinder_ndk",
         "libcutils",
-        "vendor.ayn.hardware.handheld-V3-ndk",
+        "vendor.ayn.hardware.handheld-V4-ndk",
     ],
     cflags: [
         "-Wall",

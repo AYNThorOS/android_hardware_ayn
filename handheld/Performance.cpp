@@ -82,7 +82,8 @@ int32_t HottestZone(const std::vector<std::string>& paths) {
 
 }  // namespace
 
-Performance::Performance(std::shared_ptr<Storage> storage) : storage_(std::move(storage)) {
+Performance::Performance(std::shared_ptr<Storage> storage)
+    : storage_(std::move(storage)), npu_(std::make_shared<Npu>(storage_)) {
     std::lock_guard<std::mutex> lock(mutex_);
     Discover();
     Restore();
@@ -190,6 +191,7 @@ void Performance::Restore() {
 }
 
 void Performance::StartBootTasks() {
+    npu_->StartBootTasks();
     std::lock_guard<std::mutex> lock(mutex_);
     if (advancedActive_) return;
     std::thread([self = ref<Performance>()] { self->BootTasks(); }).detach();
@@ -428,6 +430,25 @@ ndk::ScopedAStatus Performance::getStatus(SystemStatus* _aidl_return) {
             gpuTemp && *gpuTemp > 0 ? static_cast<int32_t>(*gpuTemp) : HottestZone(gpuTempPaths_);
 
     *_aidl_return = std::move(status);
+    return ndk::ScopedAStatus::ok();
+}
+
+ndk::ScopedAStatus Performance::isNpuEnabled(bool* _aidl_return) {
+    *_aidl_return = npu_->IsEnabled();
+    return ndk::ScopedAStatus::ok();
+}
+
+ndk::ScopedAStatus Performance::setNpuEnabled(bool enabled) {
+    return npu_->SetEnabled(enabled);
+}
+
+ndk::ScopedAStatus Performance::getNpuState(NpuState* _aidl_return) {
+    *_aidl_return = npu_->GetState();
+    return ndk::ScopedAStatus::ok();
+}
+
+ndk::ScopedAStatus Performance::wasNpuDisabledByCrashGuard(bool* _aidl_return) {
+    *_aidl_return = npu_->WasDisabledByCrashGuard();
     return ndk::ScopedAStatus::ok();
 }
 

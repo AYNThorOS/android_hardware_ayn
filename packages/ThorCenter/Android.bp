@@ -46,7 +46,7 @@ android_app {
         "org.lineageos.platform.internal",
         "setupcompat",
         "setupdesign",
-        "vendor.ayn.hardware.handheld-V3-java",
+        "vendor.ayn.hardware.handheld-V4-java",
     ],
 
     // AynParts used to pull these in; keep them now that it is overridden.

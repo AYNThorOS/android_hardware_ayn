@@ -6,6 +6,7 @@
 package vendor.ayn.hardware.handheld;
 
 import vendor.ayn.hardware.handheld.CpuCluster;
+import vendor.ayn.hardware.handheld.NpuState;
 import vendor.ayn.hardware.handheld.PerformanceProfile;
 import vendor.ayn.hardware.handheld.SystemStatus;
 
@@ -15,6 +16,11 @@ import vendor.ayn.hardware.handheld.SystemStatus;
  * Advanced settings are applied 60 s after boot completes, and are reset
  * if the device restarts twice in a row before they have been applied for
  * two minutes (crash guard).
+ *
+ * The NPU (the Hexagon compute DSP) is off by default: it is a subset part
+ * on this chip and computes wrong results on some units. Switched on, it is
+ * started now and again at every boot once boot completes. It is switched
+ * off if the device restarts before it has run for 30 s (crash guard).
  */
 @VintfStability
 interface IPerformance {
@@ -37,4 +43,16 @@ interface IPerformance {
     void resetAdvanced();
 
     SystemStatus getStatus();
+
+    /** The saved NPU switch. */
+    boolean isNpuEnabled();
+    /**
+     * Saves the switch and starts or stops the NPU. EX_UNSUPPORTED_OPERATION
+     * if the state is UNAVAILABLE; EX_ILLEGAL_STATE if it did not start (the
+     * switch is then saved off).
+     */
+    void setNpuEnabled(boolean enabled);
+    NpuState getNpuState();
+    /** True if the crash guard switched the NPU off at this boot. */
+    boolean wasNpuDisabledByCrashGuard();
 }

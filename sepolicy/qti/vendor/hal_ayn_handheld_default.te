@@ -62,3 +62,10 @@ allow hal_ayn_handheld_default proc_stat:file r_file_perms;
 # GPU clocks, load and temperature
 rw_dir_file(hal_ayn_handheld_default, vendor_sysfs_kgsl)
 r_dir_file(hal_ayn_handheld_default, vendor_sysfs_kgsl_gpuclk)
+
+# NPU switch: find the compute DSP's remoteproc by name, enable its recovery
+# and start or stop it; vendor.handheld.npu starts cdsprpcd.
+r_dir_file(hal_ayn_handheld_default, vendor_sysfs_ssr)
+allow hal_ayn_handheld_default vendor_sysfs_ssr_toggle:file rw_file_perms;
+allow hal_ayn_handheld_default vendor_sysfs_cdsp_state:file rw_file_perms;
+set_prop(hal_ayn_handheld_default, vendor_handheld_npu_prop)

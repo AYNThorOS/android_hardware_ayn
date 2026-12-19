@@ -33,3 +33,7 @@
 /sys/class/leds/right:*                   multi_intensity              0660    system    system
 /sys/class/leds/right:*                   trigger                      0660    system    system
 /sys/class/leds/right:*                   pattern                      0660    system    system
+
+# NPU (handheld HAL): recovery of the compute DSP, enabled before each start.
+# state is the system group's already (ueventd.qcom.rc).
+/sys/devices/platform/soc/32300000.remoteproc_cdsp/remoteproc/remoteproc*    recovery    0660    root    system
