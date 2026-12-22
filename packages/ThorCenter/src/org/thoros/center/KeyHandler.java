@@ -59,7 +59,8 @@ import com.android.internal.util.ScreenshotRequest;
  * {@link InputModeSwitcher}, which applies gyro aiming and mouse mode; holding Select turns mouse
  * mode on or off.
  *
- * Nothing happens while the device is locked or not interactive. Keep the Settings keys in sync
+ * Asleep, a press only wakes the Thor. Nothing else happens while the device is locked or not
+ * interactive. Keep the Settings keys in sync
  * with ThorSettings.kt.
  */
 public class KeyHandler implements DeviceKeyHandler {
@@ -144,6 +145,8 @@ public class KeyHandler implements DeviceKeyHandler {
     // queueing and before dispatching.
     private final Object mChordLock = new Object();
     private boolean mAynDown;
+    /** The AYN press in progress woke the Thor: it does nothing else. */
+    private boolean mWakePress;
     private boolean mChordUsed;
     /** Bits of the AynChords.BUTTONS whose down was consumed: their up is consumed too. */
     private int mConsumedKeys;
@@ -210,6 +213,22 @@ public class KeyHandler implements DeviceKeyHandler {
             }
             return result;
         }
+        synchronized (mChordLock) {
+            // Asleep, a press wakes the Thor (the key is WAKE in gpio-keys.kl): leave it to the
+            // window manager, which wakes on the down and drops the up. Held repeats do nothing.
+            if (action == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0
+                    && !isInteractive()) {
+                mWakePress = true;
+                return event;
+            }
+            if (mWakePress) {
+                if (action == KeyEvent.ACTION_UP) {
+                    mWakePress = false;
+                    return event;
+                }
+                return null;
+            }
+        }
         if (action == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
             synchronized (mChordLock) {
                 mAynDown = true;
@@ -229,6 +248,11 @@ public class KeyHandler implements DeviceKeyHandler {
         }
         // Consume every AYN button event, including repeats.
         return null;
+    }
+
+    private boolean isInteractive() {
+        final PowerManager power = mContext.getSystemService(PowerManager.class);
+        return power == null || power.isInteractive();
     }
 
     /** A pad button while AYN is held runs its shortcut; its down and up never reach the app. */
@@ -482,8 +506,9 @@ public class KeyHandler implements DeviceKeyHandler {
 
     /**
      * Opens the quick panel on the screen without the focused app, so the app keeps running in
-     * view, or on the focused screen when the other one is off or blanked (as a sheet). A press
-     * while it is open closes it (singleInstance: the activity gets a new intent).
+     * view, or on the focused screen when the other one is off, blanked or covered by an app's
+     * Presentation (as a sheet). A press while it is open closes it where it is (singleInstance:
+     * the activity gets a new intent).
      */
     private void openQuickPanel() {
         int focusedDisplayId = Display.INVALID_DISPLAY;
@@ -497,11 +522,30 @@ public class KeyHandler implements DeviceKeyHandler {
             Log.w(TAG, "Can't get the focused display", e);
         }
         final int bottom = secondaryInternalDisplay();
-        int displayId;
-        if (focusedDisplayId == bottom && bottom != Display.INVALID_DISPLAY) {
+        int displayId = Display.INVALID_DISPLAY;
+        final ActivityTaskManager.RootTaskInfo panel = taskOf(QUICK_PANEL_ACTIVITY);
+        if (panel != null && panel.visible) {
+            displayId = panel.displayId;
+        } else if (panel != null) {
+            // Left behind something that covers its screen (an app's Presentation, if it was
+            // opened there before the app): it can't be seen, so it isn't open. Start anew.
+            try {
+                ActivityTaskManager.getService().removeTask(panel.taskId);
+            } catch (RemoteException e) {
+                Log.w(TAG, "Can't remove the hidden quick panel", e);
+            }
+        }
+        if (displayId != Display.INVALID_DISPLAY) {
+            // Open: launching it on its own screen only delivers the press that closes it.
+        } else if (focusedDisplayId == bottom && bottom != Display.INVALID_DISPLAY) {
             displayId = Display.DEFAULT_DISPLAY;
-        } else if (bottom != Display.INVALID_DISPLAY) {
+        } else if (bottom != Display.INVALID_DISPLAY && !isPresenting(bottom)) {
             displayId = bottom;
+        } else if (bottom != Display.INVALID_DISPLAY) {
+            // A Presentation (a dual-screen emulator's second screen) hides every activity on
+            // the bottom screen and is drawn above them: there the panel would be invisible and
+            // take the controls from the game. Open it over the game instead.
+            displayId = Display.DEFAULT_DISPLAY;
         } else {
             displayId = targetDisplayId();
         }
@@ -519,6 +563,49 @@ public class KeyHandler implements DeviceKeyHandler {
             Log.e(TAG, "The quick panel is not installed", e);
             openThorCenter();
         }
+    }
+
+    /** The display of a task whose top activity is this Thor Center class, if one exists. */
+    private int displayOfTask(String className) {
+        final ActivityTaskManager.RootTaskInfo info = taskOf(className);
+        return info != null ? info.displayId : Display.INVALID_DISPLAY;
+    }
+
+    /** A task whose top activity is this Thor Center class, if one exists. */
+    private ActivityTaskManager.RootTaskInfo taskOf(String className) {
+        try {
+            for (ActivityTaskManager.RootTaskInfo info :
+                    ActivityTaskManager.getService().getAllRootTaskInfos()) {
+                if (info.topActivity != null
+                        && THOR_CENTER_PACKAGE.equals(info.topActivity.getPackageName())
+                        && className.equals(info.topActivity.getClassName())) {
+                    return info;
+                }
+            }
+        } catch (RemoteException e) {
+            Log.w(TAG, "Can't list the tasks", e);
+        }
+        return null;
+    }
+
+    /**
+     * Whether an app shows a Presentation on this display: then it has tasks but none of them is
+     * visible (the window manager stops every activity behind a Presentation).
+     */
+    private boolean isPresenting(int displayId) {
+        boolean hasTasks = false;
+        try {
+            for (ActivityTaskManager.RootTaskInfo info : ActivityTaskManager.getService()
+                    .getAllRootTaskInfosOnDisplay(displayId)) {
+                if (info.visible) {
+                    return false;
+                }
+                hasTasks = true;
+            }
+        } catch (RemoteException e) {
+            Log.w(TAG, "Can't list the tasks of display " + displayId, e);
+        }
+        return hasTasks;
     }
 
     /** The bottom screen: the built-in display that isn't the default one, if it is on. */
@@ -556,8 +643,12 @@ public class KeyHandler implements DeviceKeyHandler {
                 .setClassName(THOR_CENTER_PACKAGE, THOR_CENTER_ACTIVITY)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         final ActivityOptions options = ActivityOptions.makeBasic();
-        // A pin of Thor Center to a screen that is on wins over the screen in use.
+        // A pin of Thor Center to a screen that is on wins over the screen in use. Already open,
+        // it stays on its screen: moving it there each time made it jump between screens.
         int displayId = pinnedThorCenterDisplay();
+        if (displayId == Display.INVALID_DISPLAY) {
+            displayId = displayOfTask(THOR_CENTER_ACTIVITY);
+        }
         if (displayId == Display.INVALID_DISPLAY) {
             displayId = targetDisplayId();
         }

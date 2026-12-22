@@ -126,12 +126,118 @@ class QuickPanelActivity : ComponentActivity() {
         super.onWindowFocusChanged(hasFocus)
         // The hint bar stands in for the navigation bar.
         if (hasFocus) SystemBars.hideNavigation(window)
+        // A Presentation shown over the open panel takes the focus without stopping it.
+        else if (!closing) {
+            handler.removeCallbacks(hiddenCheck)
+            handler.postDelayed(hiddenCheck, HIDDEN_CHECK_MS)
+        }
     }
 
     override fun onDestroy() {
         getSystemService(DisplayManager::class.java)?.unregisterDisplayListener(displayListener)
         handler.removeCallbacks(refocus)
+        handler.removeCallbacks(hiddenCheck)
+        handler.removeCallbacks(stoppedCheck)
         super.onDestroy()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        handler.removeCallbacks(hiddenCheck)
+        handler.postDelayed(hiddenCheck, HIDDEN_CHECK_MS)
+    }
+
+    override fun onPause() {
+        handler.removeCallbacks(hiddenCheck)
+        super.onPause()
+    }
+
+    /**
+     * An app's Presentation covers every activity on its screen, yet they stay resumed: the panel
+     * would keep that screen's focus and the controller from the game without being seen. Close.
+     */
+    private val hiddenCheck = Runnable {
+        if (closing || isFinishing) return@Runnable
+        val displayId = display?.displayId ?: return@Runnable
+        val tasks =
+            try {
+                ActivityTaskManager.getService().getAllRootTaskInfosOnDisplay(displayId)
+            } catch (e: RemoteException) {
+                return@Runnable
+            } catch (e: RuntimeException) {
+                return@Runnable
+            }
+        val own = tasks.firstOrNull { it.taskId == taskId } ?: return@Runnable
+        if (!own.visible && isPresenting(displayId)) moveToOtherScreen(displayId)
+    }
+
+    /** The other built-in screen than [displayId]. */
+    private fun otherScreenOf(displayId: Int): Int {
+        val here = Screens.screenOf(this, getSystemService(DisplayManager::class.java)?.getDisplay(displayId))
+        val other = if (here == Screen.TOP) Screen.BOTTOM else Screen.TOP
+        return Screens.displayFor(this, other)?.displayId ?: Display.INVALID_DISPLAY
+    }
+
+    /** Whether nothing on [displayId] can be seen: an app's Presentation covers it. */
+    private fun isPresenting(displayId: Int): Boolean {
+        val tasks =
+            try {
+                ActivityTaskManager.getService().getAllRootTaskInfosOnDisplay(displayId)
+            } catch (e: RemoteException) {
+                return false
+            } catch (e: RuntimeException) {
+                return false
+            }
+        return tasks.isNotEmpty() && tasks.none { it.visible }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Stopped without being closed: hidden (an app's Presentation covers its screen, another
+        // app opened over it, or the screen went off). Don't keep that screen's focus, and the
+        // controller, from the game.
+        if (!closing && !isChangingConfigurations) {
+            handler.removeCallbacks(stoppedCheck)
+            handler.postDelayed(stoppedCheck, STOPPED_CHECK_MS)
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        handler.removeCallbacks(stoppedCheck)
+    }
+
+    /** Once the task's visibility has settled after onStop. */
+    private val stoppedCheck = Runnable {
+        if (closing || isFinishing) return@Runnable
+        val displayId = display?.displayId ?: Display.INVALID_DISPLAY
+        if (displayId != Display.INVALID_DISPLAY && isPresenting(displayId)) {
+            moveToOtherScreen(displayId)
+        } else {
+            close(Display.INVALID_DISPLAY)
+        }
+    }
+
+    /**
+     * A Presentation covers the panel's screen: show the panel on the other one, where the
+     * presenting app's activity is. Closing it then gives that app the focus back.
+     */
+    private fun moveToOtherScreen(displayId: Int) {
+        val otherId = otherScreenOf(displayId)
+        if (otherId == Display.INVALID_DISPLAY) {
+            close(Display.INVALID_DISPLAY)
+            return
+        }
+        Log.i(TAG, "Covered on display $displayId, moving to $otherId")
+        if (returnDisplayId == displayId) returnDisplayId = otherId
+        try {
+            ActivityTaskManager.getService().moveRootTaskToDisplay(taskId, otherId)
+        } catch (e: RemoteException) {
+            close(otherId)
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Can't move the panel", e)
+            close(otherId)
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -164,7 +270,15 @@ class QuickPanelActivity : ComponentActivity() {
         handler.removeCallbacks(refocus)
         // finish() is synchronous in the system: the panel is no longer the top task after it.
         finish()
-        if (focusDisplayId != Display.INVALID_DISPLAY) focusTopTask(focusDisplayId)
+        if (focusDisplayId == Display.INVALID_DISPLAY) return
+        // A screen a Presentation covers only shows that: its app's activity, which takes the
+        // controller, is on the other one.
+        focusTopTask(
+            if (isPresenting(focusDisplayId)) otherScreenOf(focusDisplayId).takeIf {
+                it != Display.INVALID_DISPLAY
+            } ?: focusDisplayId
+            else focusDisplayId
+        )
     }
 
     private fun focusTopTask(displayId: Int) {
@@ -177,30 +291,39 @@ class QuickPanelActivity : ComponentActivity() {
         }
     }
 
-    /** The app the panel acts on: the top app of the other screen, else the one under the sheet. */
-    private fun findApp(): PanelApp? {
-        val here = Screens.screenOf(this, display)
-        val other = if (here == Screen.TOP) Screen.BOTTOM else Screen.TOP
-        // A blanked screen (thoros_bottom_blank) is off: its app isn't the one in front.
-        val otherDisplay = Screens.displayFor(this, other)?.takeIf { it.state != Display.STATE_OFF }
-        val display = otherDisplay ?: display ?: return null
+    /** The visible app task on top of [displayId], other than Thor Center's. */
+    private fun topAppTask(displayId: Int): ActivityTaskManager.RootTaskInfo? {
         val tasks =
             try {
-                ActivityTaskManager.getService().getAllRootTaskInfosOnDisplay(display.displayId)
+                ActivityTaskManager.getService().getAllRootTaskInfosOnDisplay(displayId)
             } catch (e: RemoteException) {
                 return null
             } catch (e: RuntimeException) {
                 Log.w(TAG, "Can't list the tasks", e)
                 return null
             }
+        return tasks.firstOrNull {
+            it.visible &&
+                it.activityType == WindowConfiguration.ACTIVITY_TYPE_STANDARD &&
+                it.topActivity != null &&
+                it.topActivity?.packageName != packageName
+        }
+    }
+
+    /** The app the panel acts on: the top app of the other screen, else the one under the sheet. */
+    private fun findApp(): PanelApp? {
+        val here = Screens.screenOf(this, display)
+        val other = if (here == Screen.TOP) Screen.BOTTOM else Screen.TOP
+        // A blanked screen (thoros_bottom_blank) is off: its app isn't the one in front.
+        val otherDisplay = Screens.displayFor(this, other)?.takeIf { it.state != Display.STATE_OFF }
+        // The other screen's app, else the one under the sheet: also when the other screen shows
+        // an app's Presentation, which leaves no visible task there.
         val task =
-            tasks.firstOrNull {
-                it.visible &&
-                    it.activityType == WindowConfiguration.ACTIVITY_TYPE_STANDARD &&
-                    it.topActivity != null &&
-                    it.topActivity?.packageName != packageName
-            } ?: return null
+            listOfNotNull(otherDisplay, display).firstNotNullOfOrNull { topAppTask(it.displayId) }
+                ?: return null
         val component = task.topActivity ?: return null
+        val appDisplay =
+            getSystemService(DisplayManager::class.java)?.getDisplay(task.displayId) ?: return null
         val pm = packageManager
         val (label, icon) =
             try {
@@ -212,11 +335,12 @@ class QuickPanelActivity : ComponentActivity() {
         return PanelApp(
             taskId = task.taskId,
             packageName = component.packageName,
-            displayId = display.displayId,
+            displayId = appDisplay.displayId,
             label = label,
             icon = icon,
-            screen = Screens.screenOf(this, display),
-            canMove = otherDisplay != null,
+            screen = Screens.screenOf(this, appDisplay),
+            // Moving brings the app to the panel's screen: not when it is already there.
+            canMove = otherDisplay != null && appDisplay.displayId != display?.displayId,
         )
     }
 
@@ -328,6 +452,12 @@ class QuickPanelActivity : ComponentActivity() {
 
     companion object {
         private const val TAG = "ThorQuickPanel"
+
+        /** After the open transition, when the task's visibility is settled. */
+        private const val HIDDEN_CHECK_MS = 700L
+
+        /** After onStop, when a Presentation that stopped the panel shows. */
+        private const val STOPPED_CHECK_MS = 300L
 
         /** int: the display that had focus when the panel was opened. Set by KeyHandler. */
         const val EXTRA_RETURN_DISPLAY = "org.thoros.center.extra.RETURN_DISPLAY"
