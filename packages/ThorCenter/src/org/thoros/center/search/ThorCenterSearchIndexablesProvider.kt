@@ -134,7 +134,12 @@ class ThorCenterSearchIndexablesProvider : SearchIndexablesProvider() {
                 ),
                 Entry("cooling_stop_below", R.string.fan_stop_below_title, R.string.tab_power),
                 Entry("cooling_while_charging", R.string.fan_charging_title, R.string.tab_power),
-                Entry("performance_stats_overlay", R.string.stats_overlay_title, R.string.tab_power),
+                Entry(
+                    "performance_stats_overlay",
+                    R.string.stats_overlay_title,
+                    R.string.tab_power,
+                    R.string.search_keywords_stats,
+                ),
                 Entry(
                     "displays_screens",
                     R.string.screens_title,
@@ -153,6 +158,30 @@ class ThorCenterSearchIndexablesProvider : SearchIndexablesProvider() {
                     R.string.tab_screens,
                 ),
                 Entry("displays_keyboard", R.string.keyboard_bottom_title, R.string.tab_screens),
+                Entry(
+                    "displays_bottom_nav",
+                    R.string.bottom_nav_title,
+                    R.string.tab_screens,
+                    R.string.search_keywords_bottom_nav,
+                ),
+                Entry(
+                    "displays_pixel_shift",
+                    R.string.pixel_shift_title,
+                    R.string.tab_screens,
+                    R.string.search_keywords_burn_in,
+                ),
+                Entry(
+                    "displays_pixel_refresh",
+                    R.string.pixel_refresh_title,
+                    R.string.tab_screens,
+                    R.string.search_keywords_burn_in,
+                ),
+                Entry(
+                    "displays_lid",
+                    R.string.lid_ignore_title,
+                    R.string.tab_screens,
+                    R.string.search_keywords_lid,
+                ),
                 Entry(
                     "displays_keyboard_wakes",
                     R.string.keyboard_wakes_title,
@@ -246,6 +275,7 @@ class ThorCenterSearchIndexablesProvider : SearchIndexablesProvider() {
                 "displays_controller_focus",
                 "displays_keyboard",
                 "displays_keyboard_wakes",
+                "displays_bottom_nav",
             )
     }
 }

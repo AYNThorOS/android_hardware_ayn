@@ -42,6 +42,7 @@
     <string name="section_advanced">Advanced</string>
     <string name="section_refresh">Refresh rate</string>
     <string name="section_more">More</string>
+    <string name="section_burn_in">Burn-in protection</string>
 
     <!-- A game's page and list: how many settings differ from the defaults -->
     <plurals name="changed_count">
@@ -179,6 +180,18 @@
     <string name="keyboard_bottom_summary">When you type on the top screen, the keyboard opens on the bottom screen. Works with any keyboard app.</string>
     <string name="keyboard_bottom_summary_off">Turn the bottom screen on to use this</string>
     <string name="force_landscape_title">Force landscape</string>
+    <string name="bottom_nav_title">Bottom screen navigation</string>
+    <string name="bottom_nav_summary">Gestures hide the button bar. Swipe up from the bottom edge to go home, swipe in from either side to go back.</string>
+    <string name="bottom_nav_buttons">Buttons</string>
+    <string name="bottom_nav_gestures">Gestures</string>
+    <string name="lid_ignore_title">Ignore buttons with the lid closed</string>
+    <string name="lid_ignore_summary">While Thor sleeps with the lid closed, the power and AYN buttons and double tap don\'t wake it, so it stays asleep in a bag. Opening the lid wakes it.</string>
+    <string name="pixel_shift_title">Pixel shift</string>
+    <string name="pixel_shift_summary">Moves everything on both screens by a pixel every minute, so static parts like HUDs don\'t stay on the same pixels</string>
+    <string name="pixel_refresh_title">Pixel refresh</string>
+    <string name="pixel_refresh_summary">Shows moving colour bars on both screens for 10 minutes to even out image retention</string>
+    <string name="pixel_refresh_running">Pixel refresh: %1$s left. Tap or press B to stop.</string>
+    <string name="burn_in_footer">The screens are OLED: a picture that stays still for hours can leave a faint ghost. Pixel refresh helps fade one that is already there.</string>
     <string name="force_landscape_summary">Apps that only work in portrait fill the screen in landscape. Games keep their own orientation.</string>
     <string name="search_keywords_landscape">rotation, orientation, portrait, rotate</string>
     <string name="livedisplay_title">Color and night light</string>
@@ -344,6 +357,10 @@
     <string name="npu_start_failed">The NPU didn\'t start</string>
     <string name="npu_disabled_by_guard">Thor restarted within 30 seconds of starting the NPU, so it was switched off.</string>
     <string name="npu_unavailable">The NPU isn\'t available on this device.</string>
+    <string name="search_keywords_stats">performance monitor, fps, frame rate, hud, overlay, cpu usage, gpu usage, temperature, power draw</string>
+    <string name="search_keywords_burn_in">burn-in, burn in, image retention, oled, pixel shift, pixel refresh, screen saver</string>
+    <string name="search_keywords_bottom_nav">navigation bar, gestures, swipe, back, home, buttons</string>
+    <string name="search_keywords_lid">lid, close, clamshell, power button, wake, bag</string>
     <string name="search_keywords_npu">npu, dsp, hexagon, cdsp, ai, neural, frame generation, upscaling, lsfg</string>
 
     <!-- Settings search keywords -->

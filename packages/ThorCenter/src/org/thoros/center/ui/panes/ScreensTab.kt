@@ -28,6 +28,7 @@ import org.thoros.center.R
 import org.thoros.center.ThorSettings
 import org.thoros.center.displays.AppScreens
 import org.thoros.center.displays.ControllerFocus
+import org.thoros.center.displays.PixelRefreshActivity
 import org.thoros.center.displays.Screen
 import org.thoros.center.ui.Section
 import org.thoros.center.ui.TabHints
@@ -74,6 +75,15 @@ fun ScreensTab(sections: SectionState) {
     val keyboardWakes by
         remember { ThorSettings.intFlow(cr, ThorSettings.KEYBOARD_WAKES_BOTTOM, 1) }
             .collectAsStateWithLifecycle(1)
+    val bottomNav by
+        remember { ThorSettings.intFlow(cr, ThorSettings.BOTTOM_NAV, 0) }
+            .collectAsStateWithLifecycle(0)
+    val lidIgnoreKeys by
+        remember { ThorSettings.intFlow(cr, ThorSettings.LID_IGNORE_KEYS, 1) }
+            .collectAsStateWithLifecycle(1)
+    val pixelShift by
+        remember { ThorSettings.intFlow(cr, ThorSettings.PIXEL_SHIFT, 0) }
+            .collectAsStateWithLifecycle(0)
     val appScreens by remember { AppScreens.flow(cr) }.collectAsStateWithLifecycle(emptyMap())
     var showAppScreens by rememberSaveable { mutableStateOf(false) }
     val opener = rememberOpener()
@@ -229,7 +239,7 @@ fun ScreensTab(sections: SectionState) {
                 ControllerFocusRow(
                     value = state.controllerFocus,
                     onChange = vm::setControllerFocus,
-                    shape = ThorShapes.vertical(0, 5),
+                    shape = ThorShapes.vertical(0, 6),
                 )
                 // With the bottom screen turning on for typing, the keyboard can go there while
                 // it is off too.
@@ -244,7 +254,7 @@ fun ScreensTab(sections: SectionState) {
                     checked = keyboardOnBottom && keyboardUsable,
                     onCheckedChange = vm::setKeyboardOnBottom,
                     enabled = keyboardUsable,
-                    shape = ThorShapes.vertical(1, 5),
+                    shape = ThorShapes.vertical(1, 6),
                 )
                 SwitchRow(
                     title = stringResource(R.string.keyboard_wakes_title),
@@ -258,7 +268,7 @@ fun ScreensTab(sections: SectionState) {
                         )
                     },
                     enabled = keyboardOnBottom,
-                    shape = ThorShapes.vertical(2, 5),
+                    shape = ThorShapes.vertical(2, 6),
                 )
                 SwitchRow(
                     title = stringResource(R.string.smart_focus_title),
@@ -267,7 +277,7 @@ fun ScreensTab(sections: SectionState) {
                     onCheckedChange = {
                         ThorSettings.putInt(cr, ThorSettings.SMART_FOCUS, if (it) 1 else 0)
                     },
-                    shape = ThorShapes.vertical(3, 5),
+                    shape = ThorShapes.vertical(3, 6),
                 )
                 LinkRow(
                     title = stringResource(R.string.app_screens_title),
@@ -281,19 +291,55 @@ fun ScreensTab(sections: SectionState) {
                                 appScreens.size,
                             )
                         },
-                    shape = ThorShapes.vertical(4, 5),
+                    shape = ThorShapes.vertical(4, 6),
                     onClick = {
                         opener.opened(OPENER_APP_SCREENS)
                         showAppScreens = true
                     },
                     modifier = Modifier.opener(opener, OPENER_APP_SCREENS),
                 )
+                ControlRow(
+                    title = stringResource(R.string.bottom_nav_title),
+                    summary = stringResource(R.string.bottom_nav_summary),
+                    shape = ThorShapes.vertical(5, 6),
+                ) {
+                    SegmentedChoice(
+                        options =
+                            listOf(
+                                Choice(0, stringResource(R.string.bottom_nav_buttons)),
+                                Choice(1, stringResource(R.string.bottom_nav_gestures)),
+                            ),
+                        selected = bottomNav,
+                        onSelect = { ThorSettings.putInt(cr, ThorSettings.BOTTOM_NAV, it) },
+                    )
+                }
             }
+        }
+
+        Column(modifier = Modifier.fillMaxWidth().paneSection(sections, Section.BURN_IN)) {
+            LabeledGroup(label = stringResource(R.string.section_burn_in)) {
+                SwitchRow(
+                    title = stringResource(R.string.pixel_shift_title),
+                    summary = stringResource(R.string.pixel_shift_summary),
+                    checked = pixelShift != 0,
+                    onCheckedChange = {
+                        ThorSettings.putInt(cr, ThorSettings.PIXEL_SHIFT, if (it) 1 else 0)
+                    },
+                    shape = ThorShapes.vertical(0, 2),
+                )
+                LinkRow(
+                    title = stringResource(R.string.pixel_refresh_title),
+                    summary = stringResource(R.string.pixel_refresh_summary),
+                    shape = ThorShapes.vertical(1, 2),
+                    onClick = { PixelRefreshActivity.start(context) },
+                )
+            }
+            FooterText(stringResource(R.string.burn_in_footer), Modifier.padding(top = 10.dp))
         }
 
         val liveDisplay = remember { Intent(ACTION_LIVEDISPLAY) }
         val hasLiveDisplay = remember { isResolvable(context, liveDisplay) }
-        val moreCount = if (hasLiveDisplay) 2 else 1
+        val moreCount = if (hasLiveDisplay) 3 else 2
         LabeledGroup(
             label = stringResource(R.string.section_more),
             modifier = Modifier.paneSection(sections, Section.ORIENTATION),
@@ -305,11 +351,20 @@ fun ScreensTab(sections: SectionState) {
                 onCheckedChange = vm::setForceLandscape,
                 shape = ThorShapes.vertical(0, moreCount),
             )
+            SwitchRow(
+                title = stringResource(R.string.lid_ignore_title),
+                summary = stringResource(R.string.lid_ignore_summary),
+                checked = lidIgnoreKeys != 0,
+                onCheckedChange = {
+                    ThorSettings.putInt(cr, ThorSettings.LID_IGNORE_KEYS, if (it) 1 else 0)
+                },
+                shape = ThorShapes.vertical(1, moreCount),
+            )
             if (hasLiveDisplay) {
                 LinkRow(
                     title = stringResource(R.string.livedisplay_title),
                     summary = stringResource(R.string.livedisplay_summary),
-                    shape = ThorShapes.vertical(1, moreCount),
+                    shape = ThorShapes.vertical(2, moreCount),
                     onClick = { startIfAvailable(context, liveDisplay) },
                     external = true,
                 )

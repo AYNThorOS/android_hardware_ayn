@@ -37,6 +37,14 @@ object ThorSettings {
      * (ImeDisplayRedirect).
      */
     const val KEYBOARD_ON_BOTTOM = "thoros_ime_on_secondary_display"
+    /** As ImeDisplayRedirect.DEFAULT in frameworks/base. */
+    const val KEYBOARD_ON_BOTTOM_DEFAULT = 1
+    /** 0: 3-button bar on the bottom screen, 1: gestures (ThorBottomGestures, Launcher3). */
+    const val BOTTOM_NAV = "thoros_bottom_nav"
+    /** 1: no button wakes Thor while it sleeps with the lid closed (PhoneWindowManager). */
+    const val LID_IGNORE_KEYS = "thoros_lid_ignore_keys"
+    /** 1: both screens orbit by up to 2 px (ThorPixelShift in frameworks/base). */
+    const val PIXEL_SHIFT = "thoros_pixel_shift"
 
     /**
      * 1 = apps' fixed orientations are ignored (games excepted), so portrait-only apps fill the

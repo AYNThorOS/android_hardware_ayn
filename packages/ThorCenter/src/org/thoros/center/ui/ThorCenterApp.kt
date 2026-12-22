@@ -93,6 +93,7 @@ object Section {
     const val REFRESH = "refresh"
     const val TWO_SCREENS = "two_screens"
     const val ORIENTATION = "orientation"
+    const val BURN_IN = "burn_in"
     const val CONTROLLER = "controller"
     const val BUTTONS = "buttons"
     const val STICKS = "sticks"
@@ -137,6 +138,10 @@ private val SearchSections =
         "displays_keyboard" to Section.TWO_SCREENS,
         "displays_keyboard_wakes" to Section.TWO_SCREENS,
         "displays_force_landscape" to Section.ORIENTATION,
+        "displays_bottom_nav" to Section.TWO_SCREENS,
+        "displays_pixel_shift" to Section.BURN_IN,
+        "displays_pixel_refresh" to Section.BURN_IN,
+        "displays_lid" to Section.ORIENTATION,
         "advanced_npu" to Section.NPU,
         "controls_layout" to Section.CONTROLLER,
         "controls_trigger_mode" to Section.CONTROLLER,

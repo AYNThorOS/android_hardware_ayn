@@ -79,15 +79,16 @@ class DisplaysViewModel(application: Application) : AndroidViewModel(application
             )
 
     /** thoros_ime_on_secondary_display, observed only while the pane is visible. */
-    val keyboardOnBottom: StateFlow<Boolean> = settingFlow(ThorSettings.KEYBOARD_ON_BOTTOM)
+    val keyboardOnBottom: StateFlow<Boolean> =
+        settingFlow(ThorSettings.KEYBOARD_ON_BOTTOM, ThorSettings.KEYBOARD_ON_BOTTOM_DEFAULT)
 
     /** thoros_force_landscape, observed only while the pane is visible. */
     val forceLandscape: StateFlow<Boolean> = settingFlow(ThorSettings.FORCE_LANDSCAPE)
 
-    private fun settingFlow(key: String): StateFlow<Boolean> =
-        ThorSettings.intFlow(cr, key, 0)
+    private fun settingFlow(key: String, def: Int = 0): StateFlow<Boolean> =
+        ThorSettings.intFlow(cr, key, def)
             .map { it != 0 }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(0), false)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(0), def != 0)
 
     /** Increments when a display is added or removed, observed only while visible. */
     val displayGeneration: StateFlow<Int> =
