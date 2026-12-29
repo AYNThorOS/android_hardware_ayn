@@ -8,5 +8,7 @@
     <string-array name="config_hidden_game_controller_descriptors" translatable="false">
         <!-- :045e:028e:uniqueId:moorechip -->
         <item>90dfbbe0bbbab74642c53cae4ae0aa640d40ec21</item>
+        <!-- :057e:2009:uniqueId:moorechip -->
+        <item>966c41be3d24a7c0545417ff054cccc0abde8365</item>
     </string-array>
 </resources>

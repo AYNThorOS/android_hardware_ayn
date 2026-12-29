@@ -56,6 +56,10 @@ constexpr int32_t kAccelPeriodUs = 20000;
 constexpr int32_t kLeftStick = 18;
 constexpr int32_t kRightStick = 19;
 
+// How often to look for the gamepad while it is away: a new layout may replace
+// it, and its new node takes ueventd a moment.
+constexpr int kPadRetryMs = 200;
+
 constexpr float kStickMax = 32767.0f;
 // The rotation that moves the stick fully at sensitivity 1; sensitivity s
 // divides it: 2 rad/s (115 degrees a second) at the default 5, 1 rad/s at 10.
@@ -79,7 +83,7 @@ constexpr int32_t kTriggerPress = 16384;
 constexpr int32_t kTriggerRelease = 12288;
 
 // The buttons that can hold the gyro on, by ignore mask bit, and their
-// events on the gamepad (the same codes in either layout).
+// events on the gamepad (the same codes in every layout, but see OnPad).
 struct HoldInput {
     int32_t bit;
     uint16_t type;
@@ -96,6 +100,16 @@ const HoldInput* FindHoldInput(int32_t bit) {
         if (input.bit == bit) return &input;
     }
     return nullptr;
+}
+
+// With the switch layout the gamepad has no trigger axes, only their buttons.
+HoldInput OnPad(int fd, const HoldInput& hold) {
+    if (hold.type != EV_ABS) return hold;
+    uint8_t axes[ABS_MAX / 8 + 1] = {};
+    if (ioctl(fd, EVIOCGBIT(EV_ABS, sizeof(axes)), axes) < 0) return hold;
+    if (axes[hold.code / 8] & (1u << (hold.code % 8))) return hold;
+    const uint16_t button = hold.code == ABS_Z ? BTN_TL2 : BTN_TR2;
+    return {hold.bit, EV_KEY, button};
 }
 
 // Only the hold input wakes the reader: the gamepad reports up to 500 times a
@@ -371,18 +385,20 @@ void GyroAim::Run(GyroConfig config) {
             TEMP_FAILURE_RETRY(open((gamepadDir_ + kNodeState).c_str(), O_RDONLY | O_CLOEXEC)));
     if (!stateFd.ok()) PLOG(WARNING) << "Failed to open the gamepad state";
     unique_fd padFd;
+    HoldInput input = {};
     bool running = ReadRunning(stateFd.get());
     bool held = false;
     bool dropped = false;
 
     auto openPad = [&] {
-        padFd = OpenInputDevice(kGamepadName, kGamepadPhys);
+        padFd = OpenInputDevice("", kGamepadPhys);
         if (!padFd.ok()) {
             held = false;
             return;
         }
-        MaskPad(padFd.get(), *hold);
-        held = ReadHeld(padFd.get(), *hold, false);
+        input = OnPad(padFd.get(), *hold);
+        MaskPad(padFd.get(), input);
+        held = ReadHeld(padFd.get(), input, false);
         dropped = false;
     };
     if (hold != nullptr && running) openPad();
@@ -397,7 +413,8 @@ void GyroAim::Run(GyroConfig config) {
                 // Ignored while it is -1.
                 {.fd = padFd.get(), .events = POLLIN},
         };
-        if (poll(fds, 3, -1) < 0) {
+        const bool padMissing = hold != nullptr && running && !padFd.ok();
+        if (poll(fds, 3, padMissing ? kPadRetryMs : -1) < 0) {
             if (errno == EINTR) continue;
             PLOG(ERROR) << "Gyro aiming poll";
             break;
@@ -415,16 +432,16 @@ void GyroAim::Run(GyroConfig config) {
                     if (event.code == SYN_DROPPED) {
                         dropped = true;
                     } else if (event.code == SYN_REPORT && dropped) {
-                        held = ReadHeld(padFd.get(), *hold, held);
+                        held = ReadHeld(padFd.get(), input, held);
                         dropped = false;
                     }
-                } else if (!dropped && event.type == hold->type && event.code == hold->code) {
-                    held = hold->type == EV_KEY ? event.value != 0
+                } else if (!dropped && event.type == input.type && event.code == input.code) {
+                    held = input.type == EV_KEY ? event.value != 0
                                                 : TriggerHeld(event.value, held);
                 }
             }
         }
-        // The gamepad comes back when the MCU starts again.
+        // The gamepad comes back when the MCU starts again or the layout has changed.
         if (hold != nullptr && running && !padFd.ok()) openPad();
         SetActive(running && (hold == nullptr || held));
     }

@@ -45,6 +45,11 @@ data class GameProfile(
     val fan: Int? = null,
     /** ControllerFocus.FREE, TOP or BOTTOM. */
     val controller: String? = null,
+    /**
+     * The controller the built-in gamepad reports itself as, and its face buttons: an IGamepad
+     * layout (ControlsViewModel.LAYOUT_*).
+     */
+    val layout: String? = null,
     /** ThorSettings.SCREEN_MODE_*. */
     val screens: Int? = null,
     /** True: the bottom screen is blanked while the game is in front. */
@@ -76,6 +81,7 @@ object GameProfiles {
     private const val PERFORMANCE = "performance"
     private const val FAN = "fan"
     private const val CONTROLLER = "controller"
+    private const val LAYOUT = "layout"
     private const val SCREENS = "screens"
     private const val BLANK_BOTTOM = "blankBottom"
     private const val FORCE_LANDSCAPE = "forceLandscape"
@@ -130,6 +136,7 @@ object GameProfiles {
             performance = o.optIntOrNull(PERFORMANCE),
             fan = o.optIntOrNull(FAN),
             controller = if (o.has(CONTROLLER)) o.optString(CONTROLLER) else null,
+            layout = if (o.has(LAYOUT)) o.optString(LAYOUT) else null,
             screens = o.optIntOrNull(SCREENS),
             blankBottom = o.optBooleanOrNull(BLANK_BOTTOM),
             forceLandscape = o.optBooleanOrNull(FORCE_LANDSCAPE),
@@ -171,6 +178,7 @@ object GameProfiles {
             p.performance?.let { o.put(PERFORMANCE, it) }
             p.fan?.let { o.put(FAN, it) }
             p.controller?.let { o.put(CONTROLLER, it) }
+            p.layout?.let { o.put(LAYOUT, it) }
             p.screens?.let { o.put(SCREENS, it) }
             p.blankBottom?.let { o.put(BLANK_BOTTOM, it) }
             p.forceLandscape?.let { o.put(FORCE_LANDSCAPE, it) }

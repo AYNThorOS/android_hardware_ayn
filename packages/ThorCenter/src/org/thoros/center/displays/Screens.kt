@@ -11,7 +11,6 @@ import android.hardware.display.DisplayManager
 import android.hardware.input.InputManager
 import android.util.Log
 import android.view.Display
-import android.view.InputDevice
 import org.thoros.center.R
 
 enum class Screen {
@@ -81,9 +80,6 @@ object ControllerFocus {
     private const val PREFS = "thor_center"
     private const val KEY = "controller_display"
 
-    private const val CONTROLLER_VENDOR_ID = 0x045e
-    private const val CONTROLLER_PRODUCT_ID = 0x028e
-
     const val FREE = "free"
     const val TOP = "top"
     const val BOTTOM = "bottom"
@@ -91,24 +87,27 @@ object ControllerFocus {
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     /**
-     * The built-in controller's input descriptor: looked up among the connected devices, so a
-     * driver change can't silently break the association, else the configured one (the device
-     * may not be there yet at boot, while its MCU firmware updates).
+     * The built-in controller's descriptors: the xbox and nintendo layouts', then the switch
+     * layout's. The screen is set for both, so that changing the layout keeps it.
      */
-    private fun descriptor(context: Context): String {
+    private fun descriptors(context: Context): List<String> =
+        listOf(
+            context.getString(R.string.config_controller_descriptor),
+            context.getString(R.string.config_controller_descriptor_switch),
+        )
+
+    /**
+     * The one connected now, else the first (the device may not be there yet at boot, while its
+     * MCU firmware updates).
+     */
+    fun descriptor(context: Context): String {
+        val known = descriptors(context)
         val inputManager = context.getSystemService(InputManager::class.java)
-        inputManager?.inputDeviceIds?.forEach { id ->
-            val device = inputManager.getInputDevice(id) ?: return@forEach
-            if (
-                !device.isExternal &&
-                    device.vendorId == CONTROLLER_VENDOR_ID &&
-                    device.productId == CONTROLLER_PRODUCT_ID &&
-                    device.supportsSource(InputDevice.SOURCE_GAMEPAD)
-            ) {
-                return device.descriptor
-            }
-        }
-        return context.getString(R.string.config_controller_descriptor)
+        return inputManager
+            ?.inputDeviceIds
+            ?.asSequence()
+            ?.mapNotNull { inputManager.getInputDevice(it)?.descriptor }
+            ?.firstOrNull { it in known } ?: known.first()
     }
 
     fun get(context: Context): String = prefs(context).getString(KEY, FREE) ?: FREE
@@ -137,10 +136,12 @@ object ControllerFocus {
             }
         val uniqueId = screen?.let { Screens.uniqueIdOf(context, it) }
         try {
-            if (uniqueId != null) {
-                inputManager.addUniqueIdAssociationByDescriptor(descriptor(context), uniqueId)
-            } else {
-                inputManager.removeUniqueIdAssociationByDescriptor(descriptor(context))
+            descriptors(context).forEach {
+                if (uniqueId != null) {
+                    inputManager.addUniqueIdAssociationByDescriptor(it, uniqueId)
+                } else {
+                    inputManager.removeUniqueIdAssociationByDescriptor(it)
+                }
             }
         } catch (e: RuntimeException) {
             Log.e(TAG, "Failed to update the controller's display association", e)

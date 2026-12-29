@@ -106,7 +106,9 @@ class MapperActivity : ComponentActivity() {
         controls.addAll(GameProfiles.get(contentResolver, game)?.mapping.orEmpty())
         lifecycleScope.launch {
             GameProfileApplier.stopMapping()
-            xboxLayout = Handheld.gamepad.call { it.getLayout() }.getOrNull() == "xbox"
+            // The switch layout sends the xbox layout's codes.
+            xboxLayout =
+                Handheld.gamepad.call { it.getLayout() }.getOrNull() in setOf("xbox", "switch")
         }
         val topDisplayId = Screens.displayFor(this, Screen.TOP)?.displayId ?: 0
         setContent {

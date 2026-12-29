@@ -12,4 +12,6 @@
 
     <!-- Input device descriptor of the built-in controller (from AynParts). -->
     <string name="config_controller_descriptor" translatable="false">90dfbbe0bbbab74642c53cae4ae0aa640d40ec21</string>
+    <!-- The same with the switch layout, where it has another vendor and product. -->
+    <string name="config_controller_descriptor_switch" translatable="false">966c41be3d24a7c0545417ff054cccc0abde8365</string>
 </resources>

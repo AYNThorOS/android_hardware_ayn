@@ -26,6 +26,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import org.lineageos.internal.util.ControllerUtils
 import org.thoros.center.R
 import org.thoros.center.ThorSettings
+import org.thoros.center.displays.ControllerFocus
 import org.thoros.center.joystick.CalibrationActivity
 import org.thoros.center.ui.Labels
 import org.thoros.center.ui.Section
@@ -193,10 +194,12 @@ fun ControlsTab(sections: SectionState) {
                         title = stringResource(R.string.layout_title),
                         summary =
                             stringResource(
-                                if (layout == ControlsViewModel.LAYOUT_NINTENDO) {
-                                    R.string.layout_summary_nintendo
-                                } else {
-                                    R.string.layout_summary_xbox
+                                when (layout) {
+                                    ControlsViewModel.LAYOUT_NINTENDO ->
+                                        R.string.layout_summary_nintendo
+                                    ControlsViewModel.LAYOUT_SWITCH ->
+                                        R.string.layout_summary_switch
+                                    else -> R.string.layout_summary_xbox
                                 }
                             ),
                     ) {
@@ -210,6 +213,10 @@ fun ControlsTab(sections: SectionState) {
                                     Choice(
                                         ControlsViewModel.LAYOUT_NINTENDO,
                                         stringResource(R.string.layout_nintendo),
+                                    ),
+                                    Choice(
+                                        ControlsViewModel.LAYOUT_SWITCH,
+                                        stringResource(R.string.layout_switch),
                                     ),
                                 ),
                             selected = layout,
@@ -365,7 +372,7 @@ fun ControlsTab(sections: SectionState) {
                 ) {
                     ControllerUtils.launchControllerRemapping(
                         context,
-                        context.getString(R.string.config_controller_descriptor),
+                        ControllerFocus.descriptor(context),
                         context.getString(R.string.builtin_controller),
                     )
                 }

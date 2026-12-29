@@ -62,7 +62,7 @@ const std::vector<std::string> kObsoleteKeys = {
         "gamepad.calibration",
 };
 
-const std::vector<std::string> kLayouts = {"xbox", "nintendo"};
+const std::vector<std::string> kLayouts = {"xbox", "nintendo", "switch"};
 const std::vector<std::string> kTriggerModes = {"both", "analog", "digital"};
 
 constexpr size_t kCalibrationValues = 18;

@@ -5,7 +5,10 @@
 
 prebuilt_usr_idc {
     name: "moorechip_gamepad_idc",
-    srcs: ["idc/Vendor_045e_Product_028e_Version_1234.idc"],
+    srcs: [
+        "idc/Vendor_045e_Product_028e_Version_1234.idc",
+        "idc/Vendor_057e_Product_2009_Version_1234.idc",
+    ],
     soc_specific: true,
 }
 

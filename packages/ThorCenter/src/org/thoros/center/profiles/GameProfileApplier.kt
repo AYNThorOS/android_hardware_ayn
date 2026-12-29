@@ -32,6 +32,8 @@ object GameProfileApplier {
     private const val PREFS = "game_profiles"
     private const val KEY_ACTIVE = "active"
     private const val KEY_SAVED = "saved"
+    /** The user's own gamepad layout, while a game has another one. */
+    private const val KEY_USUAL_LAYOUT = "usual_layout"
 
     private const val PERFORMANCE = "performance"
     private const val FAN = "fan"
@@ -47,11 +49,16 @@ object GameProfileApplier {
     /** The game whose profile is applied, if any. */
     fun activeGame(context: Context): String? = prefs(context).getString(KEY_ACTIVE, null)
 
+    /** Whether a game's gamepad layout is still set, e.g. after a reboot while playing. */
+    fun hasGameLayout(context: Context): Boolean = prefs(context).contains(KEY_USUAL_LAYOUT)
+
     /** Applies [pkg]'s profile (again), or none for null. */
     suspend fun apply(context: Context, pkg: String?) {
         val prefs = prefs(context)
         restore(context)
         val profile = pkg?.let { GameProfiles.get(context.contentResolver, it) }
+        // Early: a starting game should find the controller it will be played with.
+        applyLayout(context, profile?.layout)
         if (pkg == null || profile == null) {
             prefs.edit().remove(KEY_ACTIVE).remove(KEY_SAVED).commit()
             MirrorActivity.close(context)
@@ -87,6 +94,25 @@ object GameProfileApplier {
         } else {
             MirrorActivity.close(context)
         }
+    }
+
+    /**
+     * Sets the gamepad to [layout], or back to the user's own for null. Not part of [save] and
+     * [restore]: to and from the switch layout the controller disconnects and connects again as
+     * another one, so it must change once, and only if it has to.
+     */
+    private suspend fun applyLayout(context: Context, layout: String?) {
+        val prefs = prefs(context)
+        val usual = prefs.getString(KEY_USUAL_LAYOUT, null)
+        val target = layout ?: usual ?: return
+        val current = Handheld.gamepad.call { it.getLayout() }.getOrNull() ?: return
+        // Before the change: the HAL keeps the game's layout across a reboot.
+        if (usual == null) prefs.edit().putString(KEY_USUAL_LAYOUT, current).commit()
+        if (target != current) {
+            // On failure the user's own stays saved, for the next try.
+            Handheld.gamepad.call { it.setLayout(target) }.onFailure { return }
+        }
+        if (layout == null) prefs.edit().remove(KEY_USUAL_LAYOUT).commit()
     }
 
     /** Saves the current values of what [profile] changes. */
