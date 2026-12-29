@@ -28,7 +28,10 @@ it has no trigger axes, only `BTN_TL2/TR2`, in every trigger mode, and it has
 controller's mapping by this set of inputs. The face buttons send
 the codes of the real one (X is `BTN_NORTH`, Y `BTN_WEST`), which the key layout
 puts by position, as Android has every controller's, and a game that knows Switch
-controllers shows and uses the printed letters. Changing to or from
+controllers shows and uses the printed letters. In menus Android would then take
+the button printed B for "select", so the controller has a key character map of
+its own: where an app leaves the face buttons to Android, A selects and B goes
+back. Apps that handle the buttons themselves are not affected. Changing to or from
 `switch` unplugs the gamepad and plugs in the other one: apps see one controller
 go and another come, with another input descriptor.
 

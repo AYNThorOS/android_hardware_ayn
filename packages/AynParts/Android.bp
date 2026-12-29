@@ -36,6 +36,7 @@ android_app {
 
     required: [
         "moorechip_gamepad_idc",
+        "moorechip_gamepad_kcm",
         "moorechip_gamepad_kl",
         "ueventd.ayn.rc",
     ],
