@@ -13,6 +13,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.thoros.center.displays.ControllerFocus
 import org.thoros.center.joystick.SetupCalibration
+import org.thoros.center.profiles.GameProfileApplier
+import org.thoros.center.profiles.GameProfileReceiver
 
 /**
  * Restores what the framework doesn't keep across reboots: the built-in controller's display
@@ -23,6 +25,8 @@ class BootCompletedReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_LOCKED_BOOT_COMPLETED) return
         ControllerFocus.restore(context)
+        // Restarted while playing: the HAL kept that game's gamepad layout.
+        if (GameProfileApplier.hasGameLayout(context)) GameProfileReceiver.reapply(context, null)
 
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {

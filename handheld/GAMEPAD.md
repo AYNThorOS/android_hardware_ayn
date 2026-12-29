@@ -15,10 +15,28 @@ the Controls pane).
 
 ## 1. Input device
 
-The input device is unchanged for Android. It is still `"Xbox Wireless
+With the `xbox` and `nintendo` layouts the input device is unchanged for
+Android. It is still `"Xbox Wireless
 Controller"`, vendor 0x045e, product 0x028e, version 0x1234, `BUS_VIRTUAL`, so
 hardware/ayn's `Vendor_045e_Product_028e_Version_1234.kl` and `.idc` and the
 existing game mappings still apply.
+
+With the `switch` layout it is a `"Nintendo Switch Pro Controller"`, vendor
+0x057e, product 0x2009, with a key layout and idc of its own. Like the real one
+it has no trigger axes, only `BTN_TL2/TR2`, in every trigger mode, and it has
+`BTN_MODE`, never pressed since Home stays `KEY_HOME`. SDL finds the
+controller's mapping by this set of inputs. The face buttons send
+the codes of the real one (X is `BTN_NORTH`, Y `BTN_WEST`), which the key layout
+puts by position, as Android has every controller's, and a game that knows Switch
+controllers shows and uses the printed letters. In menus Android would then take
+the button printed B for "select", so the controller has a key character map of
+its own: where an app leaves the face buttons to Android, A selects and B goes
+back. Apps that handle the buttons themselves are not affected. Changing to or from
+`switch` unplugs the gamepad and plugs in the other one: apps see one controller
+go and another come, with another input descriptor.
+
+Thor Center can set a layout per game (Games). It puts the user's own back when
+the game leaves the screen, or at the next boot.
 
 | Event | Source |
 |---|---|
@@ -93,7 +111,7 @@ error is `-EINVAL`.
 | `raw_range` | rw | `lx_min lx_max ly_min ly_max rx_min rx_max ry_min ry_max lt_min lt_max rt_min rt_max` | Extremes seen by the MCU since the last reset, at full sensor rate. Any write resets. |
 | `trigger_mode` | rw | `analog` \| `digital` \| `both` | Default `both`. |
 | `trigger_threshold` | rw | `press release` | Digital trigger thresholds in output units (1..32767, release < press), both triggers. Default `16384 12288`. |
-| `layout` | rw | `xbox` \| `nintendo` | Default from the DT `ayn,layout` (Thor: `nintendo`). |
+| `layout` | rw | `xbox` \| `nintendo` \| `switch` | Default from the DT `ayn,layout` (Thor: `nintendo`). |
 | `disable_mask` | rw | hex | Bits 0..15 buttons UP DOWN LEFT RIGHT X Y A B L1 R1 SELECT START L3 R3 HOME BACK; bit 16 LT, 17 RT, 18 left stick, 19 right stick. Same bit layout as the old `ignore_mask`. Disabled inputs read released or centred. |
 | `map_mask` | rw | hex | Touch mapper and mouse mode, same bits as `disable_mask`; default 0. The inputs in it read released, centred or 0 on the gamepad and are reported on the `"thor-gamepad-mapper"` input device instead. A driver setting, not an MCU one; not restored by the HAL. |
 | `stick_offset` | r | `lx ly rx ry` | Offsets written to `/dev/thor-gamepad-offset`, 0 when nobody writes. |
@@ -194,7 +212,8 @@ whenever they change.
 - The gyro only runs while it is active: the MCU is `running` (it waits on
   `state`) and, in hold mode, the button is held. The button is read on the
   gamepad's own evdev node, with `EVIOCSMASK` so only that input wakes the
-  HAL; a trigger counts as held past 16384 and until under 12288. The button
+  HAL; a trigger counts as held past 16384 and until under 12288 (with the
+  `switch` layout, while its button is pressed). The button
   still works in the game. While a touch mapping or mouse mode hides it
   (`map_mask`), it reads released.
 - The gyroscope runs at 200 Hz, the accelerometer at 50 Hz for gravity. Yaw is

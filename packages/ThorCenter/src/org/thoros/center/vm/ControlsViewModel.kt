@@ -184,6 +184,7 @@ class ControlsViewModel(application: Application) : AndroidViewModel(application
     companion object {
         const val LAYOUT_XBOX = "xbox"
         const val LAYOUT_NINTENDO = "nintendo"
+        const val LAYOUT_SWITCH = "switch"
 
         const val TRIGGER_BOTH = "both"
         const val TRIGGER_ANALOG = "analog"

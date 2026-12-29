@@ -103,6 +103,7 @@ import org.thoros.center.ui.components.focusRing
 import org.thoros.center.ui.components.ringRoom
 import org.thoros.center.ui.components.selectHint
 import org.thoros.center.ui.panes.joinSummary
+import org.thoros.center.vm.ControlsViewModel
 import org.thoros.center.vm.CoolingViewModel
 import org.thoros.center.vm.DisplaysViewModel
 import org.thoros.center.vm.LightingViewModel
@@ -154,6 +155,21 @@ private fun statsStyleLabel(style: Int): Int =
         ThorSettings.STATS_STANDARD -> R.string.stats_overlay_standard
         ThorSettings.STATS_BOTTOM -> R.string.stats_overlay_bottom
         else -> R.string.qp_off
+    }
+
+private val LAYOUT_CYCLE =
+    listOf(
+        ControlsViewModel.LAYOUT_XBOX,
+        ControlsViewModel.LAYOUT_NINTENDO,
+        ControlsViewModel.LAYOUT_SWITCH,
+    )
+
+/** The Controller type tile's value: the same names as in Controls. */
+private fun layoutLabel(layout: String): Int =
+    when (layout) {
+        ControlsViewModel.LAYOUT_NINTENDO -> R.string.layout_nintendo
+        ControlsViewModel.LAYOUT_SWITCH -> R.string.layout_switch
+        else -> R.string.layout_xbox
     }
 
 private val FAN_CYCLE = listOf(FanMode.AUTO, FanMode.QUIET, FanMode.BALANCED, FanMode.PERFORMANCE)
@@ -245,6 +261,7 @@ private fun PanelContent(
     val performance: PerformanceViewModel = viewModel()
     val cooling: CoolingViewModel = viewModel()
     val lighting: LightingViewModel = viewModel()
+    val controls: ControlsViewModel = viewModel()
 
     val state by displays.state.collectAsStateWithLifecycle()
     val screenMode by displays.screenMode.collectAsStateWithLifecycle()
@@ -254,6 +271,7 @@ private fun PanelContent(
     val perf by performance.state.collectAsStateWithLifecycle()
     val fan by cooling.state.collectAsStateWithLifecycle()
     val lights by lighting.state.collectAsStateWithLifecycle()
+    val pad by controls.state.collectAsStateWithLifecycle()
     val fanLive by cooling.live.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val cr = context.contentResolver
@@ -293,6 +311,7 @@ private fun PanelContent(
     var app by remember { mutableStateOf<PanelApp?>(null) }
     LaunchedEffect(generation) {
         displays.refresh()
+        controls.refresh()
         app = withContext(Dispatchers.IO) { findApp() }
     }
     // A profile also sets its fan curve.
@@ -577,6 +596,19 @@ private fun PanelContent(
                     icon = R.drawable.ic_nav_lighting,
                 ) {
                     lighting.setEnabled(!lights.enabled)
+                }
+            )
+        }
+        pad.layout?.let { layout ->
+            add(
+                TileSpec(
+                    label = stringResource(R.string.qp_controller_type),
+                    value = stringResource(layoutLabel(layout)),
+                    on = layout == ControlsViewModel.LAYOUT_SWITCH,
+                    icon = R.drawable.ic_nav_controls,
+                ) {
+                    val index = LAYOUT_CYCLE.indexOf(layout)
+                    controls.setLayout(LAYOUT_CYCLE[(index + 1) % LAYOUT_CYCLE.size])
                 }
             )
         }

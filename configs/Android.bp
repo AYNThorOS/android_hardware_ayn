@@ -5,7 +5,10 @@
 
 prebuilt_usr_idc {
     name: "moorechip_gamepad_idc",
-    srcs: ["idc/Vendor_045e_Product_028e_Version_1234.idc"],
+    srcs: [
+        "idc/Vendor_045e_Product_028e_Version_1234.idc",
+        "idc/Vendor_057e_Product_2009_Version_1234.idc",
+    ],
     soc_specific: true,
 }
 
@@ -19,5 +22,12 @@ prebuilt_usr_idc {
 prebuilt_usr_keylayout {
     name: "moorechip_gamepad_kl",
     srcs: ["keylayout/*.kl"],
+    soc_specific: true,
+}
+
+// Face buttons that an app leaves to Android go by their printed letters.
+prebuilt_usr_keychars {
+    name: "moorechip_gamepad_kcm",
+    srcs: ["keychars/Vendor_057e_Product_2009_Version_1234.kcm"],
     soc_specific: true,
 }

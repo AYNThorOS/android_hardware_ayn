@@ -50,6 +50,7 @@ import org.thoros.center.ui.components.ThorDialog
 import org.thoros.center.ui.components.ThorShapes
 import org.thoros.center.ui.components.opener
 import org.thoros.center.ui.components.rememberOpener
+import org.thoros.center.vm.ControlsViewModel
 
 /** The game whose page is open in the Games tab, if any. Set by MainActivity too. */
 object GamesSelection {
@@ -88,6 +89,7 @@ private fun changedCount(p: GameProfile): Int =
             p.performance,
             p.fan,
             p.controller,
+            p.layout,
             p.screens,
             p.blankBottom?.takeIf { it },
             p.forceLandscape,
@@ -225,6 +227,16 @@ private fun GamePage(pkg: String, profile: GameProfile, games: List<String>) {
                 ),
             ) { p, v -> p.copy(controller = v) },
             GameSetting(
+                R.string.games_layout,
+                profile.layout,
+                choices(
+                    ControlsViewModel.LAYOUT_XBOX to res.getString(R.string.games_layout_xbox),
+                    ControlsViewModel.LAYOUT_NINTENDO to
+                        res.getString(R.string.games_layout_nintendo),
+                    ControlsViewModel.LAYOUT_SWITCH to res.getString(R.string.games_layout_switch),
+                ),
+            ) { p, v -> p.copy(layout = v) },
+            GameSetting(
                 R.string.games_screens,
                 profile.screens,
                 choices(
@@ -337,6 +349,8 @@ private fun GamePage(pkg: String, profile: GameProfile, games: List<String>) {
                 )
             }
         }
+
+        FooterText(stringResource(R.string.games_layout_footer))
 
         LabeledGroup(label = stringResource(R.string.games_bottom_tools)) {
             LinkRow(

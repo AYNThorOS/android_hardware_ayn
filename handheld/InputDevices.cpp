@@ -30,7 +30,10 @@ unique_fd OpenInputDevice(const std::string& name, const std::string& phys) {
         unique_fd fd(TEMP_FAILURE_RETRY(open(path.c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC)));
         if (!fd.ok()) continue;
         char text[kMaxName] = {};
-        if (ioctl(fd.get(), EVIOCGNAME(sizeof(text) - 1), text) < 0 || name != text) continue;
+        if (!name.empty() &&
+            (ioctl(fd.get(), EVIOCGNAME(sizeof(text) - 1), text) < 0 || name != text)) {
+            continue;
+        }
         if (!phys.empty()) {
             memset(text, 0, sizeof(text));
             if (ioctl(fd.get(), EVIOCGPHYS(sizeof(text) - 1), text) < 0 || phys != text) continue;

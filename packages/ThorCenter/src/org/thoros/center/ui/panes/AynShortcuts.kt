@@ -45,11 +45,11 @@ object AynShortcuts {
         ThorSettings.getInt(context.contentResolver, ThorSettings.AYN_CHORDS_ENABLED, 1) != 0
 
     /**
-     * The label printed on a button of [AynChords.BUTTONS]. The xbox layout swaps the key codes
-     * of the face buttons with their neighbours, so `y` is the button printed X there.
+     * The label printed on a button of [AynChords.BUTTONS]. The xbox and switch layouts swap the
+     * key codes of the face buttons with their neighbours, so `y` is the button printed X there.
      */
     fun buttonLabel(key: String, layout: String?): String {
-        val xbox = layout == "xbox"
+        val xbox = layout == "xbox" || layout == "switch"
         return when (key) {
             "y" -> if (xbox) "X" else "Y"
             "x" -> if (xbox) "Y" else "X"
